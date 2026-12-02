@@ -35,7 +35,7 @@ export default async function EmpresaLayout({ children }: { children: React.Reac
 
   return (
     <PainelAdminShell temaInicial={tema}>
-      <Sidebar links={LINKS} hrefInicio="/empresa" idPrefix="empresa-sidebar" />
+      <Sidebar links={LINKS} hrefInicio="/empresa" />
       <main className="flex flex-1 justify-center p-8">
         <div className="w-full max-w-6xl">
           <Topbar

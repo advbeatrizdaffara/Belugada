@@ -18,18 +18,16 @@ export interface SidebarLink {
 export function Sidebar({
   links,
   hrefInicio,
-  idPrefix,
 }: {
   links: SidebarLink[];
   hrefInicio: string;
-  idPrefix: string;
 }) {
   const pathname = usePathname();
 
   return (
     <aside className="sidebar sticky top-0 flex h-screen w-56 shrink-0 flex-col overflow-y-auto p-4">
       <Link href={hrefInicio} className="mb-8 block text-white" aria-label="PACTA — início">
-        <PactaLogo variante="horizontal" idPrefix={idPrefix} className="h-7 w-auto" />
+        <PactaLogo variante="horizontal" className="h-7 w-auto" />
       </Link>
 
       <nav className="flex flex-1 flex-col gap-1 text-body-sm">

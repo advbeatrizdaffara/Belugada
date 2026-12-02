@@ -10,39 +10,52 @@ web
 
 ## Users
 
-Dois públicos, em superfícies distintas. A landing pública fala com o **dono ou responsável de RH de pequenas e médias empresas brasileiras** que teme passivo trabalhista e não tem estrutura interna para manter a documentação em dia — ele chega por indicação ou busca, avalia rápido e decide se conversa com a consultoria. Já dentro da plataforma, os usuários são a **consultora trabalhista (admin)**, que cadastra empresas-cliente e define os documentos de cada uma, e o **RH/dono da empresa-cliente**, que cadastra funcionários e baixa os documentos gerados. A superfície primária de design é a landing; os painéis servem o fluxo de trabalho.
+Dois públicos, em superfícies distintas. A landing pública fala com o **DP/RH de pequenas e médias empresas brasileiras** — ou com o dono, quando a empresa não tem esse setor — que precisa colocar em prática os documentos trabalhistas que a assessoria jurídica da empresa elaborou (contratos, termos, aditivos) sem refazer tudo à mão para cada funcionário. Dentro da plataforma, os usuários são o **admin** (quem cadastra as empresas-cliente e sobe os modelos de cada uma) e o **DP/RH da empresa-cliente**, que cadastra funcionários (um a um ou por planilha), gera documentos (um ou em lote) e acompanha prazos. A superfície primária de design é a landing; os painéis servem o fluxo de trabalho.
 
 ## Product Purpose
 
-Digitalizar a consultoria trabalhista da advogada por trás do Belugada. O fluxo: a consultoria (admin) cadastra empresas-cliente e vincula os templates de documentos definidos na consultoria inicial; cada empresa-cliente cadastra seus funcionários e o sistema gera automaticamente os documentos trabalhistas personalizados (DOCX/PDF). Sem login de funcionário. Cobrança recorrente mensal/anual. Sucesso é a empresa-cliente manter toda a documentação trabalhista em dia sem esforço manual, e a consultoria escalar seu atendimento sem escalar horas.
+A PACTA é uma **ferramenta** vendida ao DP/RH: transforma os modelos de documentos elaborados pela assessoria jurídica da empresa em documentos preenchidos para cada funcionário. Os modelos sobem com campos `[[assim]]`; a empresa cadastra os funcionários; a PACTA preenche (para uma pessoa ou um setor inteiro), organiza o histórico e avisa prazos (fim da experiência, banco de horas, vencimento de documentos). Sem login de funcionário. Sucesso é o DP manter a documentação em dia sem retrabalho.
 
 ## Positioning
 
-A segurança de uma consultoria trabalhista especializada, com a agilidade de um sistema que gera os documentos sozinho — humano onde importa, automático onde cansa.
+A ferramenta que coloca em prática os documentos da sua assessoria jurídica: o DP cadastra o funcionário uma vez e os documentos saem preenchidos.
 
 ## Conversion & proof
 
-- CTA primário: falar no WhatsApp (a consultoria fecha a venda na conversa). CTA secundário: ver planos/preços.
-- A frase que o visitante leva após 10 segundos: "a segurança de uma consultoria especializada, com a agilidade de um sistema".
-- Escada de crença (derivada do posicionamento confirmado): (1) documentação trabalhista desatualizada é um risco real e caro; (2) resolver isso manualmente consome tempo que a empresa não tem; (3) o Belugada une consultoria especializada de verdade com geração automática — não é só um software, nem só uma consultoria; (4) começar é uma conversa no WhatsApp, sem compromisso.
-- Provas em mãos: nenhuma ainda (negócio novo, sem depoimentos ou logos utilizáveis). A landing convence por clareza e autoridade do conteúdo até existir prova social real.
+- CTA primário: conversar pelo WhatsApp. **Sem preços no site.**
+- A frase que o visitante leva após 10 segundos: "documentos prontos, para cada funcionário".
+- Escada de crença: (1) preencher contratos e termos à mão para cada pessoa toma tempo e gera erro; (2) a PACTA usa os modelos que a assessoria jurídica da empresa já fez; (3) gerar para um ou para um setor inteiro, com prazos avisados; (4) começar é uma conversa no WhatsApp.
+- Provas em mãos: nenhuma ainda (sem depoimentos ou logos). A landing convence mostrando o mecanismo, não com números.
+
+## Regras de comunicação (Ética da OAB — inegociável)
+
+O conteúdo jurídico vem de assessoria jurídica; por isso a comunicação segue o Código de Ética e Disciplina da OAB e o Provimento 205/2021:
+
+- O site apresenta **só a ferramenta**. A assessoria jurídica aparece de forma informativa (quem elabora os modelos), nunca como oferta de serviço jurídico, e a advocacia nunca é divulgada junto com a ferramenta.
+- Sem preços, descontos ou gratuidade ligados a serviço jurídico.
+- Sem promessa de resultado ("sem risco", "protegida", "nunca será processada").
+- Sem apelo ao medo de processo, sem estatísticas de condenação usadas para assustar.
+- Sem frases persuasivas, de autoengrandecimento ou comparação ("a melhor", "a única").
+- Sem símbolos da OAB, da Justiça (balança, martelo, Têmis) ou latim.
+- Tom informativo, discreto e sóbrio.
 
 ## Brand Personality
 
-Confiável, sério, eficiente. Tom jurídico-profissional que transmite segurança e competência sem firulas — a sensação de um escritório de advocacia moderno que domina tecnologia, não de uma startup que descobriu direito trabalhista ontem.
+Clara, organizada, tranquila. Fala a língua do DP (admissão, aditivo, banco de horas, lote) sem jargão jurídico. Sóbria sem ser fria; suave sem ser infantil.
 
 ## Anti-references
 
-- **Site de advocacia antigo**: serifão dourado, mármore, foto de martelo/balança, tom rebuscado.
+- **Site de advocacia antigo**: serifa romana, dourado, mármore, balança/martelo/Têmis, latim, tom rebuscado.
 - **SaaS genérico**: gradientes roxos, ilustrações 3D flutuantes, tom "revolucione seu RH".
-- **Corporativo frio**: azul-marinho bancário, stock photos de aperto de mão, linguagem burocrática que afasta o dono de empresa pequena.
+- **Corporativo frio**: azul-marinho bancário, stock photos de aperto de mão.
+- **Cores de marca-texto**: saturação alta (cobalto, magenta, lima) — a marca é em tons suaves.
 
 ## Design Principles
 
-1. **Autoridade pela clareza** — sem prova social disponível, a competência aparece na precisão do conteúdo e na ausência de exagero; nada de promessas infladas.
-2. **Humano onde importa, automático onde cansa** — toda tela deve deixar claro o que a consultoria faz por você e o que o sistema resolve sozinho.
-3. **Sério não é frio** — o tom jurídico-profissional convive com linguagem direta e acessível ao dono de empresa pequena que não é técnico.
-4. **O caminho é uma conversa** — a landing inteira conduz ao WhatsApp; cada seção remove uma objeção antes do clique.
+1. **Mostrar o mecanismo** — o visitante vê o documento saindo preenchido para cada pessoa; não precisa de promessa.
+2. **Ferramenta, não escritório** — toda frase descreve o que o DP faz na PACTA; o jurídico é de quem elabora os modelos.
+3. **Suave e firme** — tons pastel de sálvia sobre papel, com tipografia grotesca firme dando a estrutura.
+4. **O caminho é uma conversa** — a landing conduz ao WhatsApp, sem pressão.
 
 ## Accessibility & Inclusion
 

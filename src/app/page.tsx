@@ -1,37 +1,53 @@
+/*
+ * THESIS: a PACTA é a ferramenta que põe em prática os documentos da assessoria
+ * jurídica — mostramos o documento saindo para cada funcionário, não o medo do
+ * processo. Recusa o site de advocacia (balança, dourado, latim) e o SaaS roxo.
+ * OWN-WORLD: cartaz suíço em pastel — papel #F3F1EA, tinta verde #22302A, sálvia
+ * #3F6B55 para ação e destaque, sálvia clara #C9D6C8 em blocos; grade de 12
+ * colunas exposta em fios; Schibsted Grotesk 800 enorme; barras planas, cantos retos.
+ * STORY: o DP entende o que é (modelos da assessoria → documentos preenchidos),
+ * vê como funciona e o que faz no dia a dia, sabe quem responde pelo jurídico e
+ * chama no WhatsApp. Sem preço, sem promessa (OAB, ver PRODUCT.md).
+ * FIRST VIEWPORT: título em 9 colunas à esquerda, "Para cada" em sálvia; texto e
+ * CTA WhatsApp nas colunas 1–5; à direita (7–12) um lote de barras crescendo,
+ * uma por funcionário.
+ * FORM: Mural Suíço (alternativa do sorteio dbd6703c, escolhida pela usuária),
+ * paleta Sálvia escolhida entre as opções suaves.
+ */
 import type { Metadata } from "next";
-import { cinzel, montserrat } from "@/lib/fontes";
 import { BotaoWhatsapp } from "@/components/BotaoWhatsapp";
 import { BannerCookies } from "@/components/BannerCookies";
 import { SmoothScroll } from "@/components/landing/SmoothScroll";
 import { HeaderPacta } from "@/components/landing/HeaderPacta";
 import { HeroPacta } from "@/components/landing/HeroPacta";
-import { SecaoRisco } from "@/components/landing/SecaoRisco";
-import { SecaoSolucao } from "@/components/landing/SecaoSolucao";
-import { SecaoPlanos } from "@/components/landing/SecaoPlanos";
+import { SecaoComoFunciona } from "@/components/landing/SecaoComoFunciona";
+import { SecaoRecursos } from "@/components/landing/SecaoRecursos";
+import { SecaoQuemFaz } from "@/components/landing/SecaoQuemFaz";
 import { SecaoFaq } from "@/components/landing/SecaoFaq";
+import { SecaoContato } from "@/components/landing/SecaoContato";
 import { FooterPacta } from "@/components/landing/FooterPacta";
 
-// Mesmas famílias usadas na arte do logo (Cinzel no "PACTA", Montserrat no restante)
 export const metadata: Metadata = {
-  title: "PACTA — Documentação trabalhista sem risco",
+  title: "PACTA — Documentos trabalhistas prontos para cada funcionário",
   description:
-    "Consultoria especializada em direito trabalhista + plataforma que gera e organiza a documentação de cada funcionário. Proteja sua empresa antes do processo chegar.",
+    "Ferramenta para o DP e o RH preencherem, para cada funcionário, os documentos elaborados pela assessoria jurídica da empresa: geração em lote, prazos e histórico.",
 };
 
 export default function Home() {
   return (
-    <div className={`landing-pacta ${cinzel.variable} ${montserrat.variable}`}>
+    <div className="landing-pacta">
       <SmoothScroll />
       <HeaderPacta />
       <main>
         <HeroPacta />
-        <SecaoRisco />
-        <SecaoSolucao />
-        <SecaoPlanos />
+        <SecaoComoFunciona />
+        <SecaoRecursos />
+        <SecaoQuemFaz />
         <SecaoFaq />
+        <SecaoContato />
       </main>
       <FooterPacta />
-      <BotaoWhatsapp mensagem="Olá! Quero saber mais sobre a PACTA." />
+      <BotaoWhatsapp mensagem="Olá! Quero conhecer a PACTA." />
       <BannerCookies />
     </div>
   );

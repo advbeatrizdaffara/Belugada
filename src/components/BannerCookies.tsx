@@ -71,15 +71,15 @@ export function BannerCookies() {
         transition={{ duration: 0.25, ease: "easeOut" }}
         role="dialog"
         aria-label="Preferências de cookies"
-        className="fixed inset-x-0 bottom-0 z-50 border-t border-[var(--pt-linha-escura)] bg-[var(--pt-petrol-950)] text-[var(--pt-claro)]"
+        className="fixed inset-x-0 bottom-0 z-50 border-t border-[var(--pt-linha-escura)] bg-[var(--pt-tinta)] text-[var(--pt-papel)]"
       >
         <div className="mx-auto max-w-5xl px-4 py-5 sm:px-6">
           {!personalizando ? (
             <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-sm text-[var(--pt-claro-suave)]">
+              <p className="text-sm text-[var(--pt-salvia-clara-texto)]">
                 Usamos cookies essenciais pro sistema funcionar e, com sua permissão, cookies de preferência e
                 analytics. Veja detalhes na{" "}
-                <Link href="/politica-de-cookies" className="underline hover:text-[var(--pt-claro)]">
+                <Link href="/politica-de-cookies" className="underline hover:text-[var(--pt-papel)]">
                   política de cookies
                 </Link>
                 .
@@ -87,19 +87,19 @@ export function BannerCookies() {
               <div className="flex shrink-0 flex-wrap items-center gap-2">
                 <button
                   onClick={() => setPersonalizando(true)}
-                  className="rounded-md border border-[var(--pt-linha-escura)] px-4 py-2 text-sm text-[var(--pt-claro)] transition-colors hover:border-[var(--pt-claro-suave)]"
+                  className="border border-[var(--pt-linha-escura)] px-4 py-2 text-sm text-[var(--pt-papel)] transition-colors hover:border-[var(--pt-salvia-clara-texto)]"
                 >
                   Personalizar
                 </button>
                 <button
                   onClick={() => salvar({ preferencias: false, analytics: false })}
-                  className="rounded-md border border-[var(--pt-linha-escura)] px-4 py-2 text-sm text-[var(--pt-claro)] transition-colors hover:border-[var(--pt-claro-suave)]"
+                  className="border border-[var(--pt-linha-escura)] px-4 py-2 text-sm text-[var(--pt-papel)] transition-colors hover:border-[var(--pt-salvia-clara-texto)]"
                 >
                   Recusar não essenciais
                 </button>
                 <button
                   onClick={() => salvar({ preferencias: true, analytics: true })}
-                  className="rounded-md bg-[var(--pt-dourado)] px-4 py-2 text-sm font-medium text-[var(--pt-petrol-950)] transition-colors hover:bg-[var(--pt-dourado-forte)]"
+                  className="bg-[var(--pt-salvia-clara)] px-4 py-2 text-sm font-semibold text-[var(--pt-tinta)] transition-colors hover:bg-[var(--pt-papel)]"
                 >
                   Aceitar todos
                 </button>
@@ -107,7 +107,7 @@ export function BannerCookies() {
             </div>
           ) : (
             <div>
-              <p className="text-sm font-medium text-[var(--pt-claro)]">Preferências de cookies</p>
+              <p className="text-sm font-medium text-[var(--pt-papel)]">Preferências de cookies</p>
               <ul className="mt-3 space-y-3">
                 {CATEGORIAS_COOKIE.map((cat) => (
                   <li key={cat.chave} className="flex items-start gap-3">
@@ -120,14 +120,14 @@ export function BannerCookies() {
                         cat.chave !== "essenciais" &&
                         setEscolhas((atual) => ({ ...atual, [cat.chave]: e.target.checked }))
                       }
-                      className="mt-1 accent-[var(--pt-dourado)] disabled:opacity-60"
+                      className="mt-1 accent-[var(--pt-salvia-clara)] disabled:opacity-60"
                     />
                     <label htmlFor={`cookie-${cat.chave}`} className="text-sm">
-                      <span className="font-medium text-[var(--pt-claro)]">
+                      <span className="font-medium text-[var(--pt-papel)]">
                         {cat.titulo}
                         {cat.obrigatoria && " (sempre ativo)"}
                       </span>
-                      <p className="text-[var(--pt-claro-suave)]">{cat.descricao}</p>
+                      <p className="text-[var(--pt-salvia-clara-texto)]">{cat.descricao}</p>
                     </label>
                   </li>
                 ))}
@@ -135,13 +135,13 @@ export function BannerCookies() {
               <div className="mt-4 flex flex-wrap gap-2">
                 <button
                   onClick={() => setPersonalizando(false)}
-                  className="rounded-md border border-[var(--pt-linha-escura)] px-4 py-2 text-sm text-[var(--pt-claro)] transition-colors hover:border-[var(--pt-claro-suave)]"
+                  className="border border-[var(--pt-linha-escura)] px-4 py-2 text-sm text-[var(--pt-papel)] transition-colors hover:border-[var(--pt-salvia-clara-texto)]"
                 >
                   Voltar
                 </button>
                 <button
                   onClick={() => salvar(escolhas)}
-                  className="rounded-md bg-[var(--pt-dourado)] px-4 py-2 text-sm font-medium text-[var(--pt-petrol-950)] transition-colors hover:bg-[var(--pt-dourado-forte)]"
+                  className="bg-[var(--pt-salvia-clara)] px-4 py-2 text-sm font-semibold text-[var(--pt-tinta)] transition-colors hover:bg-[var(--pt-papel)]"
                 >
                   Salvar preferências
                 </button>

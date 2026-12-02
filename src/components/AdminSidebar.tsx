@@ -13,5 +13,5 @@ const LINKS = [
 ];
 
 export function AdminSidebar() {
-  return <Sidebar links={LINKS} hrefInicio="/admin" idPrefix="admin-sidebar" />;
+  return <Sidebar links={LINKS} hrefInicio="/admin" />;
 }

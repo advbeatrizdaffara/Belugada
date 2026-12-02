@@ -10,7 +10,7 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-montserrat);
+  --font-sans: var(--font-schibsted);
   --font-mono: ui-monospace, monospace;
   /* Fonte do painel admin (ver bloco "Painel admin" mais abaixo) — precisa
      ficar em @theme inline, não @theme, porque referencia uma variável só
@@ -21,7 +21,7 @@
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-montserrat), Arial, Helvetica, sans-serif;
+  font-family: var(--font-schibsted), Arial, Helvetica, sans-serif;
 }
 
 .variable-chip {
@@ -36,40 +36,40 @@ body {
   user-select: none;
 }
 
-/* ===== Landing PACTA ===== */
+/* ===== Marca PACTA — "Mural Sálvia" (ver DESIGN.md) ===== */
 .landing-pacta {
-  /* Azul-petróleo dominante (seriedade jurídica), chumbo para texto, dourado discreto para ação */
-  --pt-petrol-950: #081420;
-  --pt-petrol-900: #0c1d2e;
-  --pt-petrol-800: #12293d;
-  --pt-petrol-700: #1a3a54;
-  --pt-paper: #f6f8f9;
-  --pt-ink: #16222e;
-  --pt-ink-suave: #46586a;
-  --pt-claro: #e6edf3;
-  --pt-claro-suave: #9db1c0;
-  --pt-dourado: #c5a35f;
-  --pt-dourado-forte: #a98842;
-  --pt-linha-escura: rgba(230, 237, 243, 0.14);
-  --pt-linha-clara: rgba(22, 34, 46, 0.14);
+  --pt-papel: #f3f1ea;
+  --pt-tinta: #22302a;
+  --pt-tinta-suave: #4f5b54;
+  --pt-salvia: #3f6b55;
+  --pt-salvia-escura: #335845;
+  --pt-salvia-clara: #c9d6c8;
+  /* texto de apoio sobre fundo Tinta (7:1) */
+  --pt-salvia-clara-texto: #aebdb2;
+  --pt-linha: rgba(34, 48, 42, 0.14);
+  --pt-grade: rgba(34, 48, 42, 0.07);
+  --pt-linha-escura: rgba(243, 241, 234, 0.16);
 
-  font-family: var(--font-montserrat), "Segoe UI", sans-serif;
-  color: var(--pt-ink);
-  background: var(--pt-paper);
+  font-family: var(--font-schibsted), "Segoe UI", sans-serif;
+  color: var(--pt-tinta);
+  background: var(--pt-papel);
 }
 
 .landing-pacta ::selection {
-  background: var(--pt-dourado);
-  color: var(--pt-petrol-950);
+  background: var(--pt-salvia-clara);
+  color: var(--pt-tinta);
 }
 
 .landing-pacta :focus-visible {
-  outline: 2px solid var(--pt-dourado);
+  outline: 2px solid var(--pt-salvia);
   outline-offset: 3px;
 }
 
-.landing-pacta .fonte-display {
-  font-family: var(--font-cinzel), Georgia, serif;
+/* Grade de 12 colunas do cartaz: mesma medida em todas as seções */
+.landing-pacta .grade-12 {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: 20px;
 }
 
 /* Recomendado pela doc do Lenis */
@@ -96,19 +96,17 @@ html.lenis body {
    cadeias longas de Tailwind arbitrário a cada página.
    ========================================================================= */
 .app-interno {
-  --ai-petrol-950: #081420;
-  --ai-petrol-900: #0c1d2e;
-  --ai-petrol-800: #12293d;
-  --ai-petrol-700: #1a3a54;
-  --ai-paper: #f6f8f9;
-  --ai-ink: #16222e;
-  --ai-ink-suave: #46586a;
-  --ai-claro: #e6edf3;
-  --ai-linha: rgba(22, 34, 46, 0.14);
-  --ai-dourado: #c5a35f;
-  --ai-dourado-forte: #a98842;
+  /* Mesma paleta da marca (DESIGN.md) */
+  --ai-tinta: #22302a;
+  --ai-tinta-suave: #4f5b54;
+  --ai-salvia: #3f6b55;
+  --ai-salvia-escura: #335845;
+  --ai-salvia-clara: #c9d6c8;
+  --ai-salvia-clara-forte: #b5c6b4;
+  --ai-papel: #f3f1ea;
+  --ai-linha: rgba(34, 48, 42, 0.14);
 
-  /* Status semânticos — não usam petróleo/dourado, precisam de convenção universal */
+  /* Status semânticos — não usam a sálvia da marca, precisam de convenção universal */
   --ai-sucesso-bg: #e7f4ec;
   --ai-sucesso-texto: #1e6b3c;
   --ai-alerta-bg: #fdf3df;
@@ -116,25 +114,27 @@ html.lenis body {
   --ai-perigo-bg: #fbe9e9;
   --ai-perigo-texto: #a3282c;
   --ai-neutro-bg: #eceff1;
-  --ai-neutro-texto: var(--ai-ink-suave);
+  --ai-neutro-texto: var(--ai-tinta-suave);
 
-  font-family: var(--font-montserrat), "Segoe UI", sans-serif;
-  color: var(--ai-ink);
-  background: var(--ai-paper);
+  font-family: var(--font-schibsted), "Segoe UI", sans-serif;
+  color: var(--ai-tinta);
+  background: var(--ai-papel);
 }
 
 .app-interno ::selection {
-  background: var(--ai-dourado);
-  color: var(--ai-petrol-950);
+  background: var(--ai-salvia-clara);
+  color: var(--ai-tinta);
 }
 
 .app-interno :focus-visible {
-  outline: 2px solid var(--ai-petrol-700);
+  outline: 2px solid var(--ai-salvia);
   outline-offset: 2px;
 }
 
 .app-interno .fonte-display {
-  font-family: var(--font-cinzel), Georgia, serif;
+  font-family: var(--font-schibsted), "Segoe UI", sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.03em;
 }
 
 /* --- Botões --- */
@@ -143,40 +143,18 @@ html.lenis body {
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  border-radius: 0.375rem;
+  border-radius: 0;
   padding: 0.5rem 1rem;
   font-size: 0.875rem;
   font-weight: 500;
   color: white;
-  background: var(--ai-petrol-800);
+  background: var(--ai-salvia);
   transition: background-color 150ms ease;
 }
 .app-interno .btn-primary:hover {
-  background: var(--ai-petrol-900);
+  background: var(--ai-salvia-escura);
 }
 .app-interno .btn-primary:disabled {
-  opacity: 0.5;
-  pointer-events: none;
-}
-
-/* Reservado a UM momento de decisão por fluxo (ex.: botão final de um wizard) — não usar como padrão geral */
-.app-interno .btn-dourado {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  border-radius: 0.375rem;
-  padding: 0.5rem 1rem;
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: var(--ai-petrol-950);
-  background: var(--ai-dourado);
-  transition: background-color 150ms ease;
-}
-.app-interno .btn-dourado:hover {
-  background: var(--ai-dourado-forte);
-}
-.app-interno .btn-dourado:disabled {
   opacity: 0.5;
   pointer-events: none;
 }
@@ -186,17 +164,17 @@ html.lenis body {
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  border-radius: 0.375rem;
+  border-radius: 0;
   padding: 0.5rem 1rem;
   font-size: 0.875rem;
   font-weight: 500;
-  color: var(--ai-ink);
+  color: var(--ai-tinta);
   background: transparent;
   border: 1px solid var(--ai-linha);
   transition: border-color 150ms ease, color 150ms ease;
 }
 .app-interno .btn-secondary:hover {
-  border-color: var(--ai-ink-suave);
+  border-color: var(--ai-tinta-suave);
 }
 .app-interno .btn-secondary:disabled {
   opacity: 0.5;
@@ -208,7 +186,7 @@ html.lenis body {
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  border-radius: 0.375rem;
+  border-radius: 0;
   padding: 0.5rem 1rem;
   font-size: 0.875rem;
   font-weight: 500;
@@ -225,11 +203,11 @@ html.lenis body {
 }
 
 .app-interno .link-acao {
-  color: var(--ai-petrol-800);
+  color: var(--ai-salvia);
   transition: color 150ms ease;
 }
 .app-interno .link-acao:hover {
-  color: var(--ai-petrol-900);
+  color: var(--ai-salvia-escura);
   text-decoration: underline;
 }
 
@@ -237,29 +215,29 @@ html.lenis body {
 .app-interno .input {
   width: 100%;
   border: 1px solid var(--ai-linha);
-  border-radius: 0.375rem;
+  border-radius: 0;
   padding: 0.5rem 0.75rem;
   font-size: 0.875rem;
-  color: var(--ai-ink);
+  color: var(--ai-tinta);
   background: white;
   transition: border-color 150ms ease, box-shadow 150ms ease;
 }
 .app-interno .input:focus {
   outline: none;
-  border-color: var(--ai-petrol-700);
-  /* rgba explícito (equivalente a --ai-petrol-700 a 15%) — evita depender do
+  border-color: var(--ai-salvia);
+  /* rgba explícito (equivalente a --ai-salvia a 18%) — evita depender do
      fallback @supports que color-mix() geraria via Lightning CSS */
-  box-shadow: 0 0 0 3px rgba(26, 58, 84, 0.15);
+  box-shadow: 0 0 0 3px rgba(63, 107, 85, 0.18);
 }
 .app-interno .input::placeholder {
-  color: var(--ai-ink-suave);
+  color: var(--ai-tinta-suave);
 }
 
 .app-interno .label {
   display: block;
   font-size: 0.875rem;
   font-weight: 500;
-  color: var(--ai-ink);
+  color: var(--ai-tinta);
   margin-bottom: 0.25rem;
 }
 
@@ -267,7 +245,7 @@ html.lenis body {
 .app-interno .card {
   background: white;
   border: 1px solid var(--ai-linha);
-  border-radius: 0.5rem;
+  border-radius: 0;
   padding: 1.5rem;
 }
 
@@ -304,7 +282,7 @@ html.lenis body {
   border-collapse: collapse;
 }
 .app-interno table.tabela thead {
-  background: var(--ai-paper);
+  background: var(--ai-papel);
   text-align: left;
 }
 .app-interno table.tabela th {
@@ -313,7 +291,7 @@ html.lenis body {
   font-weight: 500;
   text-transform: uppercase;
   letter-spacing: 0.02em;
-  color: var(--ai-ink-suave);
+  color: var(--ai-tinta-suave);
 }
 .app-interno table.tabela td {
   padding: 0.75rem;
@@ -323,17 +301,17 @@ html.lenis body {
   transition: background-color 150ms ease;
 }
 .app-interno table.tabela tbody tr:hover {
-  background: var(--ai-paper);
+  background: var(--ai-papel);
 }
 
 /* --- Barra lateral (admin e empresa compartilham o mesmo visual) --- */
 .app-interno .sidebar {
-  background: var(--ai-petrol-950);
-  color: var(--ai-paper);
+  background: var(--ai-tinta);
+  color: var(--ai-papel);
 }
 .app-interno .sidebar a {
-  /* rgba explícito (equivalente a --ai-claro a 85%) — ver nota em .input:focus */
-  color: rgba(230, 237, 243, 0.85);
+  /* rgba explícito (equivalente a --ai-papel a 85%) — ver nota em .input:focus */
+  color: rgba(243, 241, 234, 0.85);
   transition: background-color 150ms ease, color 150ms ease;
 }
 .app-interno .sidebar a:hover {
@@ -342,7 +320,7 @@ html.lenis body {
 }
 .app-interno .sidebar a[aria-current="page"] {
   background: rgba(255, 255, 255, 0.06);
-  color: var(--ai-dourado);
+  color: var(--ai-salvia-clara);
   font-weight: 500;
 }
 
@@ -350,7 +328,7 @@ html.lenis body {
    Painel admin — navy/teal/slate, estilo Google Material/Workspace.
 
    Sistema visual PRÓPRIO do painel admin, deliberadamente diferente do
-   petróleo/dourado da landing e do login (decisão confirmada com o usuário
+   sálvia da marca (landing e login) (decisão confirmada com o usuário
    em 2026 — as duas telas antigas continuam com ".landing-pacta"/
    ".app-interno" e não devem ser migradas pra este sistema).
 

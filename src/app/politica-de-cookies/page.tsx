@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { cinzel, montserrat } from "@/lib/fontes";
 import { HeaderPacta } from "@/components/landing/HeaderPacta";
 import { FooterPacta } from "@/components/landing/FooterPacta";
 
@@ -14,13 +13,13 @@ export const metadata: Metadata = {
 
 export default function PoliticaDeCookiesPage() {
   return (
-    <div className={`landing-pacta ${cinzel.variable} ${montserrat.variable}`}>
+    <div className="landing-pacta">
       <HeaderPacta />
       <main className="max-w-3xl mx-auto px-4 sm:px-6 py-16 sm:py-24">
-        <h1 className="text-3xl sm:text-4xl font-bold text-[var(--pt-ink)]">Política de Cookies</h1>
-        <p className="mt-2 text-sm text-[var(--pt-ink-suave)]">Última atualização: julho de 2026</p>
+        <h1 className="text-3xl sm:text-4xl font-bold text-[var(--pt-tinta)]">Política de Cookies</h1>
+        <p className="mt-2 text-sm text-[var(--pt-tinta-suave)]">Última atualização: julho de 2026</p>
 
-        <div className="mt-10 space-y-8 text-[var(--pt-ink)] leading-relaxed">
+        <div className="mt-10 space-y-8 text-[var(--pt-tinta)] leading-relaxed">
           <section>
             <h2 className="text-xl font-semibold mb-2">O que são cookies</h2>
             <p>

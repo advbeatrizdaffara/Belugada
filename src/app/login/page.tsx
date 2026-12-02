@@ -70,8 +70,8 @@ export default function LoginPage() {
     <div className="app-interno min-h-screen flex items-center justify-center px-4">
       <div className="w-full max-w-sm">
         <div className="flex justify-center mb-8">
-          <Link href="/" aria-label="PACTA — início" className="text-[var(--ai-petrol-900)]">
-            <PactaLogo variante="horizontal" idPrefix="login" className="h-10 w-auto" />
+          <Link href="/" aria-label="PACTA — início" className="text-[var(--ai-tinta)]">
+            <PactaLogo variante="horizontal" className="h-10 w-auto" />
           </Link>
         </div>
 
@@ -119,7 +119,7 @@ export default function LoginPage() {
           ) : (
             <>
               <h1 className="text-2xl font-bold mb-2">Verificação em duas etapas</h1>
-              <p className="text-sm text-[var(--ai-ink-suave)] mb-6">
+              <p className="text-sm text-[var(--ai-tinta-suave)] mb-6">
                 Digite o código do seu app autenticador (ou um código de backup).
               </p>
 
@@ -153,7 +153,7 @@ export default function LoginPage() {
           )}
         </div>
 
-        <p className="text-center text-sm mt-6 text-[var(--ai-ink-suave)]">
+        <p className="text-center text-sm mt-6 text-[var(--ai-tinta-suave)]">
           Precisa de acesso?{" "}
           <a
             href={`https://wa.me/${NUMERO_WHATSAPP}`}

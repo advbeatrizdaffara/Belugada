@@ -1,46 +1,50 @@
 const PERGUNTAS = [
   {
-    p: "Como funciona a consultoria inicial?",
-    r: "Uma advogada especialista em direito trabalhista analisa sua empresa — porte, tipos de contratação, jornadas — e define quais documentos cada funcionário precisa ter. Essa definição vira a configuração da sua conta na plataforma.",
+    p: "Quem elabora os modelos de documentos?",
+    r: "A assessoria jurídica que atende a empresa. Os modelos entram na PACTA já com os campos a preencher marcados, e cada empresa vê só os seus.",
   },
   {
     p: "Preciso entender de direito trabalhista para usar?",
-    r: "Não. Você só cadastra os dados do funcionário; o que deve ser gerado, e com qual conteúdo, já foi definido pela consultoria. A plataforma cuida do resto.",
+    r: "Não. O DP informa os dados do funcionário e escolhe qual documento gerar; o texto já vem pronto no modelo.",
   },
   {
-    p: "Os documentos valem juridicamente?",
-    r: "Os documentos são gerados a partir de modelos elaborados e revisados pela consultoria jurídica, personalizados com os dados de cada funcionário, prontos para impressão e assinatura.",
+    p: "Dá para gerar para vários funcionários de uma vez?",
+    r: "Sim. Você escolhe o documento e marca todos, um setor, um cargo ou só algumas pessoas. Sai um arquivo por funcionário, e dá para baixar tudo num .zip.",
   },
   {
-    p: "Os dados dos funcionários são seguros?",
-    r: "Sim. Seguimos as diretrizes da LGPD, com criptografia, controle de acesso por empresa e armazenamento em infraestrutura segura.",
+    p: "Os funcionários precisam acessar a PACTA?",
+    r: "Não. Só o DP ou o RH da empresa acessa. Os documentos são baixados em Word para impressão e assinatura.",
   },
   {
-    p: "Posso cancelar quando quiser?",
-    r: "Sim, sem multa, respeitando o período já contratado.",
+    p: "Como ficam os dados dos funcionários?",
+    r: "Cada empresa acessa só os próprios dados, com login individual. O tratamento segue a LGPD.",
+  },
+  {
+    p: "Como começar?",
+    r: "Converse pelo WhatsApp. Explicamos o funcionamento e como os modelos da sua empresa entram na PACTA.",
   },
 ];
 
 export function SecaoFaq() {
   return (
-    <section id="faq" className="bg-white border-t border-[var(--pt-linha-clara)] py-20 sm:py-28 scroll-mt-16">
-      <div className="max-w-3xl mx-auto px-4 sm:px-6">
-        <h2 className="fonte-display text-3xl sm:text-4xl text-[var(--pt-ink)] text-balance">
-          Perguntas frequentes
+    <section id="duvidas" className="scroll-mt-16 border-t-[3px] border-[var(--pt-tinta)]">
+      <div className="grade-12 mx-auto max-w-[1240px] gap-y-10 px-5 py-20 sm:px-10 sm:py-28">
+        <h2 className="col-span-12 text-[clamp(2rem,4vw,3rem)] font-extrabold leading-none tracking-[-0.03em] lg:col-span-4">
+          Dúvidas
         </h2>
-        <div className="mt-10 divide-y divide-[var(--pt-linha-clara)] border-y border-[var(--pt-linha-clara)]">
+        <div className="col-span-12 border-b border-[var(--pt-linha)] lg:col-span-8">
           {PERGUNTAS.map((item) => (
-            <details key={item.p} className="group py-5">
-              <summary className="flex items-center justify-between gap-4 cursor-pointer list-none font-medium text-[var(--pt-ink)]">
+            <details key={item.p} className="group border-t border-[var(--pt-linha)] py-5">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-6 text-lg font-semibold">
                 {item.p}
                 <span
                   aria-hidden="true"
-                  className="shrink-0 text-[var(--pt-dourado)] text-xl leading-none transition-transform duration-200 group-open:rotate-45"
+                  className="shrink-0 text-2xl leading-none text-[var(--pt-salvia)] transition-transform duration-200 group-open:rotate-45"
                 >
                   +
                 </span>
               </summary>
-              <p className="mt-3 text-[var(--pt-ink-suave)] max-w-[65ch]">{item.r}</p>
+              <p className="mt-3 max-w-[62ch] text-[var(--pt-tinta-suave)]">{item.r}</p>
             </details>
           ))}
         </div>

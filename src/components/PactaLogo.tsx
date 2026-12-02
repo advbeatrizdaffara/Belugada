@@ -1,53 +1,48 @@
-import {
-  LOGO_VIEWBOX,
-  EMBLEMA_PATHS,
-  TEXTO_PACTA,
-  TEXTO_SUNT,
-  TEXTO_TAGLINE,
-} from "./pacta-logo-paths";
-
 interface PactaLogoProps {
-  /** "completo" inclui a tagline em cinza; "horizontal" omite (ilegível em tamanhos pequenos) */
-  variante?: "completo" | "horizontal";
+  /** "horizontal" = símbolo + nome; "simbolo" = só o quadrado (ícone). */
+  variante?: "horizontal" | "simbolo";
   className?: string;
-  /** ids nos grupos para animação GSAP externa (ex.: "hero") */
-  idPrefix?: string;
+  /**
+   * Cor da faixa do símbolo. Sálvia por padrão, que contrasta tanto com o
+   * quadrado escuro quanto com o claro. Quadrado e nome usam currentColor.
+   */
+  corFaixa?: string;
 }
 
-export function PactaLogo({ variante = "completo", className, idPrefix }: PactaLogoProps) {
-  const pfx = idPrefix ? `${idPrefix}-` : "";
+// "pacta" em Schibsted Grotesk 800, convertido em contornos (ver DESIGN.md,
+// seção Logo) para o logo não depender da fonte estar carregada na tela.
+const NOME_PATHS = [
+  "M43.74 30.14V10.76H48.13V13.57L48.09 13.37Q48.89 11.81 50.08 11.1Q51.26 10.4 52.8 10.4Q54.62 10.4 55.93 11.29Q57.24 12.17 57.94 13.85Q58.64 15.53 58.64 17.91Q58.64 20.28 57.93 21.95Q57.22 23.61 55.89 24.49Q54.56 25.36 52.7 25.36Q51.06 25.36 49.88 24.61Q48.71 23.87 47.92 22.23L48.35 22.22V30.14ZM50.99 21.93Q52.29 21.93 53.03 20.83Q53.78 19.73 53.78 17.82Q53.78 15.93 53.05 14.88Q52.33 13.82 51.01 13.82Q50.19 13.82 49.53 14.28Q48.88 14.73 48.5 15.63Q48.13 16.53 48.13 17.86Q48.13 19.86 48.95 20.89Q49.77 21.93 50.99 21.93Z",
+  "M64.12 25.35Q62.78 25.35 61.6 24.9Q60.41 24.45 59.66 23.5Q58.92 22.54 58.92 21.03Q58.92 19.4 59.86 18.33Q60.81 17.27 62.53 16.75Q64.26 16.22 66.62 16.22H68.48L68.24 16.64V15.8Q68.24 14.51 67.8 13.91Q67.35 13.32 66.34 13.32Q65.35 13.32 64.84 13.84Q64.33 14.37 64.16 15.39L59.55 14.64Q59.81 13.44 60.62 12.48Q61.44 11.52 62.91 10.95Q64.38 10.38 66.59 10.38Q68.53 10.38 69.93 10.96Q71.32 11.54 72.07 12.94Q72.81 14.34 72.81 16.8V20.97Q72.81 21.41 72.94 21.56Q73.06 21.7 73.47 21.7H74.05V25H71.99Q70.2 25 69.32 24.14Q68.44 23.28 68.44 21.6V21.07L69.27 21.43Q69.11 22 68.81 22.68Q68.5 23.35 67.93 23.96Q67.36 24.56 66.43 24.96Q65.51 25.35 64.12 25.35ZM65.51 22.33Q66.36 22.33 66.98 21.95Q67.6 21.57 67.94 20.85Q68.28 20.12 68.28 19.1V18.71H66.85Q65.59 18.71 64.89 19.04Q64.19 19.37 63.92 19.84Q63.65 20.32 63.65 20.76Q63.65 21.05 63.79 21.42Q63.93 21.79 64.33 22.06Q64.73 22.33 65.51 22.33Z",
+  "M82.06 25.36Q79.71 25.36 78.01 24.45Q76.3 23.54 75.37 21.86Q74.45 20.17 74.45 17.87Q74.45 15.56 75.37 13.89Q76.29 12.21 77.99 11.31Q79.69 10.4 82.03 10.4Q83.67 10.4 85.13 10.99Q86.58 11.58 87.61 12.75Q88.64 13.93 88.97 15.71L84.65 16.58Q84.41 15.12 83.72 14.42Q83.04 13.72 82.01 13.72Q80.55 13.72 79.89 14.91Q79.24 16.1 79.24 17.93Q79.24 19.76 79.89 20.9Q80.54 22.04 82.02 22.04Q83 22.04 83.7 21.44Q84.39 20.84 84.73 19.54L88.89 20.22Q88.64 21.61 87.96 22.58Q87.28 23.56 86.32 24.17Q85.36 24.78 84.26 25.07Q83.16 25.36 82.06 25.36Z",
+  "M94.64 25Q92.75 25 91.82 24.14Q90.89 23.29 90.89 21.6V14.06H88.96V10.76H90.89V8.04L95.51 6.9V10.76H98.06V14.06H95.51V20.97Q95.51 21.41 95.63 21.56Q95.76 21.7 96.17 21.7H98.34V25Z",
+  "M103.89 25.35Q102.54 25.35 101.36 24.9Q100.17 24.45 99.43 23.5Q98.68 22.54 98.68 21.03Q98.68 19.4 99.63 18.33Q100.57 17.27 102.29 16.75Q104.02 16.22 106.38 16.22H108.24L108 16.64V15.8Q108 14.51 107.56 13.91Q107.12 13.32 106.1 13.32Q105.11 13.32 104.6 13.84Q104.09 14.37 103.92 15.39L99.31 14.64Q99.57 13.44 100.38 12.48Q101.2 11.52 102.67 10.95Q104.14 10.38 106.35 10.38Q108.29 10.38 109.69 10.96Q111.08 11.54 111.83 12.94Q112.58 14.34 112.58 16.8V20.97Q112.58 21.41 112.7 21.56Q112.83 21.7 113.23 21.7H113.81V25H111.75Q109.96 25 109.08 24.14Q108.2 23.28 108.2 21.6V21.07L109.03 21.43Q108.88 22 108.57 22.68Q108.26 23.35 107.69 23.96Q107.12 24.56 106.2 24.96Q105.27 25.35 103.89 25.35ZM105.27 22.33Q106.12 22.33 106.74 21.95Q107.36 21.57 107.7 20.85Q108.04 20.12 108.04 19.1V18.71H106.61Q105.35 18.71 104.65 19.04Q103.95 19.37 103.68 19.84Q103.41 20.32 103.41 20.76Q103.41 21.05 103.55 21.42Q103.69 21.79 104.09 22.06Q104.49 22.33 105.27 22.33Z",
+];
+
+export function PactaLogo({ variante = "horizontal", className, corFaixa = "#3F6B55" }: PactaLogoProps) {
+  const simbolo = (
+    <>
+      <rect width="32" height="32" fill="currentColor" />
+      <rect y="22" width="32" height="10" fill={corFaixa} />
+    </>
+  );
+
+  if (variante === "simbolo") {
+    return (
+      <svg viewBox="0 0 32 32" className={className} role="img" aria-label="PACTA">
+        {simbolo}
+      </svg>
+    );
+  }
 
   return (
-    <svg
-      viewBox={LOGO_VIEWBOX}
-      className={className}
-      role="img"
-      aria-label="PACTA — Sunt Servanda: os acordos devem ser cumpridos"
-      fill="currentColor"
-      style={{ fillRule: "nonzero", clipRule: "nonzero" }}
-    >
-      <g id={`${pfx}logo-emblema`}>
-        {EMBLEMA_PATHS.map((d, i) => (
+    <svg viewBox="0 0 114 32" className={className} role="img" aria-label="PACTA">
+      {simbolo}
+      <g fill="currentColor">
+        {NOME_PATHS.map((d, i) => (
           <path key={i} d={d} />
         ))}
       </g>
-      <g id={`${pfx}logo-pacta`}>
-        {TEXTO_PACTA.map((g, i) => (
-          <path key={i} d={g.d} transform={g.transform} />
-        ))}
-      </g>
-      <g id={`${pfx}logo-sunt`}>
-        {TEXTO_SUNT.map((g, i) => (
-          <path key={i} d={g.d} transform={g.transform} />
-        ))}
-      </g>
-      {variante === "completo" && (
-        <g id={`${pfx}logo-tagline`} opacity="0.55">
-          {TEXTO_TAGLINE.map((g, i) => (
-            <path key={i} d={g.d} transform={g.transform} />
-          ))}
-        </g>
-      )}
     </svg>
   );
 }
