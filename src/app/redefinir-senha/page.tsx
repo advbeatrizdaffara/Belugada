@@ -1,7 +1,9 @@
 "use client";
 
 import { useState, Suspense } from "react";
+import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
+import { TelaAcesso } from "@/components/TelaAcesso";
 
 function RedefinirSenhaForm() {
   const searchParams = useSearchParams();
@@ -55,56 +57,90 @@ function RedefinirSenhaForm() {
 
   if (!token) {
     return (
-      <div style={{ maxWidth: 400, margin: "80px auto" }}>
-        <h1>Link inválido</h1>
-        <p>Solicite um novo link em `&quot`Esqueci minha senha`&quot`.</p>
-      </div>
+      <TelaAcesso
+        titulo="Link inválido"
+        rodape={
+          <Link href="/esqueci-senha" className="link-acao">
+            Pedir um novo link
+          </Link>
+        }
+      >
+        <p className="text-sm text-[var(--ai-tinta-suave)]">
+          Este link de redefinição não é válido ou está incompleto. Peça um novo em &quot;Esqueci minha senha&quot;.
+        </p>
+      </TelaAcesso>
     );
   }
 
   if (sucesso) {
     return (
-      <div style={{ maxWidth: 400, margin: "80px auto" }}>
-        <h1>Senha redefinida!</h1>
-        <p>Redirecionando para o login...</p>
-      </div>
+      <TelaAcesso titulo="Senha redefinida">
+        <p className="text-sm text-[var(--ai-tinta-suave)]" role="status">
+          Pronto. Redirecionando para o login...
+        </p>
+      </TelaAcesso>
     );
   }
 
   return (
-    <div style={{ maxWidth: 400, margin: "80px auto" }}>
-      <h1>Redefinir senha</h1>
-      <form onSubmit={handleSubmit}>
-        <label>Nova senha</label>
-        <br />
-        <input
-          type="password"
-          value={novaSenha}
-          onChange={(e) => setNovaSenha(e.target.value)}
-          required
-        />
-        <br />
-        <label style={{ marginTop: 12, display: "block" }}>
-          Confirmar nova senha
-        </label>
-        <input
-          type="password"
-          value={confirmaSenha}
-          onChange={(e) => setConfirmaSenha(e.target.value)}
-          required
-        />
-        {erro && <p style={{ color: "red" }}>{erro}</p>}
-        <button type="submit" disabled={carregando} style={{ marginTop: 16 }}>
+    <TelaAcesso
+      titulo="Redefinir senha"
+      rodape={
+        <Link href="/login" className="link-acao">
+          Voltar para o login
+        </Link>
+      }
+    >
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div>
+          <label htmlFor="nova-senha" className="label">
+            Nova senha
+          </label>
+          <input
+            id="nova-senha"
+            type="password"
+            value={novaSenha}
+            onChange={(e) => setNovaSenha(e.target.value)}
+            required
+            minLength={8}
+            autoComplete="new-password"
+            aria-describedby="nova-senha-ajuda"
+            className="input"
+          />
+          <p id="nova-senha-ajuda" className="mt-1 text-xs text-[var(--ai-tinta-suave)]">
+            Pelo menos 8 caracteres.
+          </p>
+        </div>
+        <div>
+          <label htmlFor="confirma-senha" className="label">
+            Confirmar nova senha
+          </label>
+          <input
+            id="confirma-senha"
+            type="password"
+            value={confirmaSenha}
+            onChange={(e) => setConfirmaSenha(e.target.value)}
+            required
+            autoComplete="new-password"
+            className="input"
+          />
+        </div>
+        {erro && (
+          <p role="alert" className="text-sm text-red-600">
+            {erro}
+          </p>
+        )}
+        <button type="submit" disabled={carregando} className="btn-primary w-full">
           {carregando ? "Salvando..." : "Redefinir senha"}
         </button>
       </form>
-    </div>
+    </TelaAcesso>
   );
 }
 
 export default function RedefinirSenhaPage() {
   return (
-    <Suspense fallback={<p>Carregando...</p>}>
+    <Suspense fallback={<p className="p-8 text-sm">Carregando...</p>}>
       <RedefinirSenhaForm />
     </Suspense>
   );

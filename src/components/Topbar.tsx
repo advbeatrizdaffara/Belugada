@@ -54,7 +54,7 @@ export function Topbar({ escopo, nomeUsuario, avatarUrl }: TopbarProps) {
             // eslint-disable-next-line @next/next/no-img-element
             <img src={avatarUrl} alt="" className="h-8 w-8 shrink-0 rounded-pa-full object-cover" />
           ) : (
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-pa-full bg-navy-700 text-body-sm font-medium text-white">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-pa-full bg-salvia-700 text-body-sm font-medium text-white">
               {inicial}
             </span>
           )}

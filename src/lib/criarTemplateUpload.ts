@@ -1,7 +1,7 @@
 import type { TemplateDocumento } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
-import { ehFinalidade } from "@/lib/finalidadeDocumento";
+import { lerPastaId } from "@/lib/pastaValida";
 import { lerVariaveisDocx, variaveisDesconhecidas } from "@/lib/lerTemplateDocx";
 import { sanitizarNomeArquivo } from "@/lib/sanitizarNomeArquivo";
 
@@ -20,10 +20,10 @@ export async function criarTemplateUpload(formData: FormData, empresaId: string 
   const nome = String(formData.get("nome") ?? "").trim();
   const vencimentoData = formData.get("vencimentoIndividualData") as string | null;
   const vencimentoDiasRaw = formData.get("vencimentoIndividualDias") as string | null;
-  const finalidadeRaw = formData.get("finalidade");
 
   if (!(arquivo instanceof File) || !nome) return erro("Arquivo e nome são obrigatórios.");
-  if (finalidadeRaw !== null && !ehFinalidade(finalidadeRaw)) return erro("Finalidade inválida.");
+  const pasta = await lerPastaId(formData.get("pastaId") ?? undefined);
+  if (!pasta.ok) return erro("Pasta não encontrada.");
   if (!arquivo.name.toLowerCase().endsWith(".docx")) return erro("Só arquivos .docx são aceitos.");
 
   // Mutuamente exclusivos — se os dois vierem preenchidos (não deveria acontecer
@@ -64,7 +64,7 @@ export async function criarTemplateUpload(formData: FormData, empresaId: string 
       arquivoOriginalUrl: caminhoArquivo,
       variaveisDetectadas,
       ativo: true,
-      ...(finalidadeRaw ? { finalidade: finalidadeRaw } : {}),
+      pastaId: pasta.pastaId ?? null,
       vencimentoIndividualData,
       vencimentoIndividualDias,
     },

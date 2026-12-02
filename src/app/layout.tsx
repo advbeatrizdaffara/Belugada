@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
-import { schibsted, roboto } from "@/lib/fontes";
+import { schibsted } from "@/lib/fontes";
 import "./globals.css";
 import { Providers } from "./providers";
-// Fontes na raiz para valerem em qualquer rota (ver src/lib/fontes.ts). Roboto é
-// a do painel; Schibsted Grotesk é a da marca PACTA (landing/login).
+// Fonte na raiz para valer em qualquer rota (ver src/lib/fontes.ts): Schibsted
+// Grotesk, a mesma na marca e nos painéis.
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="pt-BR">
-      <body className={`${schibsted.variable} ${roboto.variable}`}>
+      <body className={schibsted.variable}>
         <Providers>{children}</Providers>
       </body>
     </html>

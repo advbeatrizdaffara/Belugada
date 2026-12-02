@@ -68,9 +68,9 @@ export default async function EmpresasListPage() {
 
       {totalEmpresas > 0 && (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-          <StatCard rotulo="Empresas cadastradas" valor={totalEmpresas} icone={<IconePredio />} tom="navy" />
-          <StatCard rotulo="Funcionários no total" valor={totalFuncionarios} icone={<IconePessoas />} tom="teal" />
-          <StatCard rotulo="Pagamentos atrasados" valor={empresasAtrasadas} icone={<IconeAlerta />} tom={empresasAtrasadas > 0 ? "warning" : "navy"} />
+          <StatCard rotulo="Empresas cadastradas" valor={totalEmpresas} icone={<IconePredio />} tom="salvia" />
+          <StatCard rotulo="Funcionários no total" valor={totalFuncionarios} icone={<IconePessoas />} tom="areia" />
+          <StatCard rotulo="Pagamentos atrasados" valor={empresasAtrasadas} icone={<IconeAlerta />} tom={empresasAtrasadas > 0 ? "warning" : "salvia"} />
         </div>
       )}
 

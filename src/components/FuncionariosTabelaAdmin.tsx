@@ -20,7 +20,7 @@ export interface FuncionarioLinhaAdmin {
 function IniciaisFuncionario({ nome }: { nome: string }) {
   const inicial = nome.trim().charAt(0).toUpperCase() || "?";
   return (
-    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-pa-full bg-teal-50 text-body-sm font-medium text-teal-700 dark:bg-teal-900 dark:text-teal-200">
+    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-pa-full bg-areia-50 text-body-sm font-medium text-areia-700 dark:bg-areia-900 dark:text-areia-200">
       {inicial}
     </span>
   );
@@ -57,7 +57,7 @@ export function FuncionariosTabelaAdmin({ funcionarios }: { funcionarios: Funcio
               tabIndex={0}
               role="link"
               aria-label={`Ver documentos de ${f.nomeCompleto}`}
-              className="cursor-pointer border-t border-border transition-colors duration-150 hover:bg-surface-alt focus-visible:relative focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-500 focus-visible:ring-inset"
+              className="cursor-pointer border-t border-border transition-colors duration-150 hover:bg-surface-alt focus-visible:relative focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-salvia-500 focus-visible:ring-inset"
             >
               <td className="p-4 text-ink">
                 <div className="flex items-center gap-3">

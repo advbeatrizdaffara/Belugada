@@ -50,7 +50,7 @@ export function CardAtividadeRecente({ itens }: { itens: AtividadeRecenteItem[] 
       <CardFooter>
         <Link
           href="/admin/notificacoes"
-          className="text-body-sm font-medium text-navy-600 hover:text-navy-700 dark:text-navy-300 dark:hover:text-navy-200 hover:underline"
+          className="text-body-sm font-medium text-salvia-600 hover:text-salvia-700 dark:text-salvia-300 dark:hover:text-salvia-200 hover:underline"
         >
           Ver tudo →
         </Link>

@@ -266,9 +266,13 @@ model TemplateDocumento {
   variaveisDetectadas String[]
   ativo               Boolean      @default(true)
 
-  // Exclusivo de uma empresa (empresaId preenchido): é a finalidade em si.
-  // Biblioteca: é só a sugestão copiada pro vínculo quando uma empresa passa a
-  // usar o documento — a partir daí vale a do vínculo.
+  // Pasta da biblioteca (só organiza; igual para todos os clientes). Null =
+  // "Sem pasta". Ao apagar a pasta, os documentos voltam para "Sem pasta".
+  pastaId             String?
+  pasta               PastaDocumento? @relation(fields: [pastaId], references: [id], onDelete: SetNull)
+
+  // Obsoleto desde as pastas (20261202150000_add_pastas): ficou no banco só para
+  // não apagar dado. Não é mais lido nem gravado.
   finalidade          FinalidadeDocumento @default(AVULSO)
 
   // Vencimento: qual variável [[chave]] representa a data-limite deste tipo de
@@ -454,4 +458,14 @@ model AlertaPrazoEnviado {
   enviadoEm        DateTime @default(now())
 
   @@unique([chave, diasAntecedencia])
+}
+
+/// Pasta da biblioteca de documentos — só organiza (não muda como a geração
+/// funciona). Criada pelo admin, vale para todos os clientes.
+model PastaDocumento {
+  id        String              @id @default(cuid())
+  nome      String              @unique
+  ordem     Int                 @default(0)
+  templates TemplateDocumento[]
+  createdAt DateTime            @default(now())
 }

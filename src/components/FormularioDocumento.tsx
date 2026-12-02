@@ -29,7 +29,7 @@ function diasCorridosPreview(inicio: string, fim: string): number | null {
 function campoSelectClasses(erro?: string) {
   return [
     "w-full rounded-pa-md border bg-surface px-3 py-2 text-body-sm text-ink outline-none transition-colors duration-150",
-    erro ? "border-red-500" : "border-border focus:border-navy-500",
+    erro ? "border-red-500" : "border-border focus:border-salvia-500",
   ].join(" ");
 }
 
@@ -102,7 +102,7 @@ function CampoBooleano({
 }) {
   return (
     <label className="flex items-center gap-2 text-body-sm text-ink">
-      <input type="checkbox" checked={valor} onChange={(e) => onChange(e.target.checked)} className="accent-navy-600" />
+      <input type="checkbox" checked={valor} onChange={(e) => onChange(e.target.checked)} className="accent-salvia-600" />
       {variavel.label}
     </label>
   );
@@ -142,7 +142,7 @@ function ListaTrajetoLinhas({ valor, onChange }: { valor: LinhaTrajeto[]; onChan
           )}
         </div>
       ))}
-      <button type="button" onClick={adicionar} className="text-body-sm font-medium text-navy-600 hover:underline dark:text-navy-300">
+      <button type="button" onClick={adicionar} className="text-body-sm font-medium text-salvia-600 hover:underline dark:text-salvia-300">
         + Adicionar linha
       </button>
     </div>
@@ -181,7 +181,7 @@ function ListaFeriasPeriodos({ valor, onChange }: { valor: PeriodoFerias[]; onCh
         );
       })}
       {periodos.length < 3 && (
-        <button type="button" onClick={adicionar} className="text-body-sm font-medium text-navy-600 hover:underline dark:text-navy-300">
+        <button type="button" onClick={adicionar} className="text-body-sm font-medium text-salvia-600 hover:underline dark:text-salvia-300">
           + Adicionar período
         </button>
       )}

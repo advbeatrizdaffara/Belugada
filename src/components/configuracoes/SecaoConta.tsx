@@ -175,7 +175,7 @@ export function SecaoConta({ usuarioInicial, sessoesIniciais, onFeedback }: Seca
             // eslint-disable-next-line @next/next/no-img-element
             <img src={avatarUrl} alt="" className="h-16 w-16 rounded-pa-full object-cover" />
           ) : (
-            <div className="flex h-16 w-16 items-center justify-center rounded-pa-full bg-navy-700 text-h3 text-white">
+            <div className="flex h-16 w-16 items-center justify-center rounded-pa-full bg-salvia-700 text-h3 text-white">
               {(nome || emailOuLogin || "?").trim().charAt(0).toUpperCase()}
             </div>
           )}

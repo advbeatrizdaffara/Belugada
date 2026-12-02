@@ -71,7 +71,7 @@ export function DocumentosGeradosTabelaAdmin({ documentos }: { documentos: Docum
               tabIndex={0}
               role="link"
               aria-label={`Ver detalhes de ${d.templateNome}`}
-              className="cursor-pointer border-t border-border transition-colors duration-150 hover:bg-surface-alt focus-visible:relative focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-500 focus-visible:ring-inset"
+              className="cursor-pointer border-t border-border transition-colors duration-150 hover:bg-surface-alt focus-visible:relative focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-salvia-500 focus-visible:ring-inset"
             >
               <td className="p-4 text-ink">{d.templateNome}</td>
               <td className="p-4 text-ink">{d.funcionarioNome}</td>

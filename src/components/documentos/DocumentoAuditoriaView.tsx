@@ -32,8 +32,8 @@ const ROTULO_TIPO: Record<EventoAuditoriaItem["tipo"], string> = {
 };
 
 const COR_TIPO: Record<EventoAuditoriaItem["tipo"], string> = {
-  GERACAO: "bg-navy-600",
-  DOWNLOAD: "bg-slate-400",
+  GERACAO: "bg-salvia-600",
+  DOWNLOAD: "bg-pedra-400",
   SUBSTITUIDO: "bg-amber-500",
 };
 
@@ -50,7 +50,7 @@ function EventoTimeline({ evento, hrefBaseDocumento }: { evento: EventoAuditoria
 
         {evento.tipo === "GERACAO" && (
           <details className="mt-2">
-            <summary className="cursor-pointer text-caption text-navy-600 dark:text-navy-300">
+            <summary className="cursor-pointer text-caption text-salvia-600 dark:text-salvia-300">
               Ver dados usados na geração
             </summary>
             <div className="mt-2 space-y-1 rounded-pa-md border border-border bg-surface-alt p-3">
@@ -76,7 +76,7 @@ function EventoTimeline({ evento, hrefBaseDocumento }: { evento: EventoAuditoria
         {evento.tipo === "SUBSTITUIDO" && evento.documentoSubstitutoId && (
           <Link
             href={`${hrefBaseDocumento}/${evento.documentoSubstitutoId}`}
-            className="mt-1 inline-block text-caption font-medium text-navy-600 hover:text-navy-700 dark:text-navy-300 dark:hover:text-navy-200 hover:underline"
+            className="mt-1 inline-block text-caption font-medium text-salvia-600 hover:text-salvia-700 dark:text-salvia-300 dark:hover:text-salvia-200 hover:underline"
           >
             Ver documento novo →
           </Link>

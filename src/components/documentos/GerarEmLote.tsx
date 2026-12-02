@@ -10,14 +10,15 @@ import { FormularioDocumento, type ValoresDocumento } from "@/components/Formula
 import { obterCamposDocumento } from "@/lib/schemas/documentoDinamico";
 import { contemBusca } from "@/lib/normalizarTexto";
 import { dataIsoParaUtc, formatarDataExtenso, hojeEmBrasilia } from "@/lib/formatadores";
-import { ROTULOS_FINALIDADE } from "@/lib/finalidadeDocumento";
+import { agruparPorPasta, NOME_SEM_PASTA } from "@/lib/pastas";
+import { IconePasta } from "@/components/documentos/IconePasta";
 import { VARIAVEIS_DISPONIVEIS } from "@/lib/variaveis-disponiveis";
 import type { DadosLote } from "@/lib/dadosLote";
 
 const POR_CHAMADA = 5;
 const ROTULO_VARIAVEL = new Map(VARIAVEIS_DISPONIVEIS.map((v) => [v.key, v.label]));
 const classeSelect =
-  "rounded-pa-md border border-border bg-surface px-3 py-2 text-body-sm text-ink outline-none focus:border-navy-500";
+  "rounded-pa-md border border-border bg-surface px-3 py-2 text-body-sm text-ink outline-none focus:border-salvia-500";
 
 interface ResultadoLote {
   funcionarioId: string;
@@ -40,7 +41,7 @@ function unicos(valores: (string | null)[]): string[] {
 
 export function GerarEmLote({ empresaId, dados }: { empresaId: string; dados: DadosLote }) {
   const router = useRouter();
-  const { documentos, funcionarios, empresaFaltando } = dados;
+  const { documentos, funcionarios, empresaFaltando, pastas } = dados;
 
   const [documentoId, setDocumentoId] = useState("");
   const [buscaDocumento, setBuscaDocumento] = useState("");
@@ -84,6 +85,7 @@ export function GerarEmLote({ empresaId, dados }: { empresaId: string; dados: Da
   const comFaltaSelecionados = selecionados.filter((id) => (faltandoPorFuncionario.get(id) ?? []).length > 0).length;
 
   const documentosVisiveis = documentos.filter((d) => d.id === documentoId || contemBusca(d.nome, buscaDocumento));
+  const gruposDocumentos = agruparPorPasta(documentosVisiveis, pastas);
   const nomePorId = new Map(funcionarios.map((f) => [f.id, f.nomeCompleto]));
   const gerados = resultados.filter((r) => r.ok && r.documentoId);
   const falhas = resultados.filter((r) => !r.ok);
@@ -279,29 +281,35 @@ export function GerarEmLote({ empresaId, dados }: { empresaId: string; dados: Da
               aria-label="Buscar documento"
             />
           )}
-          <fieldset>
+          <fieldset className="space-y-3">
             <legend className="sr-only">Documento</legend>
-            <ul className="max-h-72 space-y-2 overflow-y-auto">
-              {documentosVisiveis.map((d) => (
-                <li key={d.id} className="flex items-center gap-2">
-                  <input
-                    type="radio"
-                    name="documento-lote"
-                    id={`lote-doc-${d.id}`}
-                    checked={documentoId === d.id}
-                    onChange={() => escolherDocumento(d.id)}
-                    className="accent-navy-600"
-                  />
-                  <label htmlFor={`lote-doc-${d.id}`} className="text-body-sm text-ink">
-                    {d.nome}
-                  </label>
-                  <span className="text-caption text-ink-muted">{ROTULOS_FINALIDADE[d.finalidade]}</span>
-                </li>
-              ))}
-              {documentosVisiveis.length === 0 && (
-                <li className="text-body-sm text-ink-muted">Nenhum documento encontrado.</li>
-              )}
-            </ul>
+            {gruposDocumentos.map(({ pasta, itens }) => (
+              <div key={pasta?.id ?? "sem-pasta"} className="border border-border">
+                <p className="flex items-center gap-2.5 border-b border-border bg-surface-alt px-3 py-2 text-body-sm font-semibold text-ink">
+                  <IconePasta />
+                  {pasta?.nome ?? NOME_SEM_PASTA}
+                  <span className="font-normal text-ink-muted">({itens.length})</span>
+                </p>
+                <ul className="space-y-2 px-3 py-3">
+                  {itens.map((d) => (
+                    <li key={d.id} className="flex items-center gap-2">
+                      <input
+                        type="radio"
+                        name="documento-lote"
+                        id={`lote-doc-${d.id}`}
+                        checked={documentoId === d.id}
+                        onChange={() => escolherDocumento(d.id)}
+                        className="accent-salvia-600"
+                      />
+                      <label htmlFor={`lote-doc-${d.id}`} className="text-body-sm text-ink">
+                        {d.nome}
+                      </label>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+            {documentosVisiveis.length === 0 && <p className="text-body-sm text-ink-muted">Nenhum documento encontrado.</p>}
           </fieldset>
         </CardContent>
       </Card>
@@ -362,7 +370,7 @@ export function GerarEmLote({ empresaId, dados }: { empresaId: string; dados: Da
                   checked={todosVisiveisMarcados}
                   onChange={alternarVisiveis}
                   disabled={visiveis.length === 0}
-                  className="accent-navy-600"
+                  className="accent-salvia-600"
                 />
                 <label htmlFor="lote-todos" className="text-body-sm font-medium text-ink">
                   {departamento || cargo || buscaPessoa
@@ -381,7 +389,7 @@ export function GerarEmLote({ empresaId, dados }: { empresaId: string; dados: Da
                         id={`lote-func-${f.id}`}
                         checked={selecionados.includes(f.id)}
                         onChange={() => alternar(f.id)}
-                        className="mt-1 accent-navy-600"
+                        className="mt-1 accent-salvia-600"
                       />
                       <label htmlFor={`lote-func-${f.id}`} className="min-w-0 flex-1 text-body-sm">
                         <span className="text-ink">{f.nomeCompleto}</span>

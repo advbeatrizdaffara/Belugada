@@ -98,14 +98,10 @@ export async function POST(req: Request) {
           if (Array.isArray(templatePersonalizadoIds) && templatePersonalizadoIds.length > 0) {
             const templates = await tx.templateDocumento.findMany({
               where: { id: { in: templatePersonalizadoIds }, tipo: "PERSONALIZADO", empresaId: null },
-              select: { id: true, finalidade: true },
+              select: { id: true },
             });
             await tx.empresaTemplatePersonalizado.createMany({
-              data: templates.map((t) => ({
-                empresaId: empresa.id,
-                templateId: t.id,
-                finalidade: t.finalidade,
-              })),
+              data: templates.map((t) => ({ empresaId: empresa.id, templateId: t.id })),
             });
           }
       return empresa.id;

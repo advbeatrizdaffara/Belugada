@@ -26,7 +26,7 @@ export function Sidebar({
 
   return (
     <aside className="sidebar sticky top-0 flex h-screen w-56 shrink-0 flex-col overflow-y-auto p-4">
-      <Link href={hrefInicio} className="mb-8 block text-white" aria-label="PACTA — início">
+      <Link href={hrefInicio} className="sidebar-logo mb-8 block" aria-label="PACTA — início">
         <PactaLogo variante="horizontal" className="h-7 w-auto" />
       </Link>
 

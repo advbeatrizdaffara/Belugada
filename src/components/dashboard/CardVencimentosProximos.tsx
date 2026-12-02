@@ -61,7 +61,7 @@ export function CardVencimentosProximos({
                     <p className="truncate text-caption text-ink-muted">{item.empresaNome}</p>
                   </div>
                   <span
-                    className={`shrink-0 rounded-pa-full px-2.5 py-0.5 text-caption font-medium ${urgencia ? CLASSE_URGENCIA[urgencia] : "bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300"}`}
+                    className={`shrink-0 rounded-pa-full px-2.5 py-0.5 text-caption font-medium ${urgencia ? CLASSE_URGENCIA[urgencia] : "bg-pedra-100 text-pedra-600 dark:bg-pedra-700 dark:text-pedra-300"}`}
                   >
                     {descricaoPrazo(item.diasRestantes)}
                   </span>
@@ -75,7 +75,7 @@ export function CardVencimentosProximos({
         <CardFooter>
           <Link
             href="/admin/documentos?ordenar=vencimento"
-            className="text-body-sm font-medium text-navy-600 hover:text-navy-700 dark:text-navy-300 dark:hover:text-navy-200 hover:underline"
+            className="text-body-sm font-medium text-salvia-600 hover:text-salvia-700 dark:text-salvia-300 dark:hover:text-salvia-200 hover:underline"
           >
             Ver todos →
           </Link>

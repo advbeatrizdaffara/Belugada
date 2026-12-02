@@ -67,7 +67,7 @@ export function PainelVencendo({
                       <p className="text-body-sm">
                         <Link
                           href={hrefFuncionario(item)}
-                          className="text-navy-600 hover:text-navy-700 hover:underline dark:text-navy-300 dark:hover:text-navy-200"
+                          className="text-salvia-600 hover:text-salvia-700 hover:underline dark:text-salvia-300 dark:hover:text-salvia-200"
                         >
                           {item.funcionarioNome ?? "Todos sem acordo próprio"}
                         </Link>

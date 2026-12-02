@@ -19,7 +19,7 @@ export interface EmpresaResumoItem {
 function IniciaisEmpresa({ nome }: { nome: string }) {
   const inicial = nome.trim().charAt(0).toUpperCase() || "?";
   return (
-    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-pa-full bg-navy-50 text-body-sm font-medium text-navy-700 dark:bg-navy-900 dark:text-navy-200">
+    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-pa-full bg-salvia-50 text-body-sm font-medium text-salvia-700 dark:bg-salvia-900 dark:text-salvia-200">
       {inicial}
     </span>
   );
@@ -63,7 +63,7 @@ export function CardEmpresasResumo({ itens, destacaPendencias }: { itens: Empres
       <CardFooter>
         <Link
           href="/admin/empresas"
-          className="text-body-sm font-medium text-navy-600 hover:text-navy-700 dark:text-navy-300 dark:hover:text-navy-200 hover:underline"
+          className="text-body-sm font-medium text-salvia-600 hover:text-salvia-700 dark:text-salvia-300 dark:hover:text-salvia-200 hover:underline"
         >
           Ver todas →
         </Link>

@@ -393,7 +393,7 @@ export default function NovaEmpresaPage() {
                 type="checkbox"
                 checked={templatesSelecionados.includes(t.id)}
                 onChange={() => toggleTemplate(t.id)}
-                className="accent-navy-600"
+                className="accent-salvia-600"
               />
               <span className="text-body-sm text-ink">{t.nome}</span>
             </label>

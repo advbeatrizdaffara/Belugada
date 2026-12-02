@@ -21,7 +21,7 @@ export function EscolherEmpresa({
         onChange={(e) =>
           router.push(e.target.value ? `/admin/criar-documento?empresa=${e.target.value}` : "/admin/criar-documento")
         }
-        className="w-full max-w-md rounded-pa-md border border-border bg-surface px-3 py-2 text-body-sm text-ink outline-none focus:border-navy-500"
+        className="w-full max-w-md rounded-pa-md border border-border bg-surface px-3 py-2 text-body-sm text-ink outline-none focus:border-salvia-500"
       >
         <option value="">Escolha a empresa...</option>
         {empresas.map((e) => (

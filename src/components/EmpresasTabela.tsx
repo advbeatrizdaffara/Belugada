@@ -19,7 +19,7 @@ export interface EmpresaLinha {
 function IniciaisEmpresa({ nome }: { nome: string }) {
   const inicial = nome.trim().charAt(0).toUpperCase() || "?";
   return (
-    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-pa-full bg-navy-50 text-body-sm font-medium text-navy-700 dark:bg-navy-900 dark:text-navy-200">
+    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-pa-full bg-salvia-50 text-body-sm font-medium text-salvia-700 dark:bg-salvia-900 dark:text-salvia-200">
       {inicial}
     </span>
   );
@@ -87,7 +87,7 @@ export function EmpresasTabela({ empresas }: { empresas: EmpresaLinha[] }) {
                   // bg-surface-alt (não uma cor crua) — herda o tom certo do tema
                   // ativo automaticamente via variável CSS, sem precisar saber
                   // se está em dark mode.
-                  className="cursor-pointer border-t border-border transition-colors duration-150 hover:bg-surface-alt focus-visible:relative focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-500 focus-visible:ring-inset"
+                  className="cursor-pointer border-t border-border transition-colors duration-150 hover:bg-surface-alt focus-visible:relative focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-salvia-500 focus-visible:ring-inset"
                 >
                   <td className="p-4 text-ink">
                     <div className="flex items-center gap-3">

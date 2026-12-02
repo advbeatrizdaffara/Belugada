@@ -134,10 +134,10 @@ function PainelEtapas({ etapaAtual }: { etapaAtual: number }) {
                 className={[
                   "mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-pa-full text-caption font-medium",
                   concluida
-                    ? "bg-teal-600 text-white"
+                    ? "bg-areia-600 text-white"
                     : atual
-                      ? "bg-navy-600 text-white"
-                      : "bg-slate-100 text-ink-muted dark:bg-slate-700",
+                      ? "bg-salvia-600 text-white"
+                      : "bg-pedra-100 text-ink-muted dark:bg-pedra-700",
                 ].join(" ")}
               >
                 {concluida ? <IconeCheck /> : numero}

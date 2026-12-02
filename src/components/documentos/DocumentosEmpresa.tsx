@@ -2,22 +2,22 @@
 
 import { useId, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import type { FinalidadeDocumento } from "@prisma/client";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { BuscaInput } from "@/components/ui/BuscaInput";
 import { UploadTemplateDropzone, type VencimentoIndividual } from "@/components/UploadTemplateDropzone";
 import { AvisoVariaveis } from "@/components/documentos/AvisoVariaveis";
-import { SelectFinalidade } from "@/components/documentos/SelectFinalidade";
+import { SelectPasta } from "@/components/documentos/SelectPasta";
+import { IconePasta } from "@/components/documentos/IconePasta";
 import type { DocumentoEmpresa } from "@/lib/documentosEmpresa";
-import { DESCRICOES_FINALIDADE, FINALIDADES, ROTULOS_FINALIDADE } from "@/lib/finalidadeDocumento";
+import { agruparPorPasta, NOME_SEM_PASTA, type PastaResumo } from "@/lib/pastas";
 import { enviarViaXhr } from "@/lib/enviarViaXhr";
 import { contemBusca } from "@/lib/normalizarTexto";
 
 interface TemplateBibliotecaResumo {
   id: string;
   nome: string;
-  finalidade: FinalidadeDocumento;
+  pastaId: string | null;
 }
 
 type Painel = "nenhum" | "enviar" | "biblioteca";
@@ -26,34 +26,37 @@ export function DocumentosEmpresa({
   empresaId,
   documentos,
   biblioteca,
+  pastas,
 }: {
   empresaId: string;
   documentos: DocumentoEmpresa[];
   biblioteca: TemplateBibliotecaResumo[];
+  pastas: PastaResumo[];
 }) {
   const router = useRouter();
   const [painel, setPainel] = useState<Painel>("nenhum");
   const [aviso, setAviso] = useState<string[]>([]);
   const [erro, setErro] = useState("");
-  // Mudança otimista: o servidor confirma via router.refresh().
-  const [finalidades, setFinalidades] = useState<Record<string, FinalidadeDocumento>>({});
+  // Mudança otimista de pasta (só exclusivos); o servidor confirma via router.refresh().
+  const [pastaLocal, setPastaLocal] = useState<Record<string, string | null>>({});
   const [ocupado, setOcupado] = useState<string | null>(null);
 
   const base = `/api/admin/empresas/${empresaId}/documentos`;
-  const finalidadeDe = (d: DocumentoEmpresa) => finalidades[d.id] ?? d.finalidade;
+  const comPasta = documentos.map((d) => (d.id in pastaLocal ? { ...d, pastaId: pastaLocal[d.id] } : d));
+  const grupos = agruparPorPasta(comPasta, pastas);
 
-  async function mudarFinalidade(doc: DocumentoEmpresa, finalidade: FinalidadeDocumento) {
+  async function moverExclusivo(doc: DocumentoEmpresa, pastaId: string | null) {
     setErro("");
-    const anterior = finalidadeDe(doc);
-    setFinalidades((f) => ({ ...f, [doc.id]: finalidade }));
+    const anterior = doc.id in pastaLocal ? pastaLocal[doc.id] : doc.pastaId;
+    setPastaLocal((p) => ({ ...p, [doc.id]: pastaId }));
     const res = await fetch(`${base}/${doc.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ finalidade }),
+      body: JSON.stringify({ pastaId: pastaId ?? "" }),
     }).catch(() => null);
     if (!res?.ok) {
-      setFinalidades((f) => ({ ...f, [doc.id]: anterior }));
-      setErro(`Não foi possível mudar "${doc.nome}". Tente de novo.`);
+      setPastaLocal((p) => ({ ...p, [doc.id]: anterior }));
+      setErro(`Não foi possível mover "${doc.nome}". Tente de novo.`);
       return;
     }
     router.refresh();
@@ -109,6 +112,7 @@ export function DocumentosEmpresa({
       {painel === "enviar" && (
         <PainelEnviar
           base={base}
+          pastas={pastas}
           aoConcluir={(desconhecidas) => {
             setAviso(desconhecidas);
             router.refresh();
@@ -119,6 +123,7 @@ export function DocumentosEmpresa({
       {painel === "biblioteca" && (
         <PainelBiblioteca
           base={base}
+          pastas={pastas}
           disponiveis={biblioteca.filter((t) => !documentos.some((d) => d.id === t.id))}
           aoConcluir={() => {
             setPainel("nenhum");
@@ -134,76 +139,94 @@ export function DocumentosEmpresa({
         </p>
       )}
 
-      {FINALIDADES.map((finalidade) => {
-        const doGrupo = documentos.filter((d) => finalidadeDe(d) === finalidade);
-        return (
-          <Card key={finalidade}>
+      {grupos.length === 0 && (
+        <Card>
+          <CardContent className="py-10 text-center text-body-sm text-ink-muted">
+            Nenhum documento liberado para esta empresa ainda. Envie um documento só dela ou use da biblioteca.
+          </CardContent>
+        </Card>
+      )}
+
+      <div className="grid gap-6 xl:grid-cols-2">
+        {grupos.map(({ pasta, itens }) => (
+          <Card key={pasta?.id ?? "sem-pasta"}>
             <CardHeader>
-              <CardTitle>
-                {finalidade === "PACK" ? ROTULOS_FINALIDADE.PACK : `${ROTULOS_FINALIDADE[finalidade]}s`}{" "}
-                <span className="text-body-sm font-normal text-ink-muted">({doGrupo.length})</span>
+              <CardTitle className="flex items-center gap-2.5">
+                <IconePasta />
+                {pasta?.nome ?? NOME_SEM_PASTA}
+                <span className="text-body-sm font-normal text-ink-muted">({itens.length})</span>
               </CardTitle>
-              <CardDescription>{DESCRICOES_FINALIDADE[finalidade]}</CardDescription>
             </CardHeader>
             <CardContent>
-              {doGrupo.length === 0 ? (
-                <p className="text-body-sm text-ink-muted">Nenhum documento aqui ainda.</p>
-              ) : (
-                <ul className="divide-y divide-border">
-                  {doGrupo.map((doc) => (
-                    <li key={doc.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
-                      <div className="min-w-0 flex-1 basis-56">
-                        <p className="text-body-sm font-medium text-ink">{doc.nome}</p>
-                        <p className="text-caption text-ink-muted">
-                          {doc.exclusivo ? "Só desta empresa" : "Da biblioteca"}
-                        </p>
-                      </div>
-                      <SelectFinalidade
-                        valor={finalidade}
-                        rotulo={`Grupo de ${doc.nome}`}
-                        onChange={(nova) => mudarFinalidade(doc, nova)}
+              <ul className="divide-y divide-border border-t border-border">
+                {itens.map((doc) => (
+                  <li key={doc.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
+                    <div className="min-w-0 flex-1 basis-48">
+                      <p className="text-body-sm font-medium text-ink">{doc.nome}</p>
+                      <p className="text-caption text-ink-muted">{doc.exclusivo ? "Só desta empresa" : "Da biblioteca"}</p>
+                    </div>
+                    {doc.exclusivo && (
+                      <SelectPasta
+                        pastas={pastas}
+                        valor={doc.pastaId}
+                        rotulo={`Pasta de ${doc.nome}`}
+                        onChange={(nova) => moverExclusivo(doc, nova)}
                       />
-                      <div className="flex gap-3 text-body-sm">
-                        {doc.arquivoOriginalUrl && (
-                          <button
-                            onClick={() => baixar(doc)}
-                            aria-label={`Baixar ${doc.nome}`}
-                            className="text-navy-600 hover:text-navy-700 hover:underline dark:text-navy-300 dark:hover:text-navy-200"
-                          >
-                            Baixar
-                          </button>
-                        )}
+                    )}
+                    <div className="flex gap-3 text-body-sm">
+                      {doc.arquivoOriginalUrl && (
                         <button
-                          onClick={() => remover(doc)}
-                          disabled={ocupado === doc.id}
-                          aria-label={`Remover ${doc.nome}`}
-                          className="text-red-600 hover:underline disabled:opacity-50 dark:text-red-400"
+                          onClick={() => baixar(doc)}
+                          aria-label={`Baixar ${doc.nome}`}
+                          className="text-salvia-600 hover:text-salvia-700 hover:underline dark:text-salvia-300 dark:hover:text-salvia-200"
                         >
-                          {ocupado === doc.id ? "Removendo..." : "Remover"}
+                          Baixar
                         </button>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              )}
+                      )}
+                      <button
+                        onClick={() => remover(doc)}
+                        disabled={ocupado === doc.id}
+                        aria-label={`Remover ${doc.nome}`}
+                        className="text-red-600 hover:underline disabled:opacity-50 dark:text-red-400"
+                      >
+                        {ocupado === doc.id ? "Removendo..." : "Remover"}
+                      </button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
             </CardContent>
           </Card>
-        );
-      })}
+        ))}
+      </div>
+      {grupos.length > 0 && (
+        <p className="text-caption text-ink-muted">
+          As pastas dos documentos da biblioteca são definidas na Biblioteca de documentos e valem para todos os
+          clientes.
+        </p>
+      )}
     </div>
   );
 }
 
-function PainelEnviar({ base, aoConcluir }: { base: string; aoConcluir: (desconhecidas: string[]) => void }) {
+function PainelEnviar({
+  base,
+  pastas,
+  aoConcluir,
+}: {
+  base: string;
+  pastas: PastaResumo[];
+  aoConcluir: (desconhecidas: string[]) => void;
+}) {
   const id = useId();
   const [nome, setNome] = useState("");
-  const [finalidade, setFinalidade] = useState<FinalidadeDocumento>("AVULSO");
+  const [pastaId, setPastaId] = useState<string | null>(pastas[0]?.id ?? null);
 
   async function enviar(arquivo: File, vencimento: VencimentoIndividual, aoProgredir: (p: number) => void) {
     if (!nome.trim()) throw new Error("Informe o nome do documento.");
     const formData = new FormData();
     formData.append("nome", nome.trim());
-    formData.append("finalidade", finalidade);
+    if (pastaId) formData.append("pastaId", pastaId);
     formData.append("arquivo", arquivo);
     if (vencimento.tipo === "data" && vencimento.data) {
       formData.append("vencimentoIndividualData", vencimento.data);
@@ -237,15 +260,14 @@ function PainelEnviar({ base, aoConcluir }: { base: string; aoConcluir: (desconh
                   id={`${id}-nome`}
                   value={nome}
                   onChange={(e) => setNome(e.target.value)}
-                  className="rounded-pa-md border border-border bg-surface px-3 py-2 text-body-sm text-ink"
+                  className="border border-border bg-surface px-3 py-2 text-body-sm text-ink"
                 />
               </div>
               <div className="flex flex-col gap-1">
-                <label htmlFor={`${id}-finalidade`} className="text-label text-ink-muted">
-                  Grupo
+                <label htmlFor={`${id}-pasta`} className="text-label text-ink-muted">
+                  Pasta
                 </label>
-                <SelectFinalidade id={`${id}-finalidade`} valor={finalidade} onChange={setFinalidade} />
-                <p className="text-caption text-ink-muted">{DESCRICOES_FINALIDADE[finalidade]}</p>
+                <SelectPasta id={`${id}-pasta`} pastas={pastas} valor={pastaId} onChange={setPastaId} />
               </div>
             </div>
           }
@@ -257,10 +279,12 @@ function PainelEnviar({ base, aoConcluir }: { base: string; aoConcluir: (desconh
 
 function PainelBiblioteca({
   base,
+  pastas,
   disponiveis,
   aoConcluir,
 }: {
   base: string;
+  pastas: PastaResumo[];
   disponiveis: TemplateBibliotecaResumo[];
   aoConcluir: () => void;
 }) {
@@ -270,6 +294,11 @@ function PainelBiblioteca({
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState("");
   const filtrados = useMemo(() => disponiveis.filter((t) => contemBusca(t.nome, busca)), [disponiveis, busca]);
+  const grupos = agruparPorPasta(filtrados, pastas);
+
+  function alternar(ids: string[], marcar: boolean) {
+    setSelecionados((s) => (marcar ? [...new Set([...s, ...ids])] : s.filter((x) => !ids.includes(x))));
+  }
 
   async function adicionar() {
     setErro("");
@@ -291,7 +320,7 @@ function PainelBiblioteca({
     <Card>
       <CardHeader>
         <CardTitle>Usar da biblioteca</CardTitle>
-        <CardDescription>Escolha o que esta empresa vai usar. Cada um entra no grupo sugerido na biblioteca.</CardDescription>
+        <CardDescription>Marque documentos soltos ou uma pasta inteira. Cada um entra na sua pasta.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         {disponiveis.length === 0 ? (
@@ -302,25 +331,48 @@ function PainelBiblioteca({
             {filtrados.length === 0 ? (
               <p className="text-body-sm text-ink-muted">Nenhum documento encontrado para &quot;{busca}&quot;.</p>
             ) : (
-              <ul className="max-h-72 divide-y divide-border overflow-y-auto">
-                {filtrados.map((t) => (
-                  <li key={t.id} className="flex items-center gap-3 py-2">
-                    <input
-                      type="checkbox"
-                      id={`${id}-${t.id}`}
-                      checked={selecionados.includes(t.id)}
-                      onChange={() =>
-                        setSelecionados((s) => (s.includes(t.id) ? s.filter((x) => x !== t.id) : [...s, t.id]))
-                      }
-                      className="accent-navy-600"
-                    />
-                    <label htmlFor={`${id}-${t.id}`} className="min-w-0 flex-1 text-body-sm text-ink">
-                      {t.nome}
-                    </label>
-                    <span className="shrink-0 text-caption text-ink-muted">{ROTULOS_FINALIDADE[t.finalidade]}</span>
-                  </li>
-                ))}
-              </ul>
+              <div className="max-h-96 space-y-4 overflow-y-auto">
+                {grupos.map(({ pasta, itens }) => {
+                  const ids = itens.map((t) => t.id);
+                  const todos = ids.every((x) => selecionados.includes(x));
+                  const chave = pasta?.id ?? "sem-pasta";
+                  return (
+                    <fieldset key={chave} className="border border-border">
+                      <legend className="sr-only">{pasta?.nome ?? NOME_SEM_PASTA}</legend>
+                      <div className="flex items-center gap-3 border-b border-border bg-surface-alt px-3 py-2">
+                        <input
+                          type="checkbox"
+                          id={`${id}-pasta-${chave}`}
+                          checked={todos}
+                          onChange={() => alternar(ids, !todos)}
+                          className="accent-salvia-600"
+                        />
+                        <IconePasta />
+                        <label htmlFor={`${id}-pasta-${chave}`} className="flex-1 text-body-sm font-semibold text-ink">
+                          {pasta?.nome ?? NOME_SEM_PASTA}
+                          <span className="ml-1.5 font-normal text-ink-muted">(pasta inteira, {ids.length})</span>
+                        </label>
+                      </div>
+                      <ul className="divide-y divide-border">
+                        {itens.map((t) => (
+                          <li key={t.id} className="flex items-center gap-3 py-2 pl-9 pr-3">
+                            <input
+                              type="checkbox"
+                              id={`${id}-${t.id}`}
+                              checked={selecionados.includes(t.id)}
+                              onChange={() => alternar([t.id], !selecionados.includes(t.id))}
+                              className="accent-salvia-600"
+                            />
+                            <label htmlFor={`${id}-${t.id}`} className="min-w-0 flex-1 text-body-sm text-ink">
+                              {t.nome}
+                            </label>
+                          </li>
+                        ))}
+                      </ul>
+                    </fieldset>
+                  );
+                })}
+              </div>
             )}
             {erro && (
               <p role="alert" className="text-body-sm text-red-600 dark:text-red-400">

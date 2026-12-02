@@ -53,7 +53,7 @@ components:
 
 # Design System: PACTA
 
-Este arquivo rege a **marca** (landing, login, política de cookies, banner de cookies e o logo). Os painéis admin/empresa seguem o tema de trabalho próprio definido em `src/app/globals.css` (bloco "Painel admin", Roboto + navy) e só herdam daqui o logo.
+Este arquivo rege **todo o produto**: a marca (landing, login, telas de acesso, 404, política de cookies) e os painéis admin/empresa. Os painéis aplicam o mesmo mundo em modo de trabalho (seção 9).
 
 ## 1. Overview
 
@@ -124,3 +124,21 @@ Um momento autoral: na primeira tela as barras crescem uma a uma, como um lote s
 - **Don't** usar balança, martelo, Têmis, latim, dourado ou serifa romana.
 - **Don't** mostrar preço, prometer resultado ou usar medo de processo.
 - **Don't** arredondar cantos, usar sombra, gradiente ou cor saturada.
+
+## 9. Painéis (admin e empresa)
+
+O mesmo Mural Sálvia, em modo de trabalho: a tarefa vem antes da expressão, a marca vive nos detalhes.
+
+- **Tokens em `@theme`** (`src/app/globals.css`), viram utilities Tailwind:
+  - `salvia-50…950` — ação e marca (`primary` = salvia-600, hover salvia-700; barra lateral = salvia-900, a Tinta).
+  - `areia-50…950` — acento quente (avatares, realces; `accent` = areia-600).
+  - `pedra-50…950` — neutros esverdeados (bordas pedra-200, texto de apoio pedra-600).
+  - `red/amber/green/gray` do Tailwind redefinidos em tons suaves: continuam marcando erro, alerta e sucesso, sem saturação.
+  - Semânticas: `surface` #FCFBF7 (cartões), `surface-alt` #F3F1EA (fundo, o Papel), `ink` (Tinta), `ink-muted`, `border`.
+- **Tipografia:** Schibsted Grotesk em tudo. `text-h1` 2rem/800/-0.03em; `text-h2` 1.5rem/700; `text-h3` 1.25rem/700; corpo 0.875rem; `text-caption` 0.75rem/500 para metadados e selos.
+- **Forma:** `rounded-pa-*` = 0 (cantos retos); `rounded-pa-full` só em avatar, selo de status e botões flutuantes.
+- **Profundidade:** cartões planos com fio de 1px (`shadow-pa-sm` é nula). Sombra (`shadow-pa-lg/xl`, no tom da Tinta) só no que flutua: modal, menu, toast.
+- **Barra lateral:** fundo Tinta; item ativo com fundo translúcido, texto sálvia clara e régua sálvia de 3px à esquerda; logo sempre em cor cheia.
+- **Botões:** primário sálvia com texto branco, semibold, sem crescer no hover (só um leve afundar no clique).
+- **Tema escuro:** só redefine as semânticas (`surface` pedra-800, fundo pedra-900, texto pedra-50/400); a barra lateral é igual nos dois temas.
+- **Contraste:** todos os pares de texto passam AA (menor 4.69:1).

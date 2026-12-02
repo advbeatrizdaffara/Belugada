@@ -26,7 +26,7 @@ export function GraficoBarras({ dados, altura = 160, className }: { dados: Ponto
             <span className="text-caption text-ink-muted">{d.valor}</span>
             <div className="flex w-full flex-1 items-end">
               <motion.div
-                className="w-full rounded-pa-sm bg-navy-600 dark:bg-navy-400"
+                className="w-full rounded-pa-sm bg-salvia-600 dark:bg-salvia-400"
                 style={{ minHeight: d.valor > 0 ? 2 : 0 }}
                 initial={{ height: 0 }}
                 animate={{ height: `${alturaPercentual}%` }}

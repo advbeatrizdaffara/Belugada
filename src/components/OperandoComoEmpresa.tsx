@@ -18,7 +18,7 @@ function IconePredio() {
  */
 export function OperandoComoEmpresa({ empresaId, empresaNome }: { empresaId: string; empresaNome: string }) {
   return (
-    <div className="flex items-center gap-2 rounded-pa-md border border-navy-200 bg-navy-50 px-4 py-2.5 text-body-sm text-navy-800 dark:border-navy-800 dark:bg-navy-950 dark:text-navy-200">
+    <div className="flex items-center gap-2 rounded-pa-md border border-salvia-200 bg-salvia-50 px-4 py-2.5 text-body-sm text-salvia-800 dark:border-salvia-800 dark:bg-salvia-950 dark:text-salvia-200">
       <IconePredio />
       <span className="min-w-0 truncate">
         Operando como: <strong className="font-medium">{empresaNome}</strong>

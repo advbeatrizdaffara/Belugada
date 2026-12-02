@@ -174,12 +174,12 @@ export default async function NotificacoesPage({ searchParams }: PageProps) {
           </span>
           <div className="flex gap-3">
             {page > 1 && (
-              <Link href={linkComPagina(page - 1)} className="text-navy-600 hover:text-navy-700 dark:text-navy-300 dark:hover:text-navy-200 hover:underline">
+              <Link href={linkComPagina(page - 1)} className="text-salvia-600 hover:text-salvia-700 dark:text-salvia-300 dark:hover:text-salvia-200 hover:underline">
                 Anterior
               </Link>
             )}
             {page < totalPaginas && (
-              <Link href={linkComPagina(page + 1)} className="text-navy-600 hover:text-navy-700 dark:text-navy-300 dark:hover:text-navy-200 hover:underline">
+              <Link href={linkComPagina(page + 1)} className="text-salvia-600 hover:text-salvia-700 dark:text-salvia-300 dark:hover:text-salvia-200 hover:underline">
                 Próxima
               </Link>
             )}

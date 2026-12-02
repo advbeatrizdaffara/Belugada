@@ -45,7 +45,7 @@ function IconeDocumento() {
 }
 
 // Estilo de hover comum aos 3 StatCards — sinaliza "isso é clicável" sem sombra em repouso (plano por padrão).
-const CLASSE_STAT_CLICAVEL = "transition-shadow hover:shadow-pa-md hover:border-slate-300 dark:hover:border-slate-600";
+const CLASSE_STAT_CLICAVEL = "transition-shadow hover:shadow-pa-md hover:border-pedra-300 dark:hover:border-pedra-600";
 
 function calcularDiasRestantes(dataVencimento: Date, hoje: Date): number {
   const vencimento = new Date(dataVencimento);
@@ -210,13 +210,13 @@ export default async function AdminDashboard() {
       {/* Bloco 1: cards clicáveis */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         <Link href="/admin/empresas">
-          <StatCard rotulo="Empresas ativas" valor={totalEmpresasAtivas} icone={<IconePredio />} tom="navy" className={CLASSE_STAT_CLICAVEL} />
+          <StatCard rotulo="Empresas ativas" valor={totalEmpresasAtivas} icone={<IconePredio />} tom="salvia" className={CLASSE_STAT_CLICAVEL} />
         </Link>
         <Link href="/admin/funcionarios">
-          <StatCard rotulo="Funcionários cadastrados" valor={totalFuncionarios} icone={<IconePessoas />} tom="teal" className={CLASSE_STAT_CLICAVEL} />
+          <StatCard rotulo="Funcionários cadastrados" valor={totalFuncionarios} icone={<IconePessoas />} tom="areia" className={CLASSE_STAT_CLICAVEL} />
         </Link>
         <Link href="/admin/documentos">
-          <StatCard rotulo="Documentos gerados" valor={totalDocsGerados} icone={<IconeDocumento />} tom="navy" className={CLASSE_STAT_CLICAVEL} />
+          <StatCard rotulo="Documentos gerados" valor={totalDocsGerados} icone={<IconeDocumento />} tom="salvia" className={CLASSE_STAT_CLICAVEL} />
         </Link>
       </div>
 

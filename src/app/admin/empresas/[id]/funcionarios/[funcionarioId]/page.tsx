@@ -1,6 +1,6 @@
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
-import { listarDocumentosEmpresa } from "@/lib/documentosEmpresa";
+import { listarDocumentosEmpresa, listarPastas } from "@/lib/documentosEmpresa";
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import GerarDocumentosForm from "@/components/GerarDocumentosForm";
@@ -28,19 +28,20 @@ export default async function AdminFuncionarioDocumentosPage({
   const funcionario = await prisma.funcionario.findUnique({ where: { id: funcionarioId } });
   if (!funcionario || funcionario.empresaId !== empresaId) notFound();
 
-  const [documentosEmpresa, documentosGerados] = await Promise.all([
+  const [documentosEmpresa, documentosGerados, pastas] = await Promise.all([
     listarDocumentosEmpresa(empresaId),
     prisma.documentoGerado.findMany({
       where: { funcionarioId },
       orderBy: { dataGeracao: "desc" },
       include: { template: { select: { nome: true } } },
     }),
+    listarPastas(),
   ]);
 
   const templatesDisponiveis = documentosEmpresa.map((d) => ({
     id: d.id,
     nome: d.nome,
-    finalidade: d.finalidade,
+    pastaId: d.pastaId,
     variaveisDetectadas: d.variaveisDetectadas,
     // lista já vem da mais recente pra mais antiga
     geradoEm:
@@ -61,7 +62,7 @@ export default async function AdminFuncionarioDocumentosPage({
         <div className="flex shrink-0 items-center gap-4">
           <Link
             href={`/admin/empresas/${empresaId}/funcionarios/${funcionario.id}/editar`}
-            className="text-body-sm font-medium text-navy-600 hover:text-navy-700 dark:text-navy-300 dark:hover:text-navy-200 hover:underline"
+            className="text-body-sm font-medium text-salvia-600 hover:text-salvia-700 dark:text-salvia-300 dark:hover:text-salvia-200 hover:underline"
           >
             Editar
           </Link>
@@ -82,7 +83,7 @@ export default async function AdminFuncionarioDocumentosPage({
         </div>
       )}
 
-      <GerarDocumentosForm funcionarioId={funcionario.id} templatesDisponiveis={templatesDisponiveis} />
+      <GerarDocumentosForm funcionarioId={funcionario.id} templatesDisponiveis={templatesDisponiveis} pastas={pastas} />
 
       <PrazosFuncionarioCard
         funcionarioId={funcionario.id}

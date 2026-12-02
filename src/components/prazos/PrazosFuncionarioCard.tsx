@@ -140,7 +140,7 @@ export function PrazosFuncionarioCard({ funcionarioId, iniciais, padraoEmpresa }
                   id={`exp-encerrada-${funcionarioId}`}
                   checked={encerrada}
                   onChange={(e) => setEncerrada(e.target.checked)}
-                  className="accent-navy-600"
+                  className="accent-salvia-600"
                 />
                 <label htmlFor={`exp-encerrada-${funcionarioId}`} className="text-body-sm text-ink">
                   Experiência encerrada (efetivado ou sem experiência): parar os avisos

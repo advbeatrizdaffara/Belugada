@@ -1,7 +1,7 @@
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 
-/** Passa a usar documentos da biblioteca nesta empresa, com a finalidade sugerida de cada um. */
+/** Passa a usar documentos da biblioteca nesta empresa (cada um segue na sua pasta). */
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const session = await auth();
   if (!session || session.user.papel !== "ADMIN") {
@@ -20,12 +20,12 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   // empresaId null: nunca vincula o documento exclusivo de outro cliente.
   const templates = await prisma.templateDocumento.findMany({
     where: { id: { in: ids }, ativo: true, empresaId: null },
-    select: { id: true, tipo: true, finalidade: true },
+    select: { id: true, tipo: true },
   });
   const vinculos = (tipo: "PADRAO" | "PERSONALIZADO") =>
     templates
       .filter((t) => t.tipo === tipo)
-      .map((t) => ({ empresaId, templateId: t.id, finalidade: t.finalidade }));
+      .map((t) => ({ empresaId, templateId: t.id }));
 
   await prisma.$transaction([
     prisma.empresaTemplatePadrao.createMany({ data: vinculos("PADRAO"), skipDuplicates: true }),

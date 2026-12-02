@@ -52,13 +52,8 @@ export async function POST(
 
   // Só o que está liberado pra esta empresa: sem isto, um id de template de
   // outro cliente seria gerado normalmente.
+  // As pastas só organizam: dá para gerar qualquer combinação de documentos.
   const documentosEmpresa = new Map((await listarDocumentosEmpresa(empresa.id)).map((d) => [d.id, d]));
-  const contratos = templatesRequisitados.filter(
-    (t) => documentosEmpresa.get(t.templateId)?.finalidade === "CONTRATO"
-  );
-  if (contratos.length > 1) {
-    return Response.json({ error: "Escolha apenas um contrato por funcionário." }, { status: 400 });
-  }
 
   const usuarioId = session.user.id;
   const usuarioNome = session.user.nome ?? session.user.email ?? null;

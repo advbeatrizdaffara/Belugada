@@ -55,11 +55,11 @@ function ItemNotificacao({ n, onClick }: { n: NotificacaoItem; onClick: () => vo
       type="button"
       onClick={onClick}
       className={`flex w-full flex-col items-start gap-0.5 border-b border-border px-4 py-3 text-left last:border-b-0 hover:bg-surface-alt ${
-        n.lida ? "" : "bg-navy-50/50 dark:bg-navy-900/40"
+        n.lida ? "" : "bg-salvia-50/50 dark:bg-salvia-900/40"
       }`}
     >
       <div className="flex w-full items-start gap-2">
-        {!n.lida && <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-pa-full bg-navy-600" aria-hidden="true" />}
+        {!n.lida && <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-pa-full bg-salvia-600" aria-hidden="true" />}
         <p className={`flex-1 text-body-sm ${n.lida ? "text-ink-muted" : "font-medium text-ink"}`}>{n.descricao}</p>
         <BadgeUrgencia diasAntecedencia={n.diasAntecedencia} />
       </div>
@@ -183,7 +183,7 @@ export function NotificationBell({ escopo = "admin" }: NotificationBellProps) {
         onClick={() => setAberto((v) => !v)}
         aria-label={naoLidas > 0 ? `Notificações, ${naoLidas} não lidas` : "Notificações"}
         aria-expanded={aberto}
-        className="relative inline-flex h-9 w-9 items-center justify-center rounded-pa-md text-ink-muted transition-colors hover:bg-surface-alt hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-500"
+        className="relative inline-flex h-9 w-9 items-center justify-center rounded-pa-md text-ink-muted transition-colors hover:bg-surface-alt hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-salvia-500"
       >
         <IconeSino />
         {naoLidas > 0 && (
@@ -211,7 +211,7 @@ export function NotificationBell({ escopo = "admin" }: NotificationBellProps) {
                 <button
                   type="button"
                   onClick={marcarTodasComoLidas}
-                  className="text-caption font-medium text-navy-600 hover:text-navy-700 dark:text-navy-300 dark:hover:text-navy-200 hover:underline"
+                  className="text-caption font-medium text-salvia-600 hover:text-salvia-700 dark:text-salvia-300 dark:hover:text-salvia-200 hover:underline"
                 >
                   Marcar todas como lidas
                 </button>
@@ -259,7 +259,7 @@ export function NotificationBell({ escopo = "admin" }: NotificationBellProps) {
                 <Link
                   href="/admin/notificacoes"
                   onClick={() => setAberto(false)}
-                  className="text-body-sm font-medium text-navy-600 hover:text-navy-700 dark:text-navy-300 dark:hover:text-navy-200 hover:underline"
+                  className="text-body-sm font-medium text-salvia-600 hover:text-salvia-700 dark:text-salvia-300 dark:hover:text-salvia-200 hover:underline"
                 >
                   Ver todas as atividades
                 </Link>

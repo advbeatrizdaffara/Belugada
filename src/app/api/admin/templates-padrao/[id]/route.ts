@@ -1,6 +1,6 @@
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
-import { ehFinalidade } from "@/lib/finalidadeDocumento";
+import { lerPastaId } from "@/lib/pastaValida";
 
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const session = await auth();
@@ -16,13 +16,11 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
 
   const body = await req.json();
 
-  // Finalidade sugerida da biblioteca: vale pras próximas empresas que
-  // adicionarem o documento; os vínculos já existentes não mudam.
-  if (body.finalidade !== undefined) {
-    if (!ehFinalidade(body.finalidade)) {
-      return Response.json({ error: "Finalidade inválida." }, { status: 400 });
-    }
-    await prisma.templateDocumento.update({ where: { id }, data: { finalidade: body.finalidade } });
+  // Mover de pasta (só organiza; vale para todos os clientes).
+  if (body.pastaId !== undefined) {
+    const pasta = await lerPastaId(body.pastaId);
+    if (!pasta.ok) return Response.json({ error: "Pasta não encontrada." }, { status: 400 });
+    await prisma.templateDocumento.update({ where: { id }, data: { pastaId: pasta.pastaId } });
     return Response.json({ ok: true });
   }
 

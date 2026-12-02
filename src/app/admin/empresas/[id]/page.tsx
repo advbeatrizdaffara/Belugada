@@ -2,7 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { DocumentosEmpresa } from "@/components/documentos/DocumentosEmpresa";
-import { listarDocumentosEmpresa } from "@/lib/documentosEmpresa";
+import { listarDocumentosEmpresa, listarPastas } from "@/lib/documentosEmpresa";
 import EmpresaDadosForm from "@/components/EmpresaDadosForm";
 import { ExcluirEmpresaCard } from "@/components/ExcluirEmpresaCard";
 import { PrazosEmpresaCard } from "@/components/prazos/PrazosEmpresaCard";
@@ -60,7 +60,7 @@ export default async function EmpresaDetalhePage({
   const { aba: abaParam } = await searchParams;
   const aba = ABAS.find((a) => a.id === abaParam)?.id ?? "funcionarios";
 
-  const [empresa, documentos, biblioteca, funcionarios, documentosGerados] = await Promise.all([
+  const [empresa, documentos, biblioteca, funcionarios, documentosGerados, pastas] = await Promise.all([
     prisma.empresa.findUnique({
       where: { id },
       include: {
@@ -71,13 +71,14 @@ export default async function EmpresaDetalhePage({
     prisma.templateDocumento.findMany({
       where: { ativo: true, empresaId: null },
       orderBy: { nome: "asc" },
-      select: { id: true, nome: true, finalidade: true },
+      select: { id: true, nome: true, pastaId: true },
     }),
     prisma.funcionario.findMany({
       where: { empresaId: id },
       orderBy: { nomeCompleto: "asc" },
     }),
     prisma.documentoGerado.count({ where: { funcionario: { empresaId: id } } }),
+    listarPastas(),
   ]);
 
   if (!empresa) notFound();
@@ -103,7 +104,7 @@ export default async function EmpresaDetalhePage({
             aria-current={aba === a.id ? "page" : undefined}
             className={[
               "-mb-px shrink-0 border-b-2 pb-2 text-body-sm font-medium transition-colors",
-              aba === a.id ? "border-navy-600 text-ink dark:border-navy-300" : "border-transparent text-ink-muted hover:text-ink",
+              aba === a.id ? "border-salvia-600 text-ink dark:border-salvia-300" : "border-transparent text-ink-muted hover:text-ink",
             ].join(" ")}
           >
             {a.rotulo}
@@ -230,19 +231,19 @@ export default async function EmpresaDetalhePage({
                 <div className="flex shrink-0 flex-wrap items-center justify-end gap-x-4 gap-y-1">
                 <Link
                   href={`/admin/criar-documento?empresa=${empresa.id}`}
-                  className="text-body-sm font-medium text-navy-600 hover:text-navy-700 dark:text-navy-300 dark:hover:text-navy-200 hover:underline"
+                  className="text-body-sm font-medium text-salvia-600 hover:text-salvia-700 dark:text-salvia-300 dark:hover:text-salvia-200 hover:underline"
                 >
                   Gerar em lote
                 </Link>
                 <Link
                   href={`/admin/empresas/${empresa.id}/funcionarios/importar`}
-                  className="text-body-sm font-medium text-navy-600 hover:text-navy-700 dark:text-navy-300 dark:hover:text-navy-200 hover:underline"
+                  className="text-body-sm font-medium text-salvia-600 hover:text-salvia-700 dark:text-salvia-300 dark:hover:text-salvia-200 hover:underline"
                 >
                   Importar planilha
                 </Link>
                 <Link
                   href={`/admin/empresas/${empresa.id}/funcionarios/novo`}
-                  className="shrink-0 text-body-sm font-medium text-navy-600 hover:text-navy-700 dark:text-navy-300 dark:hover:text-navy-200 hover:underline"
+                  className="shrink-0 text-body-sm font-medium text-salvia-600 hover:text-salvia-700 dark:text-salvia-300 dark:hover:text-salvia-200 hover:underline"
                 >
                   + Novo funcionário
                 </Link>
@@ -275,7 +276,7 @@ export default async function EmpresaDetalhePage({
                       </div>
                       <div className="flex shrink-0 items-center gap-3">
                         <BadgeStatus status={f.statusDocumentacao} />
-                        <span className="text-navy-600 dark:text-navy-300">Ver documentos →</span>
+                        <span className="text-salvia-600 dark:text-salvia-300">Ver documentos →</span>
                       </div>
                     </Link>
                   ))}
@@ -286,7 +287,7 @@ export default async function EmpresaDetalhePage({
       )}
 
       {aba === "documentos" && (
-        <DocumentosEmpresa empresaId={empresa.id} documentos={documentos} biblioteca={biblioteca} />
+        <DocumentosEmpresa empresaId={empresa.id} documentos={documentos} biblioteca={biblioteca} pastas={pastas} />
       )}
     </div>
   );

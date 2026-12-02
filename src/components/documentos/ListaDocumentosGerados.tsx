@@ -38,7 +38,7 @@ export function ListaDocumentosGerados({
               {d.dataVencimento ? ` · vence em ${formatarData(d.dataVencimento)}` : ""}
             </p>
           </div>
-          <span className="shrink-0 text-navy-600 dark:text-navy-300">Ver detalhes →</span>
+          <span className="shrink-0 text-salvia-600 dark:text-salvia-300">Ver detalhes →</span>
         </Link>
       ))}
     </div>

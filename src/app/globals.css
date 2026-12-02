@@ -12,10 +12,9 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-schibsted);
   --font-mono: ui-monospace, monospace;
-  /* Fonte do painel admin (ver bloco "Painel admin" mais abaixo) — precisa
-     ficar em @theme inline, não @theme, porque referencia uma variável só
-     resolvida em runtime (--font-roboto vem do next/font via className) */
-  --font-workspace: var(--font-roboto), "Segoe UI", Roboto, Arial, sans-serif;
+  /* Fonte dos painéis (a mesma da marca). Fica em @theme inline porque
+     referencia uma variável resolvida em runtime (--font-schibsted, next/font). */
+  --font-workspace: var(--font-schibsted), "Segoe UI", Arial, sans-serif;
 }
 
 body {
@@ -26,10 +25,10 @@ body {
 
 .variable-chip {
   display: inline-block;
-  background-color: #e0e7ff;
-  color: #4338ca;
+  background-color: #dfe8df;
+  color: #335845;
   padding: 2px 8px;
-  border-radius: 6px;
+  border-radius: 0;
   font-size: 0.875rem;
   font-weight: 500;
   margin: 0 2px;
@@ -325,109 +324,107 @@ html.lenis body {
 }
 
 /* =========================================================================
-   Painel admin — navy/teal/slate, estilo Google Material/Workspace.
+   Painéis admin/empresa — "Mural Sálvia" aplicado ao trabalho (ver DESIGN.md).
 
-   Sistema visual PRÓPRIO do painel admin, deliberadamente diferente do
-   sálvia da marca (landing e login) (decisão confirmada com o usuário
-   em 2026 — as duas telas antigas continuam com ".landing-pacta"/
-   ".app-interno" e não devem ser migradas pra este sistema).
+   Mesma marca da landing: papel, tinta verde, sálvia para ação, Schibsted
+   Grotesk, cantos retos, plano (sombra só em camadas que flutuam: modal,
+   menu, toast). Cores/raio/sombra/tipografia entram via @theme e viram
+   utilities Tailwind (bg-salvia-600, text-pedra-700, rounded-pa-lg,
+   shadow-pa-md, text-h1...), usáveis em qualquer arquivo.
 
-   Cores/raio/sombra/tipografia entram via @theme: viram utilities Tailwind
-   de verdade (bg-navy-600, text-slate-700, rounded-pa-lg, shadow-pa-md,
-   text-h1 etc.), usáveis em qualquer arquivo — não só dentro de
-   ".painel-admin". Essa classe só define o pano de fundo padrão (fonte,
-   cor de texto, cor de fundo) pra não repetir isso em toda página.
+   Rampas: "salvia" (ação/marca), "areia" (acento quente: avatares, realces),
+   "pedra" (neutros esverdeados). "areia" e "pedra" substituem os antigos
+   teal/slate; os nomes padrão do Tailwind não são usados no projeto.
+   Raio e sombra mantêm o prefixo "pa-": o Tailwind padrão (rounded-md,
+   shadow-sm) segue em uso em outras telas.
 
-   Aviso: "teal" e "slate" já existem na paleta padrão do Tailwind v4 — aqui
-   são REDEFINIDOS com tons próprios (acompanhando o hue do navy). Conferido
-   antes de escrever isto: nada no projeto usa as cores teal ou slate do
-   Tailwind hoje, então a sobrescrita é segura. "navy" é nova, sem conflito.
-   "sm/md/lg/xl" de raio e sombra usam o prefixo "pa-" de propósito — o
-   Tailwind padrão (rounded-md, shadow-sm etc.) já é usado em ~100 lugares
-   no resto do app e não pode ser sobrescrito sem mexer nessas telas.
-
-   Contraste checado (conversão OKLCH→sRGB + WCAG): todos os pares
-   texto/fundo abaixo batem AA (mínimo encontrado 4.81:1, slate-500 sobre
-   slate-50; a maioria fica entre 6:1 e 19:1).
+   Contraste (WCAG AA) conferido: menor par 4.69:1 (pedra-500 sobre papel);
+   texto comum fica entre 5.4:1 e 13:1.
    ========================================================================= */
 @theme {
-  /* --- Navy (ação primária) --- */
-  --color-navy-50: #eff6ff;
-  --color-navy-100: #dce9fb;
-  --color-navy-200: #bcd3f1;
-  --color-navy-300: #92b4df;
-  --color-navy-400: #638fc6;
-  --color-navy-500: #3b6aa6;
-  --color-navy-600: #26538a;
-  --color-navy-700: #173d6c;
-  --color-navy-800: #0a294d;
-  --color-navy-900: #03162f;
+  /* --- Sálvia (ação primária, marca) --- */
+  --color-salvia-50: #eef3ee;
+  --color-salvia-100: #dfe8df;
+  --color-salvia-200: #c9d6c8;
+  --color-salvia-300: #a8bdaa;
+  --color-salvia-400: #7f9d86;
+  --color-salvia-500: #5a8068;
+  --color-salvia-600: #3f6b55;
+  --color-salvia-700: #335845;
+  --color-salvia-800: #2b3d34;
+  --color-salvia-900: #22302a;
+  --color-salvia-950: #18221d;
 
-  /* --- Teal (acento/secundário) --- */
-  --color-teal-50: #e7faf9;
-  --color-teal-100: #c9f1f0;
-  --color-teal-200: #98e0e0;
-  --color-teal-300: #5ac5c4;
-  --color-teal-400: #1ba6a7;
-  --color-teal-500: #008787;
-  --color-teal-600: #006e6f;
-  --color-teal-700: #005656;
-  --color-teal-800: #003e3e;
-  --color-teal-900: #002627;
+  /* --- Areia (acento quente) --- */
+  --color-areia-50: #f7f2ea;
+  --color-areia-100: #efe7dc;
+  --color-areia-200: #e0d2bf;
+  --color-areia-300: #cdb79c;
+  --color-areia-400: #b39776;
+  --color-areia-500: #967a59;
+  --color-areia-600: #7a6146;
+  --color-areia-700: #614c37;
+  --color-areia-800: #4a3a2a;
+  --color-areia-900: #33281d;
+  --color-areia-950: #221a13;
 
-  /* --- Slate (neutro) --- */
-  --color-slate-50: #f7f9fb;
-  --color-slate-100: #eceff2;
-  --color-slate-200: #dadee3;
-  --color-slate-300: #c0c4cb;
-  --color-slate-400: #9399a0;
-  --color-slate-500: #696f77;
-  --color-slate-600: #535960;
-  --color-slate-700: #383e45;
-  --color-slate-800: #20242b;
-  --color-slate-900: #0a0e12;
+  /* --- Pedra (neutro esverdeado, do papel à tinta) --- */
+  --color-pedra-50: #f6f5f0;
+  --color-pedra-100: #ecebe4;
+  --color-pedra-200: #dcdcd3;
+  --color-pedra-300: #c3c5bc;
+  --color-pedra-400: #969b94;
+  --color-pedra-500: #676d67;
+  --color-pedra-600: #545a55;
+  --color-pedra-700: #3b413d;
+  --color-pedra-800: #232a26;
+  --color-pedra-900: #161c18;
+  --color-pedra-950: #0e120f;
 
   /* --- Semânticas estruturais — preferir estas aos passos crus acima --- */
-  --color-surface: #ffffff;
-  --color-surface-alt: var(--color-slate-50);
-  --color-border: var(--color-slate-200);
-  --color-ink: var(--color-slate-900);
-  --color-ink-muted: var(--color-slate-500);
-  --color-primary: var(--color-navy-600);
-  --color-primary-hover: var(--color-navy-700);
-  --color-accent: var(--color-teal-600);
-  --color-accent-hover: var(--color-teal-700);
+  --color-surface: #fcfbf7;
+  --color-surface-alt: #f3f1ea;
+  --color-border: var(--color-pedra-200);
+  --color-ink: var(--color-salvia-900);
+  --color-ink-muted: var(--color-pedra-600);
+  --color-primary: var(--color-salvia-600);
+  --color-primary-hover: var(--color-salvia-700);
+  --color-accent: var(--color-areia-600);
+  --color-accent-hover: var(--color-areia-700);
 
-  /* --- Status (badges, alertas) --- */
-  --color-success: #004614;
-  --color-success-bg: #d7f4dc;
-  --color-warning: #6c3000;
-  --color-warning-bg: #fee9be;
-  --color-danger: #83000d;
-  --color-danger-bg: #ffdfda;
+  /* --- Status (badges, alertas) — tons suaves, AA garantido --- */
+  --color-success: #1e5a3c;
+  --color-success-bg: #dcebdf;
+  --color-warning: #6b4a12;
+  --color-warning-bg: #f6e8c8;
+  --color-danger: #8a2a22;
+  --color-danger-bg: #f6dcd6;
 
-  /* --- Tipografia: hierarquia Material/Workspace (nomes semânticos, não
-     colidem com a escala padrão text-sm/base/lg do Tailwind) --- */
+  /* --- Tipografia (nomes semânticos, não colidem com text-sm/base/lg).
+     Títulos em Schibsted 800 com tracking negativo, como na marca. --- */
   --text-display: 2.75rem;
-  --text-display--line-height: 1.1;
-  --text-display--font-weight: 700;
-  --text-display--letter-spacing: -0.01em;
+  --text-display--line-height: 1;
+  --text-display--font-weight: 800;
+  --text-display--letter-spacing: -0.04em;
 
   --text-h1: 2rem;
-  --text-h1--line-height: 1.2;
-  --text-h1--font-weight: 700;
+  --text-h1--line-height: 1.05;
+  --text-h1--font-weight: 800;
+  --text-h1--letter-spacing: -0.03em;
 
   --text-h2: 1.5rem;
-  --text-h2--line-height: 1.3;
-  --text-h2--font-weight: 600;
+  --text-h2--line-height: 1.15;
+  --text-h2--font-weight: 700;
+  --text-h2--letter-spacing: -0.02em;
 
   --text-h3: 1.25rem;
-  --text-h3--line-height: 1.4;
-  --text-h3--font-weight: 600;
+  --text-h3--line-height: 1.25;
+  --text-h3--font-weight: 700;
+  --text-h3--letter-spacing: -0.01em;
 
   --text-h4: 1.0625rem;
-  --text-h4--line-height: 1.4;
-  --text-h4--font-weight: 500;
+  --text-h4--line-height: 1.35;
+  --text-h4--font-weight: 600;
 
   --text-body-lg: 1rem;
   --text-body-lg--line-height: 1.6;
@@ -445,21 +442,69 @@ html.lenis body {
   --text-caption--line-height: 1.4;
   --text-caption--font-weight: 500;
 
-  /* --- Raio de borda (prefixo "pa-" — ver aviso acima) --- */
-  --radius-pa-sm: 0.375rem;
-  --radius-pa-md: 0.5rem;
-  --radius-pa-lg: 0.75rem;
-  --radius-pa-xl: 1rem;
+  /* --- Raio: cantos retos, como o cartaz. "full" fica para avatar/selo. --- */
+  --radius-pa-sm: 0;
+  --radius-pa-md: 0;
+  --radius-pa-lg: 0;
+  --radius-pa-xl: 0;
   --radius-pa-full: 9999px;
 
-  /* --- Sombra em camadas, suave e neutra (prefixo "pa-" — ver aviso acima).
-     rgba explícito, não oklch()/color-mix() com alpha — mesma cautela do
-     restante deste arquivo com funções de cor translúcidas. --- */
-  --shadow-pa-sm: 0 1px 2px rgba(10, 14, 18, 0.06), 0 1px 1px rgba(10, 14, 18, 0.04);
-  --shadow-pa-md: 0 2px 4px rgba(10, 14, 18, 0.06), 0 4px 8px rgba(10, 14, 18, 0.06);
-  --shadow-pa-lg: 0 4px 8px rgba(10, 14, 18, 0.07), 0 12px 24px rgba(10, 14, 18, 0.08);
-  --shadow-pa-xl: 0 8px 16px rgba(10, 14, 18, 0.08), 0 24px 48px rgba(10, 14, 18, 0.1);
+  /* --- Sombra: nada em repouso (cards planos, separados por fio); só camadas
+     que flutuam (menu, modal, toast) ganham profundidade, no tom da tinta
+     verde. rgba explícito, sem color-mix com alpha. --- */
+  --shadow-pa-sm: 0 0 0 0 transparent;
+  --shadow-pa-md: 0 1px 0 rgba(34, 48, 42, 0.06);
+  --shadow-pa-lg: 0 6px 12px -4px rgba(34, 48, 42, 0.12), 0 18px 36px -12px rgba(34, 48, 42, 0.18);
+  --shadow-pa-xl: 0 10px 20px -6px rgba(34, 48, 42, 0.14), 0 28px 56px -16px rgba(34, 48, 42, 0.22);
+  /* --- Cores de estado do Tailwind (red/amber/green/gray) redefinidas em
+     tons suaves: continuam marcando erro, alerta e sucesso em todo o app,
+     sem a saturação do padrão. Contraste AA conferido para texto. --- */
+  --color-red-50: #f8ebe8;
+  --color-red-100: #f1d7d1;
+  --color-red-200: #e8bfb6;
+  --color-red-300: #e8b0a6;
+  --color-red-400: #d98a7d;
+  --color-red-500: #c0614f;
+  --color-red-600: #a3473a;
+  --color-red-700: #85382d;
+  --color-red-800: #652a22;
+  --color-red-900: #4a1f19;
+  --color-red-950: #2e1411;
+
+  --color-amber-50: #f8f0dc;
+  --color-amber-100: #f1e3bf;
+  --color-amber-200: #ead29c;
+  --color-amber-300: #e4c47c;
+  --color-amber-400: #d3a94f;
+  --color-amber-500: #b88c34;
+  --color-amber-600: #966f20;
+  --color-amber-700: #7a5715;
+  --color-amber-800: #5f4411;
+  --color-amber-900: #45320d;
+  --color-amber-950: #2c2109;
+
+  --color-green-50: #e5efe6;
+  --color-green-100: #d0e2d3;
+  --color-green-200: #b9d4bf;
+  --color-green-300: #a9cdb2;
+  --color-green-400: #7fb08c;
+  --color-green-500: #5a9068;
+  --color-green-600: #3b7351;
+  --color-green-700: #2e5c40;
+  --color-green-800: #234532;
+  --color-green-900: #1a3325;
+  --color-green-950: #13241a;
+
+  --color-gray-100: #ecebe4;
+  --color-gray-200: #dcdcd3;
+  --color-gray-300: #c3c5bc;
+  --color-gray-400: #969b94;
+  --color-gray-500: #676d67;
+  --color-gray-600: #545a55;
+  --color-gray-700: #3b413d;
+  --color-gray-800: #232a26;
 }
+
 
 .painel-admin {
   font-family: var(--font-workspace);
@@ -470,27 +515,24 @@ html.lenis body {
 /* --- Tema escuro do painel admin/empresa ---
    A classe ".dark" fica só na própria div ".painel-admin" (ver
    src/components/PainelAdminShell.tsx) — nunca em <html>/<body>, que
-   persistem entre navegações client-side do Next e vazariam pra fora das
-   rotas internas (landing, login). Como o sistema já é construído sobre
-   variáveis CSS semânticas, redefinir essas variáveis aqui basta pra cobrir
-   a maior parte da UI sem tocar em componente nenhum — mesma paleta
-   navy/teal/slate já definida acima, só reatribuída pro fundo escuro.
-   A sidebar (navy-900) fica igual nos dois temas, de propósito. */
+   persistem entre navegações do Next e vazariam para a landing/login.
+   Redefinir as semânticas aqui cobre a UI sem tocar em componente. A barra
+   lateral (tinta) fica igual nos dois temas, de propósito. */
 .painel-admin.dark {
-  --color-surface: var(--color-slate-800);
-  --color-surface-alt: var(--color-slate-900);
-  --color-border: var(--color-slate-700);
-  --color-ink: var(--color-slate-50);
-  --color-ink-muted: var(--color-slate-400);
+  --color-surface: var(--color-pedra-800);
+  --color-surface-alt: var(--color-pedra-900);
+  --color-border: var(--color-pedra-700);
+  --color-ink: var(--color-pedra-50);
+  --color-ink-muted: var(--color-pedra-400);
 }
 
 .painel-admin ::selection {
-  background: var(--color-teal-200);
-  color: var(--color-navy-900);
+  background: var(--color-salvia-200);
+  color: var(--color-salvia-900);
 }
 
 .painel-admin :focus-visible {
-  outline: 2px solid var(--color-navy-500);
+  outline: 2px solid var(--color-salvia-500);
   outline-offset: 2px;
 }
 
@@ -508,34 +550,41 @@ html.lenis body {
 }
 .painel-admin .input:focus {
   outline: none;
-  border-color: var(--color-navy-500);
-  /* rgba explícito (equivalente a navy-500 a 15%) — mesma cautela já adotada
-     no resto deste arquivo com funções de cor translúcidas */
-  box-shadow: 0 0 0 3px rgba(59, 106, 166, 0.15);
+  border-color: var(--color-salvia-600);
+  /* rgba explícito (salvia-600 a 18%) */
+  box-shadow: 0 0 0 3px rgba(63, 107, 85, 0.18);
 }
 .painel-admin .label {
   display: block;
   font-size: var(--text-caption);
-  font-weight: 500;
+  font-weight: 600;
   color: var(--color-ink-muted);
   margin-bottom: 0.25rem;
 }
 
-/* --- Barra lateral do admin --- */
+/* --- Barra lateral (admin e empresa): tinta verde; o item ativo ganha uma
+   régua sálvia à esquerda, como as réguas do cartaz --- */
 .painel-admin .sidebar {
-  background: var(--color-navy-900);
-  color: white;
+  background: var(--color-salvia-900);
+  color: var(--color-surface-alt);
 }
 .painel-admin .sidebar a {
-  color: rgba(255, 255, 255, 0.75);
+  color: rgba(243, 241, 234, 0.72);
   transition: background-color 150ms ease, color 150ms ease;
 }
 .painel-admin .sidebar a:hover {
-  background: rgba(255, 255, 255, 0.08);
-  color: white;
+  background: rgba(243, 241, 234, 0.06);
+  color: #f3f1ea;
 }
 .painel-admin .sidebar a[aria-current="page"] {
-  background: rgba(255, 255, 255, 0.08);
-  color: var(--color-teal-300);
-  font-weight: 500;
+  background: rgba(243, 241, 234, 0.08);
+  color: var(--color-salvia-200);
+  font-weight: 600;
+  box-shadow: inset 3px 0 0 var(--color-salvia-400);
+}
+/* o logo é um link, mas não é item de menu: cor cheia e sem fundo de hover */
+.painel-admin .sidebar a.sidebar-logo,
+.painel-admin .sidebar a.sidebar-logo:hover {
+  color: #f3f1ea;
+  background: transparent;
 }

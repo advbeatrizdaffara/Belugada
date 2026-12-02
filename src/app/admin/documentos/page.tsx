@@ -67,13 +67,13 @@ export default async function AdminDocumentosPage({ searchParams }: PageProps) {
         <div className="flex gap-3 text-body-sm">
           <Link
             href="/admin/documentos"
-            className={!porVencimento ? "font-medium text-ink" : "text-navy-600 hover:underline dark:text-navy-300"}
+            className={!porVencimento ? "font-medium text-ink" : "text-salvia-600 hover:underline dark:text-salvia-300"}
           >
             Mais recentes
           </Link>
           <Link
             href="/admin/documentos?ordenar=vencimento"
-            className={porVencimento ? "font-medium text-ink" : "text-navy-600 hover:underline dark:text-navy-300"}
+            className={porVencimento ? "font-medium text-ink" : "text-salvia-600 hover:underline dark:text-salvia-300"}
           >
             Por vencimento
           </Link>
@@ -105,12 +105,12 @@ export default async function AdminDocumentosPage({ searchParams }: PageProps) {
           </span>
           <div className="flex gap-3">
             {page > 1 && (
-              <Link href={linkComPagina(page - 1)} className="text-navy-600 hover:text-navy-700 dark:text-navy-300 dark:hover:text-navy-200 hover:underline">
+              <Link href={linkComPagina(page - 1)} className="text-salvia-600 hover:text-salvia-700 dark:text-salvia-300 dark:hover:text-salvia-200 hover:underline">
                 Anterior
               </Link>
             )}
             {page < totalPaginas && (
-              <Link href={linkComPagina(page + 1)} className="text-navy-600 hover:text-navy-700 dark:text-navy-300 dark:hover:text-navy-200 hover:underline">
+              <Link href={linkComPagina(page + 1)} className="text-salvia-600 hover:text-salvia-700 dark:text-salvia-300 dark:hover:text-salvia-200 hover:underline">
                 Próxima
               </Link>
             )}

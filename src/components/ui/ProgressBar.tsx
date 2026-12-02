@@ -15,7 +15,7 @@ export interface ProgressBarProps {
 }
 
 const corPorVariante: Record<ProgressBarVariant, string> = {
-  primary: "bg-navy-600",
+  primary: "bg-salvia-600",
   success: "bg-green-600",
   danger: "bg-red-600",
 };
@@ -43,7 +43,7 @@ export function ProgressBar({
       aria-valuemax={100}
       aria-valuenow={indeterminate ? undefined : Math.round(valorClamped)}
       {...aria}
-      className={`relative h-2 w-full overflow-hidden rounded-pa-full bg-slate-200 dark:bg-slate-700 ${className ?? ""}`}
+      className={`relative h-2 w-full overflow-hidden rounded-pa-full bg-pedra-200 dark:bg-pedra-700 ${className ?? ""}`}
     >
       {indeterminate ? (
         <motion.div

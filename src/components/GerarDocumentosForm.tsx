@@ -2,7 +2,6 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import type { FinalidadeDocumento } from "@prisma/client";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { BuscaInput } from "@/components/ui/BuscaInput";
@@ -12,11 +11,14 @@ import { FormularioDocumento, type ValoresDocumento } from "@/components/Formula
 import { obterCamposDocumento } from "@/lib/schemas/documentoDinamico";
 import { contemBusca } from "@/lib/normalizarTexto";
 import { dataIsoParaUtc, formatarDataExtenso, hojeEmBrasilia } from "@/lib/formatadores";
+import { agruparPorPasta, NOME_SEM_PASTA, type PastaResumo } from "@/lib/pastas";
+import { IconePasta } from "@/components/documentos/IconePasta";
 
 interface Template {
   id: string;
   nome: string;
-  finalidade: FinalidadeDocumento;
+  /** Pasta da biblioteca (só organiza); null = Sem pasta. */
+  pastaId: string | null;
   variaveisDetectadas: string[];
   /** Data (já formatada) da última geração pra este funcionário, se houver. */
   geradoEm: string | null;
@@ -36,20 +38,15 @@ const MINIMO_PARA_BUSCA = 6;
 export default function GerarDocumentosForm({
   funcionarioId,
   templatesDisponiveis,
+  pastas,
 }: {
   funcionarioId: string;
   templatesDisponiveis: Template[];
+  pastas: PastaResumo[];
 }) {
   const router = useRouter();
-  const pack = templatesDisponiveis.filter((t) => t.finalidade === "PACK");
-  const contratos = templatesDisponiveis.filter((t) => t.finalidade === "CONTRATO");
-  const avulsos = templatesDisponiveis.filter((t) => t.finalidade === "AVULSO");
-
-  // Só o pack vem marcado, e só o que ainda não saiu pra este funcionário.
-  const [selecionados, setSelecionados] = useState<string[]>(
-    pack.filter((t) => !t.geradoEm).map((t) => t.id)
-  );
-  const [contratoId, setContratoId] = useState("");
+  // As pastas só organizam: nada vem marcado, escolhe-se o que precisar.
+  const [selecionados, setSelecionados] = useState<string[]>([]);
   const [busca, setBusca] = useState("");
   const [dataAssinatura, setDataAssinatura] = useState(hojeEmBrasilia);
   const [resultados, setResultados] = useState<ResultadoGeracao[]>([]);
@@ -58,7 +55,7 @@ export default function GerarDocumentosForm({
   const download = useOperacaoEmEtapas(ETAPAS_BAIXAR_TODOS);
 
   const gerados = resultados.filter((r) => r.ok);
-  const idsParaGerar = contratoId ? [contratoId, ...selecionados] : selecionados;
+  const idsParaGerar = selecionados;
   const usamDataAssinatura = templatesDisponiveis.filter(
     (t) => idsParaGerar.includes(t.id) && t.variaveisDetectadas.includes("data_assinatura")
   ).length;
@@ -150,7 +147,7 @@ export default function GerarDocumentosForm({
             id={`gerar-${t.id}`}
             checked={selecionado}
             onChange={() => alternar(t.id)}
-            className="accent-navy-600"
+            className="accent-salvia-600"
           />
           <label htmlFor={`gerar-${t.id}`} className="text-body-sm text-ink">
             {t.nome}
@@ -162,7 +159,8 @@ export default function GerarDocumentosForm({
     );
   }
 
-  const avulsosVisiveis = avulsos.filter((t) => selecionados.includes(t.id) || contemBusca(t.nome, busca));
+  const visiveis = templatesDisponiveis.filter((t) => selecionados.includes(t.id) || contemBusca(t.nome, busca));
+  const grupos = agruparPorPasta(visiveis, pastas);
 
   return (
     <Card>
@@ -174,75 +172,41 @@ export default function GerarDocumentosForm({
           <p className="text-body-sm text-ink-muted">Nenhum documento liberado para esta empresa ainda.</p>
         )}
 
-        {contratos.length > 0 && (
-          <fieldset>
-            <legend className="text-label font-semibold text-ink">Contrato</legend>
-            <p className="mt-0.5 text-caption text-ink-muted">Escolha o modelo para este caso.</p>
-            <ul className="mt-3 space-y-3">
-              <li className="flex items-center gap-2">
-                <input
-                  type="radio"
-                  name="contrato"
-                  id="contrato-nenhum"
-                  checked={contratoId === ""}
-                  onChange={() => setContratoId("")}
-                  className="accent-navy-600"
-                />
-                <label htmlFor="contrato-nenhum" className="text-body-sm text-ink">
-                  Nenhum agora
-                </label>
-              </li>
-              {contratos.map((t) => (
-                <li key={t.id}>
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="radio"
-                      name="contrato"
-                      id={`gerar-${t.id}`}
-                      checked={contratoId === t.id}
-                      onChange={() => setContratoId(t.id)}
-                      className="accent-navy-600"
-                    />
-                    <label htmlFor={`gerar-${t.id}`} className="text-body-sm text-ink">
-                      {t.nome}
-                    </label>
-                    <JaGerado data={t.geradoEm} />
-                  </div>
-                  {contratoId === t.id && campos(t)}
-                </li>
-              ))}
-            </ul>
-          </fieldset>
+        {templatesDisponiveis.length >= MINIMO_PARA_BUSCA && (
+          <BuscaInput value={busca} onChange={setBusca} placeholder="Buscar documento..." aria-label="Buscar documento" />
+        )}
+        {templatesDisponiveis.length > 0 && grupos.length === 0 && (
+          <p className="text-body-sm text-ink-muted">Nenhum documento encontrado para &quot;{busca}&quot;.</p>
         )}
 
-        {pack.length > 0 && (
-          <fieldset>
-            <legend className="text-label font-semibold text-ink">Pack da contratação</legend>
-            <p className="mt-0.5 text-caption text-ink-muted">Já vem marcado o que ainda não foi gerado.</p>
-            <ul className="mt-3 space-y-3">{pack.map(itemCheckbox)}</ul>
-          </fieldset>
-        )}
-
-        {avulsos.length > 0 && (
-          <fieldset>
-            <legend className="text-label font-semibold text-ink">Avulsos</legend>
-            <p className="mt-0.5 text-caption text-ink-muted">Marque só o que precisar agora.</p>
-            {avulsos.length >= MINIMO_PARA_BUSCA && (
-              <BuscaInput
-                value={busca}
-                onChange={setBusca}
-                placeholder="Buscar documento..."
-                aria-label="Buscar documento avulso"
-                className="mt-3"
-              />
-            )}
-            {avulsosVisiveis.length === 0 ? (
-              <p className="mt-3 text-body-sm text-ink-muted">Nenhum documento encontrado para &quot;{busca}&quot;.</p>
-            ) : (
-              <ul className="mt-3 space-y-3">{avulsosVisiveis.map(itemCheckbox)}</ul>
-            )}
-          </fieldset>
-        )}
+        <div className="space-y-4">
+          {grupos.map(({ pasta, itens }) => {
+            const ids = itens.map((t) => t.id);
+            const todos = ids.every((x) => selecionados.includes(x));
+            return (
+              <fieldset key={pasta?.id ?? "sem-pasta"} className="border border-border">
+                <legend className="sr-only">{pasta?.nome ?? NOME_SEM_PASTA}</legend>
+                <div className="flex items-center gap-2.5 border-b border-border bg-surface-alt px-3 py-2">
+                  <IconePasta />
+                  <span className="flex-1 text-body-sm font-semibold text-ink">
+                    {pasta?.nome ?? NOME_SEM_PASTA}
+                    <span className="ml-1.5 font-normal text-ink-muted">({itens.length})</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setSelecionados((s) => (todos ? s.filter((x) => !ids.includes(x)) : [...new Set([...s, ...ids])]))
+                    }
+                    className="text-caption font-semibold text-salvia-600 hover:underline dark:text-salvia-300"
+                  >
+                    {todos ? "Desmarcar todos" : "Marcar todos"}
+                  </button>
+                </div>
+                <ul className="space-y-3 px-3 py-3">{itens.map(itemCheckbox)}</ul>
+              </fieldset>
+            );
+          })}
+        </div>
 
         {usamDataAssinatura > 0 && (
           <div className="flex flex-col gap-1">
@@ -329,7 +293,7 @@ export default function GerarDocumentosForm({
                 {r.ok && r.documentoId ? (
                   <button
                     onClick={() => baixar(r.documentoId!)}
-                    className="text-navy-600 hover:text-navy-700 dark:text-navy-300 dark:hover:text-navy-200 hover:underline"
+                    className="text-salvia-600 hover:text-salvia-700 dark:text-salvia-300 dark:hover:text-salvia-200 hover:underline"
                   >
                     Baixar
                   </button>

@@ -81,9 +81,9 @@ export default async function EmpresaDashboard() {
 
       {total > 0 && (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-          <StatCard rotulo="Funcionários cadastrados" valor={total} icone={<IconePessoas />} tom="navy" />
-          <StatCard rotulo="Documentação pendente" valor={pendentes} icone={<IconeRelogio />} tom={pendentes > 0 ? "warning" : "navy"} />
-          <StatCard rotulo="Documentação completa" valor={completos} icone={<IconeCheck />} tom="teal" />
+          <StatCard rotulo="Funcionários cadastrados" valor={total} icone={<IconePessoas />} tom="salvia" />
+          <StatCard rotulo="Documentação pendente" valor={pendentes} icone={<IconeRelogio />} tom={pendentes > 0 ? "warning" : "salvia"} />
+          <StatCard rotulo="Documentação completa" valor={completos} icone={<IconeCheck />} tom="areia" />
         </div>
       )}
 

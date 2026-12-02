@@ -1,6 +1,7 @@
 import type { Empresa, Funcionario } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { listarDocumentosEmpresa } from "@/lib/documentosEmpresa";
+import { listarDocumentosEmpresa, listarPastas } from "@/lib/documentosEmpresa";
+import type { PastaResumo } from "@/lib/pastas";
 import { VARIAVEIS_DISPONIVEIS } from "@/lib/variaveis-disponiveis";
 
 function vazio(valor: unknown): boolean {
@@ -37,12 +38,13 @@ export interface FuncionarioLote {
 export interface DocumentoLote {
   id: string;
   nome: string;
-  finalidade: "PACK" | "CONTRATO" | "AVULSO";
+  pastaId: string | null;
   variaveisDetectadas: string[];
 }
 
 export interface DadosLote {
   documentos: DocumentoLote[];
+  pastas: PastaResumo[];
   funcionarios: FuncionarioLote[];
   /** Chaves do catálogo cujo dado está vazio no cadastro da empresa. */
   empresaFaltando: string[];
@@ -50,17 +52,19 @@ export interface DadosLote {
 
 /** Tudo que a tela de geração em lote precisa de uma empresa, já checado no servidor. */
 export async function carregarDadosLote(empresaId: string): Promise<DadosLote | null> {
-  const [empresa, documentos, funcionarios] = await Promise.all([
+  const [empresa, documentos, funcionarios, pastas] = await Promise.all([
     prisma.empresa.findUnique({ where: { id: empresaId } }),
     listarDocumentosEmpresa(empresaId),
     prisma.funcionario.findMany({ where: { empresaId, dataDesligamento: null }, orderBy: { nomeCompleto: "asc" } }),
+    listarPastas(),
   ]);
   if (!empresa) return null;
 
   return {
     documentos: documentos
-      .map((d) => ({ id: d.id, nome: d.nome, finalidade: d.finalidade, variaveisDetectadas: d.variaveisDetectadas }))
+      .map((d) => ({ id: d.id, nome: d.nome, pastaId: d.pastaId, variaveisDetectadas: d.variaveisDetectadas }))
       .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR")),
+    pastas,
     funcionarios: funcionarios.map((f) => ({
       id: f.id,
       nomeCompleto: f.nomeCompleto,

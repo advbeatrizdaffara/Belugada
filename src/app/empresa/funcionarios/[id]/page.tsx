@@ -1,6 +1,6 @@
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
-import { listarDocumentosEmpresa } from "@/lib/documentosEmpresa";
+import { listarDocumentosEmpresa, listarPastas } from "@/lib/documentosEmpresa";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import GerarDocumentosForm from "@/components/GerarDocumentosForm";
@@ -22,7 +22,7 @@ export default async function FuncionarioDetalhePage({
   const funcionario = await prisma.funcionario.findUnique({ where: { id } });
   if (!funcionario || funcionario.empresaId !== session!.user.empresaId) notFound();
 
-  const [documentosEmpresa, documentosGerados, empresa] = await Promise.all([
+  const [documentosEmpresa, documentosGerados, empresa, pastas] = await Promise.all([
     listarDocumentosEmpresa(funcionario.empresaId),
     prisma.documentoGerado.findMany({
       where: { funcionarioId: id },
@@ -33,12 +33,13 @@ export default async function FuncionarioDetalhePage({
       where: { id: funcionario.empresaId },
       select: { experienciaDias1: true, experienciaDias2: true, bancoHorasFim: true },
     }),
+    listarPastas(),
   ]);
 
   const templatesDisponiveis = documentosEmpresa.map((d) => ({
     id: d.id,
     nome: d.nome,
-    finalidade: d.finalidade,
+    pastaId: d.pastaId,
     variaveisDetectadas: d.variaveisDetectadas,
     // lista já vem da mais recente pra mais antiga
     geradoEm:
@@ -57,7 +58,7 @@ export default async function FuncionarioDetalhePage({
         <div className="flex shrink-0 items-center gap-4">
           <Link
             href={`/empresa/funcionarios/${funcionario.id}/editar`}
-            className="text-body-sm font-medium text-navy-600 hover:text-navy-700 dark:text-navy-300 dark:hover:text-navy-200 hover:underline"
+            className="text-body-sm font-medium text-salvia-600 hover:text-salvia-700 dark:text-salvia-300 dark:hover:text-salvia-200 hover:underline"
           >
             Editar
           </Link>
@@ -78,7 +79,7 @@ export default async function FuncionarioDetalhePage({
         </div>
       )}
 
-      <GerarDocumentosForm funcionarioId={funcionario.id} templatesDisponiveis={templatesDisponiveis} />
+      <GerarDocumentosForm funcionarioId={funcionario.id} templatesDisponiveis={templatesDisponiveis} pastas={pastas} />
 
       <PrazosFuncionarioCard
         funcionarioId={funcionario.id}

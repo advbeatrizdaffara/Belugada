@@ -62,7 +62,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
             "text-body text-ink outline-none transition-colors duration-150",
             error
               ? "border-red-500 focus:border-red-600"
-              : "border-border focus:border-navy-500",
+              : "border-border focus:border-salvia-500",
             className ?? "",
           ].join(" ")}
           {...props}
@@ -72,7 +72,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
           className={[
             "pointer-events-none absolute left-3.5 transition-all duration-150 ease-out",
             flutuando ? "top-1.5 text-caption" : "top-1/2 -translate-y-1/2 text-body-lg",
-            error ? "text-red-600" : focado ? "text-navy-600 dark:text-navy-300" : "text-ink-muted",
+            error ? "text-red-600" : focado ? "text-salvia-600 dark:text-salvia-300" : "text-ink-muted",
           ].join(" ")}
         >
           {label}

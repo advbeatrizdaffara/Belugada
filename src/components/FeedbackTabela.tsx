@@ -48,7 +48,7 @@ export function FeedbackTabela({ notas: notasIniciais }: { notas: NotaFeedbackIt
             <button
               type="button"
               onClick={() => alternarVisto(n.id, n.visto)}
-              className="shrink-0 text-caption font-medium text-navy-600 hover:text-navy-700 dark:text-navy-300 dark:hover:text-navy-200 hover:underline"
+              className="shrink-0 text-caption font-medium text-salvia-600 hover:text-salvia-700 dark:text-salvia-300 dark:hover:text-salvia-200 hover:underline"
             >
               {n.visto ? "Marcar como não visto" : "Marcar como visto"}
             </button>

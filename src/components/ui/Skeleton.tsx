@@ -17,7 +17,7 @@ export function Skeleton({ className }: SkeletonProps) {
   return (
     <motion.div
       aria-hidden="true"
-      className={`rounded-pa-md bg-slate-200 dark:bg-slate-700 ${className ?? ""}`}
+      className={`rounded-pa-md bg-pedra-200 dark:bg-pedra-700 ${className ?? ""}`}
       animate={reduzMovimento ? undefined : { opacity: [0.6, 1, 0.6] }}
       transition={reduzMovimento ? undefined : { duration: 1.6, repeat: Infinity, ease: "easeInOut" }}
     />
