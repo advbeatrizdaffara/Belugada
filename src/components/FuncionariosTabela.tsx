@@ -11,6 +11,8 @@ export interface FuncionarioLinha {
   nomeCompleto: string;
   cargo: string | null;
   statusDocumentacao: string;
+  /** Desligado: fica na lista (histórico), mas fora do lote e dos alertas. */
+  desligado?: boolean;
 }
 
 function IniciaisFuncionario({ nome }: { nome: string }) {
@@ -63,6 +65,9 @@ export function FuncionariosTabela({ funcionarios }: { funcionarios: Funcionario
                 <div className="flex items-center gap-3">
                   <IniciaisFuncionario nome={f.nomeCompleto} />
                   <span>{f.nomeCompleto}</span>
+                  {f.desligado && (
+                    <span className="rounded-pa-full border border-border px-2 py-0.5 text-caption text-ink-muted">Desligado</span>
+                  )}
                 </div>
               </td>
               <td className="p-4 text-ink">{f.cargo || "-"}</td>

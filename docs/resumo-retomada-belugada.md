@@ -429,6 +429,13 @@ Objetivo: histórico append-only vinculado a cada `DocumentoGerado` individual (
 
 ---
 
+## Fases 2 e 3 do plano de documentos (concluídas em 01/12/2026)
+
+- **Gerar em lote** (empresa, `/empresa/gerar-em-lote`) e **Criar documento** (admin, `/admin/criar-documento`): um documento para vários funcionários, filtro por setor/cargo, aviso de dados faltando, campos e data da assinatura uma vez, geração em grupos de 5, .zip montado no navegador (o limite de resposta da Vercel é 4,5 MB e cada .docx tem ~850 KB). Núcleo da geração em `src/lib/gerarDocumento.ts`.
+- **Prazos**: experiência (padrão por empresa, 45+45, ajuste por pessoa, admissão = dia 1, máx. 90), banco de horas individual e geral da empresa, desligamento (sai do lote e dos alertas). Regras em `src/lib/prazos.ts`, lista em `src/lib/vencendo.ts`, painel **Vencendo** para admin e empresa. Migração `20261202020000_add_prazos`.
+- **Alerta diário** (`/api/cron/verificar-vencimentos`): um aviso por vez (só o marco do dia), documentos substituídos não avisam mais, desligados não avisam. Avisos de prazo ficam em `AlertaPrazoEnviado`.
+- Pendente: e-mails ainda saem de `onboarding@resend.dev` (só chegam ao dono da conta Resend) — precisa de domínio verificado.
+
 ## Pendências abertas (ordem sugerida de prioridade)
 
 0e. **Criar o bucket público `avatares` no Supabase Storage** (dashboard → Storage → New bucket → marcar Public) — sem isso, `POST /api/usuario/avatar` sempre falha com "Falha ao salvar a imagem no Storage." Depois de criado, testar o upload manualmente (a automação de navegador usada nesta sessão não conseguiu anexar arquivo).

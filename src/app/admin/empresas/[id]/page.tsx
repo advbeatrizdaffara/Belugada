@@ -5,6 +5,8 @@ import { DocumentosEmpresa } from "@/components/documentos/DocumentosEmpresa";
 import { listarDocumentosEmpresa } from "@/lib/documentosEmpresa";
 import EmpresaDadosForm from "@/components/EmpresaDadosForm";
 import { ExcluirEmpresaCard } from "@/components/ExcluirEmpresaCard";
+import { PrazosEmpresaCard } from "@/components/prazos/PrazosEmpresaCard";
+import { dataIso } from "@/lib/prazos";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/Card";
 import { BadgeStatus } from "@/components/ui/BadgeStatus";
 
@@ -73,7 +75,7 @@ export default async function EmpresaDetalhePage({
     prisma.funcionario.findMany({
       where: { empresaId: id },
       orderBy: { nomeCompleto: "asc" },
-      select: { id: true, nomeCompleto: true, cargo: true, statusDocumentacao: true },
+      select: { id: true, nomeCompleto: true, cargo: true, statusDocumentacao: true, dataDesligamento: true },
     }),
     prisma.documentoGerado.count({ where: { funcionario: { empresaId: id } } }),
   ]);
@@ -200,6 +202,16 @@ export default async function EmpresaDetalhePage({
             </CardContent>
           </Card>
 
+          <PrazosEmpresaCard
+            empresaId={empresa.id}
+            iniciais={{
+              experienciaDias1: empresa.experienciaDias1,
+              experienciaDias2: empresa.experienciaDias2,
+              bancoHorasInicio: empresa.bancoHorasInicio ? dataIso(empresa.bancoHorasInicio) : "",
+              bancoHorasFim: empresa.bancoHorasFim ? dataIso(empresa.bancoHorasFim) : "",
+            }}
+          />
+
           <ExcluirEmpresaCard
             empresaId={empresa.id}
             razaoSocial={empresa.razaoSocial}
@@ -235,7 +247,10 @@ export default async function EmpresaDetalhePage({
                       className="flex items-center justify-between gap-4 py-3 text-body-sm transition-colors hover:bg-surface-alt"
                     >
                       <div className="min-w-0">
-                        <p className="font-medium text-ink">{f.nomeCompleto}</p>
+                        <p className="font-medium text-ink">
+                          {f.nomeCompleto}
+                          {f.dataDesligamento && <span className="ml-2 text-caption font-normal text-ink-muted">Desligado</span>}
+                        </p>
                         <p className="text-caption text-ink-muted">{f.cargo || "-"}</p>
                       </div>
                       <div className="flex shrink-0 items-center gap-3">

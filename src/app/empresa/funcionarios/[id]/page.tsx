@@ -7,6 +7,8 @@ import GerarDocumentosForm from "@/components/GerarDocumentosForm";
 import ExcluirFuncionarioButton from "@/components/ExcluirFuncionarioButton";
 import { ListaDocumentosGerados } from "@/components/documentos/ListaDocumentosGerados";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/Card";
+import { PrazosFuncionarioCard } from "@/components/prazos/PrazosFuncionarioCard";
+import { dataIso } from "@/lib/prazos";
 
 export default async function FuncionarioDetalhePage({
   params,
@@ -19,12 +21,16 @@ export default async function FuncionarioDetalhePage({
   const funcionario = await prisma.funcionario.findUnique({ where: { id } });
   if (!funcionario || funcionario.empresaId !== session!.user.empresaId) notFound();
 
-  const [documentosEmpresa, documentosGerados] = await Promise.all([
+  const [documentosEmpresa, documentosGerados, empresa] = await Promise.all([
     listarDocumentosEmpresa(funcionario.empresaId),
     prisma.documentoGerado.findMany({
       where: { funcionarioId: id },
       orderBy: { dataGeracao: "desc" },
       include: { template: { select: { nome: true } } },
+    }),
+    prisma.empresa.findUniqueOrThrow({
+      where: { id: funcionario.empresaId },
+      select: { experienciaDias1: true, experienciaDias2: true, bancoHorasFim: true },
     }),
   ]);
 
@@ -63,6 +69,24 @@ export default async function FuncionarioDetalhePage({
       </div>
 
       <GerarDocumentosForm funcionarioId={funcionario.id} templatesDisponiveis={templatesDisponiveis} />
+
+      <PrazosFuncionarioCard
+        funcionarioId={funcionario.id}
+        iniciais={{
+          dataAdmissao: funcionario.dataAdmissao ? dataIso(funcionario.dataAdmissao) : "",
+          experienciaDias1: funcionario.experienciaDias1,
+          experienciaDias2: funcionario.experienciaDias2,
+          experienciaEncerrada: funcionario.experienciaEncerrada,
+          bancoHorasInicio: funcionario.bancoHorasInicio ? dataIso(funcionario.bancoHorasInicio) : "",
+          bancoHorasFim: funcionario.bancoHorasFim ? dataIso(funcionario.bancoHorasFim) : "",
+          dataDesligamento: funcionario.dataDesligamento ? dataIso(funcionario.dataDesligamento) : "",
+        }}
+        padraoEmpresa={{
+          experienciaDias1: empresa.experienciaDias1,
+          experienciaDias2: empresa.experienciaDias2,
+          bancoHorasFim: empresa.bancoHorasFim ? dataIso(empresa.bancoHorasFim) : "",
+        }}
+      />
 
       <Card>
         <CardHeader>

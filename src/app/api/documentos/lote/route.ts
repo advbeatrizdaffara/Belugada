@@ -58,7 +58,7 @@ export async function POST(req: Request) {
   if (corpo.validar) return Response.json({ ok: true });
 
   const ids = funcionarioIds.filter((id): id is string => typeof id === "string");
-  const funcionarios = await prisma.funcionario.findMany({ where: { id: { in: ids }, empresaId } });
+  const funcionarios = await prisma.funcionario.findMany({ where: { id: { in: ids }, empresaId, dataDesligamento: null } });
   const porId = new Map(funcionarios.map((f) => [f.id, f]));
 
   const usuarioNome = session.user.nome ?? session.user.email ?? null;

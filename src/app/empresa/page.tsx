@@ -94,6 +94,7 @@ export default async function EmpresaDashboard() {
               nomeCompleto: f.nomeCompleto,
               cargo: f.cargo,
               statusDocumentacao: f.statusDocumentacao,
+              desligado: !!f.dataDesligamento,
             }))}
           />
         </Card>

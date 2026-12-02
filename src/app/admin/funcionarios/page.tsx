@@ -62,6 +62,7 @@ export default async function AdminFuncionariosPage({ searchParams }: PageProps)
               nomeCompleto: f.nomeCompleto,
               cargo: f.cargo,
               statusDocumentacao: f.statusDocumentacao,
+              desligado: !!f.dataDesligamento,
               empresaId: f.empresa.id,
               empresaNome: f.empresa.razaoSocial,
             }))}

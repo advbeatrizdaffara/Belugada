@@ -121,6 +121,11 @@ model ConsentimentoCookies {
 
 model Empresa {
   id                  String   @id @default(cuid())
+  // Padrões de prazo (Fase 3). experienciaDias1 = 0 desliga a experiência.
+  experienciaDias1    Int       @default(45)
+  experienciaDias2    Int       @default(45)
+  bancoHorasInicio    DateTime?
+  bancoHorasFim       DateTime?
   cnpj                String   @unique
   razaoSocial         String
   nomeFantasia        String?
@@ -206,6 +211,18 @@ model Funcionario {
   statusDocumentacao  StatusDocumentacao @default(PENDENTE)
   dataUltimaGeracao   DateTime?
   dataTerminoContrato DateTime?
+
+  // Prazos (Fase 3). Desligado = dataDesligamento preenchida: sai das listas
+  // de geração e dos alertas, mas o histórico fica.
+  dataDesligamento     DateTime?
+  // null = usa o padrão da empresa
+  experienciaDias1     Int?
+  experienciaDias2     Int?
+  // efetivado antes do fim ou sem contrato de experiência: para os alertas
+  experienciaEncerrada Boolean   @default(false)
+  // banco de horas individual; vale sobre o da empresa
+  bancoHorasInicio     DateTime?
+  bancoHorasFim        DateTime?
 
   documentosGerados   DocumentoGerado[]
   createdAt           DateTime @default(now())
@@ -425,4 +442,16 @@ model AuditoriaDocumento {
 
   @@index([documentoGeradoId])
   @@index([criadoEm])
+}
+
+/// Alerta de prazo (experiência, banco de horas) já avisado. `chave` identifica
+/// o prazo e a data-alvo, ex.: "EXPERIENCIA_FIM:<funcionarioId>:2027-02-28" —
+/// se a data mudar, é um prazo novo e os avisos recomeçam.
+model AlertaPrazoEnviado {
+  id               String   @id @default(cuid())
+  chave            String
+  diasAntecedencia Int
+  enviadoEm        DateTime @default(now())
+
+  @@unique([chave, diasAntecedencia])
 }

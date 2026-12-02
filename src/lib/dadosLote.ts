@@ -53,7 +53,7 @@ export async function carregarDadosLote(empresaId: string): Promise<DadosLote | 
   const [empresa, documentos, funcionarios] = await Promise.all([
     prisma.empresa.findUnique({ where: { id: empresaId } }),
     listarDocumentosEmpresa(empresaId),
-    prisma.funcionario.findMany({ where: { empresaId }, orderBy: { nomeCompleto: "asc" } }),
+    prisma.funcionario.findMany({ where: { empresaId, dataDesligamento: null }, orderBy: { nomeCompleto: "asc" } }),
   ]);
   if (!empresa) return null;
 
