@@ -3,8 +3,7 @@ import { BibliotecaTemplates, type TemplateBiblioteca } from "@/components/Bibli
 
 export default async function TemplatesPadraoPage() {
   const templates = await prisma.templateDocumento.findMany({
-    where: { ativo: true },
-    include: { empresa: { select: { razaoSocial: true } } },
+    where: { ativo: true, empresaId: null }, // exclusivos de cliente ficam na página da empresa
     orderBy: { createdAt: "desc" },
   });
 
@@ -20,7 +19,7 @@ export default async function TemplatesPadraoPage() {
     vencimentoIndividualData: t.vencimentoIndividualData?.toISOString() ?? null,
     vencimentoIndividualDias: t.vencimentoIndividualDias,
     createdAt: t.createdAt.toISOString(),
-    empresa: t.empresa ? { razaoSocial: t.empresa.razaoSocial } : null,
+    finalidade: t.finalidade,
   }));
 
   return <BibliotecaTemplates templatesIniciais={templatesIniciais} />;

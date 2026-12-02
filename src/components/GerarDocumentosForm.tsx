@@ -1,17 +1,24 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import type { FinalidadeDocumento } from "@prisma/client";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
+import { BuscaInput } from "@/components/ui/BuscaInput";
 import { OperationProgress } from "@/components/ui/OperationProgress";
 import { useOperacaoEmEtapas } from "@/hooks/useOperacaoEmEtapas";
 import { FormularioDocumento, type ValoresDocumento } from "@/components/FormularioDocumento";
 import { obterCamposDocumento } from "@/lib/schemas/documentoDinamico";
+import { contemBusca } from "@/lib/normalizarTexto";
 
 interface Template {
   id: string;
   nome: string;
+  finalidade: FinalidadeDocumento;
   variaveisDetectadas: string[];
+  /** Data (já formatada) da última geração pra este funcionário, se houver. */
+  geradoEm: string | null;
 }
 
 interface ResultadoGeracao {
@@ -23,6 +30,7 @@ interface ResultadoGeracao {
 
 const ETAPAS_GERACAO = ["Preenchendo dados...", "Compilando documento...", "Quase lá..."];
 const ETAPAS_BAIXAR_TODOS = ["Baixando documentos...", "Compactando .zip..."];
+const MINIMO_PARA_BUSCA = 6;
 
 export default function GerarDocumentosForm({
   funcionarioId,
@@ -31,13 +39,24 @@ export default function GerarDocumentosForm({
   funcionarioId: string;
   templatesDisponiveis: Template[];
 }) {
-  const [selecionados, setSelecionados] = useState<string[]>(templatesDisponiveis.map((t) => t.id));
+  const router = useRouter();
+  const pack = templatesDisponiveis.filter((t) => t.finalidade === "PACK");
+  const contratos = templatesDisponiveis.filter((t) => t.finalidade === "CONTRATO");
+  const avulsos = templatesDisponiveis.filter((t) => t.finalidade === "AVULSO");
+
+  // Só o pack vem marcado, e só o que ainda não saiu pra este funcionário.
+  const [selecionados, setSelecionados] = useState<string[]>(
+    pack.filter((t) => !t.geradoEm).map((t) => t.id)
+  );
+  const [contratoId, setContratoId] = useState("");
+  const [busca, setBusca] = useState("");
   const [resultados, setResultados] = useState<ResultadoGeracao[]>([]);
   const [valoresPorTemplate, setValoresPorTemplate] = useState<Record<string, ValoresDocumento>>({});
   const geracao = useOperacaoEmEtapas(ETAPAS_GERACAO);
   const download = useOperacaoEmEtapas(ETAPAS_BAIXAR_TODOS);
 
   const gerados = resultados.filter((r) => r.ok);
+  const idsParaGerar = contratoId ? [contratoId, ...selecionados] : selecionados;
 
   const camposPorTemplate = useMemo(() => {
     const mapa: Record<string, ReturnType<typeof obterCamposDocumento>> = {};
@@ -57,7 +76,7 @@ export default function GerarDocumentosForm({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          templates: selecionados.map((id) => ({ templateId: id, dadosEntrada: valoresPorTemplate[id] ?? {} })),
+          templates: idsParaGerar.map((id) => ({ templateId: id, dadosEntrada: valoresPorTemplate[id] ?? {} })),
         }),
       });
 
@@ -65,6 +84,7 @@ export default function GerarDocumentosForm({
       if (!res.ok) throw new Error(data.error || "Erro ao gerar documentos.");
 
       setResultados(data.resultados || []);
+      router.refresh();
     });
   }
 
@@ -99,55 +119,137 @@ export default function GerarDocumentosForm({
     });
   }
 
+  function campos(t: Template) {
+    const lista = camposPorTemplate[t.id] ?? [];
+    if (lista.length === 0) return null;
+    return (
+      <div className="mt-2 ml-6 rounded-pa-md border border-border bg-surface-alt p-3">
+        <FormularioDocumento
+          campos={lista}
+          valores={valoresPorTemplate[t.id] ?? {}}
+          onChange={(v) => setValoresPorTemplate((atual) => ({ ...atual, [t.id]: v }))}
+        />
+      </div>
+    );
+  }
+
+  function itemCheckbox(t: Template) {
+    const selecionado = selecionados.includes(t.id);
+    return (
+      <li key={t.id}>
+        <div className="flex items-center gap-2">
+          <input
+            type="checkbox"
+            id={`gerar-${t.id}`}
+            checked={selecionado}
+            onChange={() => alternar(t.id)}
+            className="accent-navy-600"
+          />
+          <label htmlFor={`gerar-${t.id}`} className="text-body-sm text-ink">
+            {t.nome}
+          </label>
+          <JaGerado data={t.geradoEm} />
+        </div>
+        {selecionado && campos(t)}
+      </li>
+    );
+  }
+
+  const avulsosVisiveis = avulsos.filter((t) => selecionados.includes(t.id) || contemBusca(t.nome, busca));
+
   return (
     <Card>
       <CardHeader>
         <CardTitle>Gerar documentos</CardTitle>
       </CardHeader>
-      <CardContent className="space-y-4">
-        <ul className="space-y-3">
-          {templatesDisponiveis.map((t) => {
-            const campos = camposPorTemplate[t.id] ?? [];
-            const selecionado = selecionados.includes(t.id);
-            return (
-              <li key={t.id}>
-                <div className="flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    id={`gerar-${t.id}`}
-                    checked={selecionado}
-                    onChange={() => alternar(t.id)}
-                    className="accent-navy-600"
-                  />
-                  <label htmlFor={`gerar-${t.id}`} className="text-body-sm text-ink">
-                    {t.nome}
-                  </label>
-                </div>
-                {selecionado && campos.length > 0 && (
-                  <div className="mt-2 ml-6 rounded-pa-md border border-border bg-surface-alt p-3">
-                    <FormularioDocumento
-                      campos={campos}
-                      valores={valoresPorTemplate[t.id] ?? {}}
-                      onChange={(v) => setValoresPorTemplate((atual) => ({ ...atual, [t.id]: v }))}
-                    />
-                  </div>
-                )}
-              </li>
-            );
-          })}
-        </ul>
+      <CardContent className="space-y-6">
+        {templatesDisponiveis.length === 0 && (
+          <p className="text-body-sm text-ink-muted">Nenhum documento liberado para esta empresa ainda.</p>
+        )}
 
-        <Button
-          variant="primary"
-          className="text-body-sm"
-          onClick={gerar}
-          disabled={geracao.estado === "andamento" || selecionados.length === 0}
-          loading={geracao.estado === "andamento"}
-        >
-          {geracao.estado === "andamento"
-            ? `Gerando ${selecionados.length} documento(s)...`
-            : `Gerar ${selecionados.length} documento(s)`}
-        </Button>
+        {contratos.length > 0 && (
+          <fieldset>
+            <legend className="text-label font-semibold text-ink">Contrato</legend>
+            <p className="mt-0.5 text-caption text-ink-muted">Escolha o modelo para este caso.</p>
+            <ul className="mt-3 space-y-3">
+              <li className="flex items-center gap-2">
+                <input
+                  type="radio"
+                  name="contrato"
+                  id="contrato-nenhum"
+                  checked={contratoId === ""}
+                  onChange={() => setContratoId("")}
+                  className="accent-navy-600"
+                />
+                <label htmlFor="contrato-nenhum" className="text-body-sm text-ink">
+                  Nenhum agora
+                </label>
+              </li>
+              {contratos.map((t) => (
+                <li key={t.id}>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="radio"
+                      name="contrato"
+                      id={`gerar-${t.id}`}
+                      checked={contratoId === t.id}
+                      onChange={() => setContratoId(t.id)}
+                      className="accent-navy-600"
+                    />
+                    <label htmlFor={`gerar-${t.id}`} className="text-body-sm text-ink">
+                      {t.nome}
+                    </label>
+                    <JaGerado data={t.geradoEm} />
+                  </div>
+                  {contratoId === t.id && campos(t)}
+                </li>
+              ))}
+            </ul>
+          </fieldset>
+        )}
+
+        {pack.length > 0 && (
+          <fieldset>
+            <legend className="text-label font-semibold text-ink">Pack da contratação</legend>
+            <p className="mt-0.5 text-caption text-ink-muted">Já vem marcado o que ainda não foi gerado.</p>
+            <ul className="mt-3 space-y-3">{pack.map(itemCheckbox)}</ul>
+          </fieldset>
+        )}
+
+        {avulsos.length > 0 && (
+          <fieldset>
+            <legend className="text-label font-semibold text-ink">Avulsos</legend>
+            <p className="mt-0.5 text-caption text-ink-muted">Marque só o que precisar agora.</p>
+            {avulsos.length >= MINIMO_PARA_BUSCA && (
+              <BuscaInput
+                value={busca}
+                onChange={setBusca}
+                placeholder="Buscar documento..."
+                aria-label="Buscar documento avulso"
+                className="mt-3"
+              />
+            )}
+            {avulsosVisiveis.length === 0 ? (
+              <p className="mt-3 text-body-sm text-ink-muted">Nenhum documento encontrado para &quot;{busca}&quot;.</p>
+            ) : (
+              <ul className="mt-3 space-y-3">{avulsosVisiveis.map(itemCheckbox)}</ul>
+            )}
+          </fieldset>
+        )}
+
+        {templatesDisponiveis.length > 0 && (
+          <Button
+            variant="primary"
+            className="text-body-sm"
+            onClick={gerar}
+            disabled={geracao.estado === "andamento" || idsParaGerar.length === 0}
+            loading={geracao.estado === "andamento"}
+          >
+            {geracao.estado === "andamento"
+              ? `Gerando ${idsParaGerar.length} documento(s)...`
+              : `Gerar ${idsParaGerar.length} documento(s)`}
+          </Button>
+        )}
 
         {geracao.estado !== "ocioso" && (
           <OperationProgress
@@ -193,11 +295,14 @@ export default function GerarDocumentosForm({
               <div key={i} className="flex items-center justify-between text-body-sm">
                 <span className="text-ink">{r.template}</span>
                 {r.ok && r.documentoId ? (
-                  <button onClick={() => baixar(r.documentoId!)} className="text-navy-600 hover:text-navy-700 dark:text-navy-300 dark:hover:text-navy-200 hover:underline">
+                  <button
+                    onClick={() => baixar(r.documentoId!)}
+                    className="text-navy-600 hover:text-navy-700 dark:text-navy-300 dark:hover:text-navy-200 hover:underline"
+                  >
                     Baixar
                   </button>
                 ) : (
-                  <span className="text-caption text-red-600">{r.erro}</span>
+                  <span className="text-caption text-red-600 dark:text-red-400">{r.erro}</span>
                 )}
               </div>
             ))}
@@ -206,4 +311,9 @@ export default function GerarDocumentosForm({
       </CardContent>
     </Card>
   );
+}
+
+function JaGerado({ data }: { data: string | null }) {
+  if (!data) return null;
+  return <span className="text-caption text-ink-muted">Gerado em {data}</span>;
 }

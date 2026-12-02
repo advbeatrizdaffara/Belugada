@@ -152,7 +152,7 @@ export default function EmpresaDadosForm({
     <div className="space-y-6">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h1 className="text-h1 text-ink">{dados.razaoSocial}</h1>
+          <h2 className="text-h2 text-ink">{dados.razaoSocial}</h2>
           <p className="text-body-sm text-ink-muted">CNPJ: {cnpj}</p>
         </div>
         <div className="flex shrink-0 gap-2">

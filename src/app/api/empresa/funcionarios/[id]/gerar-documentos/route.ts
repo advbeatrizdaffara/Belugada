@@ -10,6 +10,7 @@ import { registrarAtividade } from "@/lib/registrarAtividade";
 import { notificarPorEmail } from "@/lib/notificarPorEmail";
 import { resolverDataVencimento } from "@/lib/obterDataVencimento";
 import { criarDocumentoGeradoComAuditoria, hashConteudo } from "@/lib/auditoriaDocumento";
+import { listarDocumentosEmpresa } from "@/lib/documentosEmpresa";
 import { podeAgirPelaEmpresa } from "@/lib/autorizacaoEmpresa";
 import { criarSchemaDocumento } from "@/lib/schemas/documentoDinamico";
 import { mensagensPorCampo, primeiraMensagemDeErro } from "@/lib/schemas/comuns";
@@ -43,14 +44,29 @@ export async function POST(
     return Response.json({ error: "Empresa não encontrada." }, { status: 404 });
   }
 
+  // Só o que está liberado pra esta empresa: sem isto, um id de template de
+  // outro cliente seria gerado normalmente.
+  const documentosEmpresa = new Map((await listarDocumentosEmpresa(empresa.id)).map((d) => [d.id, d]));
+  const contratos = templatesRequisitados.filter(
+    (t) => documentosEmpresa.get(t.templateId)?.finalidade === "CONTRATO"
+  );
+  if (contratos.length > 1) {
+    return Response.json({ error: "Escolha apenas um contrato por funcionário." }, { status: 400 });
+  }
+
   const usuarioId = session.user.id;
   const usuarioNome = session.user.nome ?? session.user.email ?? null;
   const dataGeracao = new Date();
   const resultados = [];
 
   for (const { templateId, dadosEntrada } of templatesRequisitados) {
-    const template = await prisma.templateDocumento.findUnique({ where: { id: templateId } });
-    if (!template) continue;
+    const template = documentosEmpresa.has(templateId)
+      ? await prisma.templateDocumento.findUnique({ where: { id: templateId } })
+      : null;
+    if (!template) {
+      resultados.push({ template: "Documento", erro: "Documento não disponível para esta empresa." });
+      continue;
+    }
 
     // Valida os campos de escopo "documento" (formulário de emissão) contra o
     // catálogo — o schema é montado a partir de variaveisDetectadas, sem nada

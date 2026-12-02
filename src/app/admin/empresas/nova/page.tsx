@@ -219,7 +219,7 @@ export default function NovaEmpresaPage() {
     }
 
     const { empresaId } = await res.json();
-    router.push(`/admin/empresas/${empresaId}`);
+    router.push(`/admin/empresas/${empresaId}?aba=documentos`);
   }
 
   return (

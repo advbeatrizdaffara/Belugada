@@ -341,7 +341,9 @@ export default function FuncionarioForm({ modo, funcionarioId, dadosIniciais, em
     }
 
     const baseFuncionarios = empresaId ? `/admin/empresas/${empresaId}` : "/empresa";
-    router.push(modo === "editar" ? `${baseFuncionarios}/funcionarios/${funcionarioId}` : baseFuncionarios);
+    // Cadastro novo já cai na tela do funcionário, com o pack da contratação marcado.
+    const idDestino = modo === "editar" ? funcionarioId : (await res.json()).funcionarioId;
+    router.push(`${baseFuncionarios}/funcionarios/${idDestino}`);
   }
 
   const tituloEtapa = modo === "editar" ? "Editar funcionário" : "Novo funcionário";

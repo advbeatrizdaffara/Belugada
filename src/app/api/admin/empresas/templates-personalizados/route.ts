@@ -8,7 +8,7 @@ export async function GET() {
   }
 
   const templates = await prisma.templateDocumento.findMany({
-    where: { tipo: "PERSONALIZADO", ativo: true },
+    where: { tipo: "PERSONALIZADO", ativo: true, empresaId: null },
     select: { id: true, nome: true, variaveisDetectadas: true },
     orderBy: { nome: "asc" },
   });

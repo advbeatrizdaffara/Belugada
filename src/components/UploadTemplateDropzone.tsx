@@ -102,6 +102,10 @@ export interface UploadTemplateDropzoneProps {
     vencimento: VencimentoIndividual,
     aoProgredir: (percentual: number) => void
   ) => Promise<void>;
+  /** Chamado quando um arquivo válido é escolhido (ex.: sugerir o nome). */
+  aoSelecionar?: (arquivo: File) => void;
+  /** Campos extras exibidos junto do arquivo escolhido, antes de enviar. */
+  campos?: React.ReactNode;
   className?: string;
 }
 
@@ -111,7 +115,7 @@ export interface UploadTemplateDropzoneProps {
  * via `ProgressBar` (Prompt 3) durante o envio. Isolado por enquanto: não
  * está plugado na página real da biblioteca de templates.
  */
-export function UploadTemplateDropzone({ aoEnviar, className }: UploadTemplateDropzoneProps) {
+export function UploadTemplateDropzone({ aoEnviar, aoSelecionar, campos, className }: UploadTemplateDropzoneProps) {
   const idInput = useId();
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -132,6 +136,7 @@ export function UploadTemplateDropzone({ aoEnviar, className }: UploadTemplateDr
     setErroValidacao("");
     setArquivo(novoArquivo);
     setFase("selecionado");
+    aoSelecionar?.(novoArquivo);
   }
 
   function aoSoltar(e: React.DragEvent<HTMLLabelElement>) {
@@ -262,6 +267,10 @@ export function UploadTemplateDropzone({ aoEnviar, className }: UploadTemplateDr
             <p role="alert" className="mt-2 text-caption text-red-600">
               {erroUpload}
             </p>
+          )}
+
+          {(fase === "selecionado" || fase === "erro") && campos && (
+            <div className="mt-4 border-t border-border pt-3">{campos}</div>
           )}
 
           {fase === "selecionado" && (

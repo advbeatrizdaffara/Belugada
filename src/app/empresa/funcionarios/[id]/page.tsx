@@ -1,5 +1,6 @@
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
+import { listarDocumentosEmpresa } from "@/lib/documentosEmpresa";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import GerarDocumentosForm from "@/components/GerarDocumentosForm";
@@ -18,31 +19,26 @@ export default async function FuncionarioDetalhePage({
   const funcionario = await prisma.funcionario.findUnique({ where: { id } });
   if (!funcionario || funcionario.empresaId !== session!.user.empresaId) notFound();
 
-  const [templatesPadrao, templatesPersonalizadosBiblioteca, templatesPersonalizadosExclusivos, documentosGerados] =
-    await Promise.all([
-      prisma.empresaTemplatePadrao.findMany({
-        where: { empresaId: funcionario.empresaId },
-        include: { template: true },
-      }),
-      prisma.empresaTemplatePersonalizado.findMany({
-        where: { empresaId: funcionario.empresaId },
-        include: { template: true },
-      }),
-      prisma.templateDocumento.findMany({
-        where: { empresaId: funcionario.empresaId, tipo: "PERSONALIZADO", ativo: true },
-      }),
-      prisma.documentoGerado.findMany({
-        where: { funcionarioId: id },
-        orderBy: { dataGeracao: "desc" },
-        include: { template: { select: { nome: true } } },
-      }),
-    ]);
+  const [documentosEmpresa, documentosGerados] = await Promise.all([
+    listarDocumentosEmpresa(funcionario.empresaId),
+    prisma.documentoGerado.findMany({
+      where: { funcionarioId: id },
+      orderBy: { dataGeracao: "desc" },
+      include: { template: { select: { nome: true } } },
+    }),
+  ]);
 
-  const templatesDisponiveis = [
-    ...templatesPadrao.map((t) => ({ id: t.template.id, nome: t.template.nome, variaveisDetectadas: t.template.variaveisDetectadas })),
-    ...templatesPersonalizadosBiblioteca.map((t) => ({ id: t.template.id, nome: t.template.nome, variaveisDetectadas: t.template.variaveisDetectadas })),
-    ...templatesPersonalizadosExclusivos.map((t) => ({ id: t.id, nome: t.nome, variaveisDetectadas: t.variaveisDetectadas })),
-  ];
+  const templatesDisponiveis = documentosEmpresa.map((d) => ({
+    id: d.id,
+    nome: d.nome,
+    finalidade: d.finalidade,
+    variaveisDetectadas: d.variaveisDetectadas,
+    // lista já vem da mais recente pra mais antiga
+    geradoEm:
+      documentosGerados
+        .find((g) => g.templateId === d.id)
+        ?.dataGeracao.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" }) ?? null,
+  }));
 
   return (
     <div className="max-w-2xl space-y-6">

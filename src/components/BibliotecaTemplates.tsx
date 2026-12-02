@@ -2,13 +2,18 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import type { FinalidadeDocumento } from "@prisma/client";
 import { motion, useReducedMotion } from "motion/react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "./ui/Card";
 import { Button } from "./ui/Button";
 import { BuscaInput } from "./ui/BuscaInput";
 import { UploadTemplateDropzone, type VencimentoIndividual } from "./UploadTemplateDropzone";
 import { ConfigurarVencimentoModal } from "./ConfigurarVencimentoModal";
+import { AvisoVariaveis } from "./documentos/AvisoVariaveis";
+import { SelectFinalidade } from "./documentos/SelectFinalidade";
 import { contemBusca } from "@/lib/normalizarTexto";
+import { enviarViaXhr } from "@/lib/enviarViaXhr";
+import { FINALIDADES, ROTULOS_FINALIDADE } from "@/lib/finalidadeDocumento";
 
 export interface TemplateBiblioteca {
   id: string;
@@ -22,7 +27,7 @@ export interface TemplateBiblioteca {
   vencimentoIndividualData: string | null; // ISO
   vencimentoIndividualDias: number | null;
   createdAt: string; // ISO — serializado do server component
-  empresa: { razaoSocial: string } | null;
+  finalidade: FinalidadeDocumento;
 }
 
 type Visualizacao = "grid" | "lista";
@@ -30,31 +35,6 @@ const CHAVE_SESSAO = "biblioteca-templates-visualizacao";
 
 function formatarData(iso: string): string {
   return new Intl.DateTimeFormat("pt-BR", { timeZone: "UTC" }).format(new Date(iso));
-}
-
-function enviarViaXhr(url: string, formData: FormData, aoProgredir: (percentual: number) => void) {
-  return new Promise<{ template: TemplateBiblioteca }>((resolve, reject) => {
-    const xhr = new XMLHttpRequest();
-    xhr.open("POST", url);
-    xhr.upload.onprogress = (e) => {
-      if (e.lengthComputable) aoProgredir(Math.round((e.loaded / e.total) * 100));
-    };
-    xhr.onload = () => {
-      let corpo: Record<string, unknown> = {};
-      try {
-        corpo = JSON.parse(xhr.responseText);
-      } catch {
-        // resposta vazia/ inválida — cai no tratamento de erro abaixo
-      }
-      if (xhr.status >= 200 && xhr.status < 300) {
-        resolve(corpo as { template: TemplateBiblioteca });
-      } else {
-        reject(new Error((corpo.error as string) || "Erro ao enviar o arquivo."));
-      }
-    };
-    xhr.onerror = () => reject(new Error("Erro de rede ao enviar o arquivo."));
-    xhr.send(formData);
-  });
 }
 
 function IconeDocx({ className }: { className?: string }) {
@@ -233,9 +213,10 @@ interface AcoesTemplate {
   aoBaixar: () => void;
   aoRemover: () => void;
   aoConfigurarVencimento: () => void;
+  aoMudarFinalidade: (finalidade: FinalidadeDocumento) => void;
 }
 
-function CartaoTemplate({ t, aoBaixar, aoRemover, aoConfigurarVencimento }: { t: TemplateBiblioteca } & AcoesTemplate) {
+function CartaoTemplate({ t, aoBaixar, aoRemover, aoConfigurarVencimento, aoMudarFinalidade }: { t: TemplateBiblioteca } & AcoesTemplate) {
   return (
     <Card className="flex h-full flex-col p-4">
       <div className="flex items-start justify-between gap-2">
@@ -253,15 +234,15 @@ function CartaoTemplate({ t, aoBaixar, aoRemover, aoConfigurarVencimento }: { t:
       </div>
       <div className="mt-auto flex flex-col gap-1 pt-4 text-body-sm text-ink-muted">
         <span>{formatarData(t.createdAt)}</span>
-        <span className="truncate">{t.empresa?.razaoSocial ?? "—"}</span>
+        <SelectFinalidade valor={t.finalidade} rotulo={`Grupo sugerido de ${t.nome}`} onChange={aoMudarFinalidade} />
       </div>
     </Card>
   );
 }
 
-function LinhaTemplate({ t, aoBaixar, aoRemover, aoConfigurarVencimento }: { t: TemplateBiblioteca } & AcoesTemplate) {
+function LinhaTemplate({ t, aoBaixar, aoRemover, aoConfigurarVencimento, aoMudarFinalidade }: { t: TemplateBiblioteca } & AcoesTemplate) {
   return (
-    <Card className="flex items-center gap-3 px-4 py-3">
+    <Card className="flex flex-wrap items-center gap-3 px-4 py-3">
       {t.origem === "UPLOAD" ? (
         <IconeDocx className="h-5 w-5 shrink-0 text-navy-600 dark:text-navy-400" />
       ) : (
@@ -275,7 +256,7 @@ function LinhaTemplate({ t, aoBaixar, aoRemover, aoConfigurarVencimento }: { t: 
         <DistintivoVencimento variavel={t.variavelVencimento} />
       )}
       <span className="w-24 shrink-0 text-body-sm text-ink-muted">{formatarData(t.createdAt)}</span>
-      <span className="w-40 shrink-0 truncate text-body-sm text-ink-muted">{t.empresa?.razaoSocial ?? "—"}</span>
+      <SelectFinalidade valor={t.finalidade} rotulo={`Grupo sugerido de ${t.nome}`} onChange={aoMudarFinalidade} />
       <MenuAcoes acoes={acoesPara(t, aoBaixar, aoRemover, aoConfigurarVencimento)} />
     </Card>
   );
@@ -288,10 +269,14 @@ export function BibliotecaTemplates({ templatesIniciais }: { templatesIniciais: 
   const [visualizacao, setVisualizacao] = useState<Visualizacao>("grid");
   const [templateConfigurando, setTemplateConfigurando] = useState<TemplateBiblioteca | null>(null);
   const [busca, setBusca] = useState("");
+  const [filtro, setFiltro] = useState<FinalidadeDocumento | "TODOS">("TODOS");
+  const [enviando, setEnviando] = useState(false);
+  const [aviso, setAviso] = useState<string[]>([]);
+  const [erro, setErro] = useState("");
 
   const templatesFiltrados = useMemo(
-    () => templates.filter((t) => contemBusca(t.nome, busca)),
-    [templates, busca]
+    () => templates.filter((t) => (filtro === "TODOS" || t.finalidade === filtro) && contemBusca(t.nome, busca)),
+    [templates, busca, filtro]
   );
 
   useEffect(() => {
@@ -322,8 +307,12 @@ export function BibliotecaTemplates({ templatesIniciais }: { templatesIniciais: 
       formData.append("vencimentoIndividualDias", vencimento.dias);
     }
 
-    const { template } = await enviarViaXhr("/api/admin/templates-padrao", formData, aoProgredir);
+    const { template, variaveisDesconhecidas } = await enviarViaXhr<{
+      template: TemplateBiblioteca;
+      variaveisDesconhecidas: string[];
+    }>("/api/admin/templates-padrao", formData, aoProgredir);
     setTemplates((atual) => [template, ...atual]);
+    setAviso(variaveisDesconhecidas);
     router.refresh();
   }
 
@@ -335,9 +324,30 @@ export function BibliotecaTemplates({ templatesIniciais }: { templatesIniciais: 
   }
 
   async function removerTemplate(t: TemplateBiblioteca) {
-    if (!confirm(`Remover "${t.nome}" da biblioteca?`)) return;
-    await fetch(`/api/admin/templates-padrao/${t.id}`, { method: "DELETE" });
+    if (!confirm(`Remover "${t.nome}" da biblioteca? Ele também sai das empresas que o usam.`)) return;
+    setErro("");
+    const res = await fetch(`/api/admin/templates-padrao/${t.id}`, { method: "DELETE" }).catch(() => null);
+    if (!res?.ok) {
+      setErro(`Não foi possível remover "${t.nome}". Tente de novo.`);
+      return;
+    }
     setTemplates((atual) => atual.filter((item) => item.id !== t.id));
+  }
+
+  async function mudarFinalidade(t: TemplateBiblioteca, finalidade: FinalidadeDocumento) {
+    const aplicar = (valor: FinalidadeDocumento) =>
+      setTemplates((atual) => atual.map((item) => (item.id === t.id ? { ...item, finalidade: valor } : item)));
+    setErro("");
+    aplicar(finalidade);
+    const res = await fetch(`/api/admin/templates-padrao/${t.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ finalidade }),
+    }).catch(() => null);
+    if (!res?.ok) {
+      aplicar(t.finalidade);
+      setErro(`Não foi possível mudar "${t.nome}". Tente de novo.`);
+    }
   }
 
   function aplicarVencimentoAtualizado(
@@ -349,24 +359,49 @@ export function BibliotecaTemplates({ templatesIniciais }: { templatesIniciais: 
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-h1 text-ink">Biblioteca de templates</h1>
-        <p className="mt-1 text-body text-ink-muted">
-          Documentos padrão (disponíveis a qualquer empresa) e personalizados (criados no editor do site).
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h1 className="text-h1 text-ink">Biblioteca de documentos</h1>
+          <p className="mt-1 max-w-prose text-body text-ink-muted">
+            Modelos que servem para qualquer empresa. O documento de um cliente só fica na página dele, em
+            Documentos.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-3">
+          <Button variant="secondary" className="text-body-sm" onClick={() => router.push("/admin/templates-personalizados/novo")}>
+            Criar no editor
+          </Button>
+          <Button
+            variant={enviando ? "secondary" : "primary"}
+            className="text-body-sm"
+            aria-expanded={enviando}
+            onClick={() => setEnviando((v) => !v)}
+          >
+            {enviando ? "Fechar envio" : "Enviar documento"}
+          </Button>
+        </div>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Novo documento padrão</CardTitle>
-          <CardDescription>Envie um arquivo .docx com campos [[variavel]].</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <UploadTemplateDropzone aoEnviar={enviarTemplatePadrao} />
-        </CardContent>
-      </Card>
+      {enviando && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Novo documento padrão</CardTitle>
+            <CardDescription>Envie um arquivo .docx com campos [[variavel]].</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <UploadTemplateDropzone aoEnviar={enviarTemplatePadrao} />
+          </CardContent>
+        </Card>
+      )}
 
-      <div className="flex items-center justify-between gap-3">
+      <AvisoVariaveis variaveis={aviso} aoFechar={() => setAviso([])} />
+      {erro && (
+        <p role="alert" className="text-body-sm text-red-600 dark:text-red-400">
+          {erro}
+        </p>
+      )}
+
+      <div className="flex flex-wrap items-center gap-3">
         <div className="flex overflow-hidden rounded-pa-md border border-border">
           <button
             onClick={() => trocarVisualizacao("grid")}
@@ -394,18 +429,28 @@ export function BibliotecaTemplates({ templatesIniciais }: { templatesIniciais: 
           className="max-w-sm flex-1"
         />
 
-        <Button variant="secondary" className="text-body-sm" onClick={() => router.push("/admin/templates-personalizados/novo")}>
-          + Criar no editor
-        </Button>
+        <select
+          value={filtro}
+          onChange={(e) => setFiltro(e.target.value as FinalidadeDocumento | "TODOS")}
+          aria-label="Filtrar por grupo"
+          className="rounded-pa-md border border-border bg-surface px-3 py-2 text-body-sm text-ink"
+        >
+          <option value="TODOS">Todos os grupos</option>
+          {FINALIDADES.map((f) => (
+            <option key={f} value={f}>
+              {ROTULOS_FINALIDADE[f]}
+            </option>
+          ))}
+        </select>
       </div>
 
       {templates.length === 0 ? (
         <p className="rounded-pa-lg border border-dashed border-border bg-surface-alt p-8 text-center text-body-sm text-ink-muted">
-          Nenhum template ainda. Envie um arquivo .docx acima ou crie um pelo editor.
+          Nenhum documento ainda. Envie um arquivo .docx ou crie um pelo editor.
         </p>
       ) : templatesFiltrados.length === 0 ? (
         <p className="rounded-pa-lg border border-dashed border-border bg-surface-alt p-8 text-center text-body-sm text-ink-muted">
-          Nenhum template encontrado para &quot;{busca}&quot;.
+          Nenhum documento encontrado com esse filtro.
         </p>
       ) : (
         <div className={visualizacao === "grid" ? "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3" : "flex flex-col gap-2"}>
@@ -417,6 +462,7 @@ export function BibliotecaTemplates({ templatesIniciais }: { templatesIniciais: 
                   aoBaixar={() => baixarArquivo(t)}
                   aoRemover={() => removerTemplate(t)}
                   aoConfigurarVencimento={() => setTemplateConfigurando(t)}
+                  aoMudarFinalidade={(f) => mudarFinalidade(t, f)}
                 />
               ) : (
                 <LinhaTemplate
@@ -424,6 +470,7 @@ export function BibliotecaTemplates({ templatesIniciais }: { templatesIniciais: 
                   aoBaixar={() => baixarArquivo(t)}
                   aoRemover={() => removerTemplate(t)}
                   aoConfigurarVencimento={() => setTemplateConfigurando(t)}
+                  aoMudarFinalidade={(f) => mudarFinalidade(t, f)}
                 />
               )}
             </motion.div>

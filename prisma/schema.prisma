@@ -217,9 +217,19 @@ model EmpresaTemplatePersonalizado {
   empresa    Empresa  @relation(fields: [empresaId], references: [id])
   templateId String
   template   TemplateDocumento @relation(fields: [templateId], references: [id])
+  finalidade FinalidadeDocumento @default(AVULSO)
   createdAt  DateTime @default(now())
 
   @@unique([empresaId, templateId])
+}
+
+// Papel do documento na rotina da empresa: PACK = sai em toda contratação;
+// CONTRATO = modelos de contrato, escolhe-se um por funcionário; AVULSO = o
+// resto (aditivos, advertências, férias...), nunca vem pré-marcado.
+enum FinalidadeDocumento {
+  PACK
+  CONTRATO
+  AVULSO
 }
 
 enum OrigemTemplate {
@@ -238,6 +248,11 @@ model TemplateDocumento {
   arquivoOriginalUrl  String?
   variaveisDetectadas String[]
   ativo               Boolean      @default(true)
+
+  // Exclusivo de uma empresa (empresaId preenchido): é a finalidade em si.
+  // Biblioteca: é só a sugestão copiada pro vínculo quando uma empresa passa a
+  // usar o documento — a partir daí vale a do vínculo.
+  finalidade          FinalidadeDocumento @default(AVULSO)
 
   // Vencimento: qual variável [[chave]] representa a data-limite deste tipo de
   // documento (ex: "data_termino_contrato"). Null = documento sem vencimento.
@@ -285,6 +300,7 @@ model EmpresaTemplatePadrao {
   empresa    Empresa  @relation(fields: [empresaId], references: [id])
   templateId String
   template   TemplateDocumento @relation(fields: [templateId], references: [id])
+  finalidade FinalidadeDocumento @default(AVULSO)
   createdAt  DateTime @default(now())
 
   @@unique([empresaId, templateId])

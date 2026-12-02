@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { Prisma } from "@prisma/client";
 import { empresaEdicaoSchema } from "@/lib/schemas/empresa";
 import { primeiraMensagemDeErro, mensagensPorCampo } from "@/lib/schemas/comuns";
+import { excluirEmpresa } from "@/lib/excluirEmpresa";
 
 export async function PATCH(
   req: Request,
@@ -89,4 +90,33 @@ export async function PATCH(
     console.error("Erro ao atualizar empresa:", err);
     return Response.json({ error: "Erro ao salvar alterações." }, { status: 500 });
   }
+}
+
+/** Exclusão definitiva da empresa e de tudo que é dela (ver lib/excluirEmpresa). */
+export async function DELETE(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const session = await auth();
+  if (!session || session.user.papel !== "ADMIN") {
+    return Response.json({ error: "Não autorizado" }, { status: 403 });
+  }
+
+  const { id } = await params;
+  const empresa = await prisma.empresa.findUnique({ where: { id }, select: { razaoSocial: true } });
+  if (!empresa) {
+    return Response.json({ error: "Empresa não encontrada." }, { status: 404 });
+  }
+
+  // Segunda trava, além do modal: o pedido precisa trazer a razão social.
+  const { confirmacao } = await req.json().catch(() => ({}));
+  if (typeof confirmacao !== "string" || confirmacao.trim() !== empresa.razaoSocial.trim()) {
+    return Response.json({ error: "Digite a razão social exatamente como está cadastrada." }, { status: 400 });
+  }
+
+  try {
+    await excluirEmpresa(id);
+  } catch (err) {
+    console.error("Erro ao excluir empresa:", err);
+    return Response.json({ error: "Não foi possível concluir a exclusão. Tente de novo." }, { status: 500 });
+  }
+
+  return Response.json({ ok: true });
 }

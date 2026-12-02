@@ -1,9 +1,10 @@
 import { prisma } from "@/lib/prisma";
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import SelecaoTemplatesPadraoForm from "@/components/SelecaoTemplatesPadraoForm";
-import SelecaoTemplatesPersonalizadosForm from "@/components/SelecaoTemplatesPersonalizadosForm";
+import { DocumentosEmpresa } from "@/components/documentos/DocumentosEmpresa";
+import { listarDocumentosEmpresa } from "@/lib/documentosEmpresa";
 import EmpresaDadosForm from "@/components/EmpresaDadosForm";
+import { ExcluirEmpresaCard } from "@/components/ExcluirEmpresaCard";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/Card";
 import { BadgeStatus } from "@/components/ui/BadgeStatus";
 
@@ -39,187 +40,219 @@ function Campo({ label, valor }: { label: string; valor: string }) {
   );
 }
 
+const ABAS = [
+  { id: "funcionarios", rotulo: "Funcionários" },
+  { id: "documentos", rotulo: "Documentos" },
+  { id: "dados", rotulo: "Dados da empresa" },
+] as const;
+
 export default async function EmpresaDetalhePage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
   const { id } = await params;
+  const { aba: abaParam } = await searchParams;
+  const aba = ABAS.find((a) => a.id === abaParam)?.id ?? "funcionarios";
 
-  const [empresa, todosTemplatesPadrao, todosTemplatesPersonalizados, funcionarios] = await Promise.all([
+  const [empresa, documentos, biblioteca, funcionarios, documentosGerados] = await Promise.all([
     prisma.empresa.findUnique({
       where: { id },
       include: {
-        templates: { where: { ativo: true } }, // personalizados exclusivos (upload direto) dessa empresa
-        templatesPadraoSelecionados: { select: { templateId: true } },
-        templatesPersonalizadosSelecionados: { select: { templateId: true } },
-        _count: { select: { funcionarios: true } },
+        _count: { select: { funcionarios: true, usuarios: true } },
       },
     }),
+    listarDocumentosEmpresa(id),
     prisma.templateDocumento.findMany({
-      where: { tipo: "PADRAO", ativo: true },
+      where: { ativo: true, empresaId: null },
       orderBy: { nome: "asc" },
-    }),
-    prisma.templateDocumento.findMany({
-      where: { tipo: "PERSONALIZADO", ativo: true, empresaId: null },
-      orderBy: { nome: "asc" },
+      select: { id: true, nome: true, finalidade: true },
     }),
     prisma.funcionario.findMany({
       where: { empresaId: id },
       orderBy: { nomeCompleto: "asc" },
       select: { id: true, nomeCompleto: true, cargo: true, statusDocumentacao: true },
     }),
+    prisma.documentoGerado.count({ where: { funcionario: { empresaId: id } } }),
   ]);
 
   if (!empresa) notFound();
 
-  const totalDocumentos =
-    empresa.templatesPadraoSelecionados.length +
-    empresa.templatesPersonalizadosSelecionados.length +
-    empresa.templates.length;
-
-  const totalDocumentosDetalhe = `${empresa.templatesPadraoSelecionados.length} padrão + ${empresa.templatesPersonalizadosSelecionados.length} personalizado da biblioteca + ${empresa.templates.length} personalizado exclusivo`;
+  const exclusivos = documentos.filter((d) => d.exclusivo).length;
+  const totalDocumentosDetalhe = `${documentos.length - exclusivos} da biblioteca + ${exclusivos} só desta empresa`;
 
   return (
     <div className="max-w-3xl space-y-6">
-      <EmpresaDadosForm
-        empresaId={empresa.id}
-        cnpj={empresa.cnpj}
-        dataAberturaFormatada={formatarData(empresa.dataAbertura)}
-        situacaoCadastral={empresa.situacaoCadastral || ""}
-        naturezaJuridica={empresa.naturezaJuridica || ""}
-        funcionariosCount={empresa._count.funcionarios}
-        totalDocumentos={totalDocumentos}
-        totalDocumentosDetalhe={totalDocumentosDetalhe}
-        dadosIniciais={{
-          razaoSocial: empresa.razaoSocial || "",
-          nomeFantasia: empresa.nomeFantasia || "",
-          logradouro: empresa.logradouro || "",
-          numero: empresa.numero || "",
-          complemento: empresa.complemento || "",
-          bairro: empresa.bairro || "",
-          cidade: empresa.cidade || "",
-          uf: empresa.uf || "",
-          cep: empresa.cep || "",
-          telefone: empresa.telefone || "",
-          emailCorporativo: empresa.emailCorporativo || "",
-          planoContratado: empresa.planoContratado || "MENSAL",
-          statusPagamento: empresa.statusPagamento,
-          responsavelNome: empresa.responsavelNome || "",
-          responsavelCargo: empresa.responsavelCargo || "",
-          responsavelTelefone: empresa.responsavelTelefone || "",
-          responsavelEmail: empresa.responsavelEmail || "",
-          representanteLegalNome: empresa.representanteLegalNome || "",
-          representanteLegalCargo: empresa.representanteLegalCargo || "",
-          representanteLegalCpf: empresa.representanteLegalCpf || "",
-        }}
-      />
+      <div>
+        <h1 className="text-h1 text-ink">{empresa.nomeFantasia || empresa.razaoSocial}</h1>
+        <p className="mt-1 text-body-sm text-ink-muted">
+          {empresa.razaoSocial} · {empresa._count.funcionarios} funcionário(s) · {documentos.length} documento(s)
+        </p>
+      </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Dados fiscais/econômicos</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-2 gap-4">
-            <Campo label="Capital social" valor={formatarMoeda(empresa.capitalSocial)} />
-            <Campo label="Porte da empresa" valor={empresa.porteEmpresa || "-"} />
-            <Campo label="CNAE principal" valor={empresa.cnaePrincipal || "-"} />
-          </div>
-          <div className="mt-3 text-body-sm">
-            <span className="text-ink-muted">CNAEs secundários:</span>
-            {empresa.cnaesSecundarios.length > 0 ? (
-              <ul className="mt-1 list-inside list-disc text-ink">
-                {empresa.cnaesSecundarios.map((cnae, i) => (
-                  <li key={i}>{cnae}</li>
-                ))}
-              </ul>
-            ) : (
-              <span className="text-ink"> -</span>
-            )}
-          </div>
-        </CardContent>
-      </Card>
+      <nav aria-label="Seções da empresa" className="flex gap-6 overflow-x-auto border-b border-border">
+        {ABAS.map((a) => (
+          <Link
+            key={a.id}
+            href={`/admin/empresas/${empresa.id}?aba=${a.id}`}
+            scroll={false}
+            aria-current={aba === a.id ? "page" : undefined}
+            className={[
+              "-mb-px shrink-0 border-b-2 pb-2 text-body-sm font-medium transition-colors",
+              aba === a.id ? "border-navy-600 text-ink dark:border-navy-300" : "border-transparent text-ink-muted hover:text-ink",
+            ].join(" ")}
+          >
+            {a.rotulo}
+          </Link>
+        ))}
+      </nav>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Quadro societário</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {(() => {
-            const socios = extrairSocios(empresa.quadroSocietario);
-            if (socios.length === 0) return <p className="text-body-sm text-ink">-</p>;
+      {aba === "dados" && (
+        <div className="space-y-6">
+          <EmpresaDadosForm
+            empresaId={empresa.id}
+            cnpj={empresa.cnpj}
+            dataAberturaFormatada={formatarData(empresa.dataAbertura)}
+            situacaoCadastral={empresa.situacaoCadastral || ""}
+            naturezaJuridica={empresa.naturezaJuridica || ""}
+            funcionariosCount={empresa._count.funcionarios}
+            totalDocumentos={documentos.length}
+            totalDocumentosDetalhe={totalDocumentosDetalhe}
+            dadosIniciais={{
+              razaoSocial: empresa.razaoSocial || "",
+              nomeFantasia: empresa.nomeFantasia || "",
+              logradouro: empresa.logradouro || "",
+              numero: empresa.numero || "",
+              complemento: empresa.complemento || "",
+              bairro: empresa.bairro || "",
+              cidade: empresa.cidade || "",
+              uf: empresa.uf || "",
+              cep: empresa.cep || "",
+              telefone: empresa.telefone || "",
+              emailCorporativo: empresa.emailCorporativo || "",
+              planoContratado: empresa.planoContratado || "MENSAL",
+              statusPagamento: empresa.statusPagamento,
+              responsavelNome: empresa.responsavelNome || "",
+              responsavelCargo: empresa.responsavelCargo || "",
+              responsavelTelefone: empresa.responsavelTelefone || "",
+              responsavelEmail: empresa.responsavelEmail || "",
+              representanteLegalNome: empresa.representanteLegalNome || "",
+              representanteLegalCargo: empresa.representanteLegalCargo || "",
+              representanteLegalCpf: empresa.representanteLegalCpf || "",
+            }}
+          />
 
-            return (
-              <table className="w-full text-left text-body-sm">
-                <thead>
-                  <tr className="border-b border-border text-ink-muted">
-                    <th className="pb-2 pr-4 font-medium">Sócio</th>
-                    <th className="pb-2 font-medium">Qualificação</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {socios.map((s, i) => (
-                    <tr key={i} className="border-b border-border text-ink last:border-0">
-                      <td className="py-2 pr-4">{s.nome}</td>
-                      <td className="py-2">{s.qualificacao}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            );
-          })()}
-        </CardContent>
-      </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle>Dados fiscais/econômicos</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-2 gap-4">
+                <Campo label="Capital social" valor={formatarMoeda(empresa.capitalSocial)} />
+                <Campo label="Porte da empresa" valor={empresa.porteEmpresa || "-"} />
+                <Campo label="CNAE principal" valor={empresa.cnaePrincipal || "-"} />
+              </div>
+              <div className="mt-3 text-body-sm">
+                <span className="text-ink-muted">CNAEs secundários:</span>
+                {empresa.cnaesSecundarios.length > 0 ? (
+                  <ul className="mt-1 list-inside list-disc text-ink">
+                    {empresa.cnaesSecundarios.map((cnae, i) => (
+                      <li key={i}>{cnae}</li>
+                    ))}
+                  </ul>
+                ) : (
+                  <span className="text-ink"> -</span>
+                )}
+              </div>
+            </CardContent>
+          </Card>
 
-      <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between gap-3">
-            <CardTitle>Funcionários</CardTitle>
-            <Link
-              href={`/admin/empresas/${empresa.id}/funcionarios/novo`}
-              className="shrink-0 text-body-sm font-medium text-navy-600 hover:text-navy-700 dark:text-navy-300 dark:hover:text-navy-200 hover:underline"
-            >
-              + Novo funcionário
-            </Link>
-          </div>
-        </CardHeader>
-        <CardContent>
-          {funcionarios.length === 0 ? (
-            <p className="text-body-sm text-ink-muted">Nenhum funcionário cadastrado ainda.</p>
-          ) : (
-            <div className="divide-y divide-border">
-              {funcionarios.map((f) => (
+          <Card>
+            <CardHeader>
+              <CardTitle>Quadro societário</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {(() => {
+                const socios = extrairSocios(empresa.quadroSocietario);
+                if (socios.length === 0) return <p className="text-body-sm text-ink">-</p>;
+
+                return (
+                  <table className="w-full text-left text-body-sm">
+                    <thead>
+                      <tr className="border-b border-border text-ink-muted">
+                        <th className="pb-2 pr-4 font-medium">Sócio</th>
+                        <th className="pb-2 font-medium">Qualificação</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {socios.map((s, i) => (
+                        <tr key={i} className="border-b border-border text-ink last:border-0">
+                          <td className="py-2 pr-4">{s.nome}</td>
+                          <td className="py-2">{s.qualificacao}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                );
+              })()}
+            </CardContent>
+          </Card>
+
+          <ExcluirEmpresaCard
+            empresaId={empresa.id}
+            razaoSocial={empresa.razaoSocial}
+            funcionarios={empresa._count.funcionarios}
+            documentosGerados={documentosGerados}
+            logins={empresa._count.usuarios}
+          />
+        </div>
+      )}
+
+      {aba === "funcionarios" && (
+          <Card>
+            <CardHeader>
+              <div className="flex items-center justify-between gap-3">
+                <CardTitle>Funcionários</CardTitle>
                 <Link
-                  key={f.id}
-                  href={`/admin/empresas/${empresa.id}/funcionarios/${f.id}`}
-                  className="flex items-center justify-between gap-4 py-3 text-body-sm transition-colors hover:bg-surface-alt"
+                  href={`/admin/empresas/${empresa.id}/funcionarios/novo`}
+                  className="shrink-0 text-body-sm font-medium text-navy-600 hover:text-navy-700 dark:text-navy-300 dark:hover:text-navy-200 hover:underline"
                 >
-                  <div className="min-w-0">
-                    <p className="font-medium text-ink">{f.nomeCompleto}</p>
-                    <p className="text-caption text-ink-muted">{f.cargo || "-"}</p>
-                  </div>
-                  <div className="flex shrink-0 items-center gap-3">
-                    <BadgeStatus status={f.statusDocumentacao} />
-                    <span className="text-navy-600 dark:text-navy-300">Ver documentos →</span>
-                  </div>
+                  + Novo funcionário
                 </Link>
-              ))}
-            </div>
-          )}
-        </CardContent>
-      </Card>
+              </div>
+            </CardHeader>
+            <CardContent>
+              {funcionarios.length === 0 ? (
+                <p className="text-body-sm text-ink-muted">Nenhum funcionário cadastrado ainda.</p>
+              ) : (
+                <div className="divide-y divide-border">
+                  {funcionarios.map((f) => (
+                    <Link
+                      key={f.id}
+                      href={`/admin/empresas/${empresa.id}/funcionarios/${f.id}`}
+                      className="flex items-center justify-between gap-4 py-3 text-body-sm transition-colors hover:bg-surface-alt"
+                    >
+                      <div className="min-w-0">
+                        <p className="font-medium text-ink">{f.nomeCompleto}</p>
+                        <p className="text-caption text-ink-muted">{f.cargo || "-"}</p>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-3">
+                        <BadgeStatus status={f.statusDocumentacao} />
+                        <span className="text-navy-600 dark:text-navy-300">Ver documentos →</span>
+                      </div>
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+      )}
 
-      <SelecaoTemplatesPadraoForm
-        empresaId={empresa.id}
-        todosTemplates={todosTemplatesPadrao.map((t) => ({ id: t.id, nome: t.nome }))}
-        selecionadosIniciais={empresa.templatesPadraoSelecionados.map((s) => s.templateId)}
-      />
-
-      <SelecaoTemplatesPersonalizadosForm
-        empresaId={empresa.id}
-        todosTemplates={todosTemplatesPersonalizados.map((t) => ({ id: t.id, nome: t.nome }))}
-        selecionadosIniciais={empresa.templatesPersonalizadosSelecionados.map((s) => s.templateId)}
-      />
+      {aba === "documentos" && (
+        <DocumentosEmpresa empresaId={empresa.id} documentos={documentos} biblioteca={biblioteca} />
+      )}
     </div>
   );
 }
