@@ -7,6 +7,7 @@ import {
   ROTULOS_PRAZO,
   diasAte,
   prazoBancoEmpresa,
+  prazosDoContrato,
   prazosDoFuncionario,
   type TipoPrazo,
 } from "@/lib/prazos";
@@ -19,9 +20,14 @@ export interface ItemVencendo {
   tipo: TipoItemVencendo;
   titulo: string;
   acao: string;
-  /** null = prazo da empresa toda (banco de horas geral). */
+  /** TRABALHISTA = funcionários; CIVEL = contratos com clientes e prestadores. */
+  natureza: "TRABALHISTA" | "CIVEL";
+  /** null = prazo da empresa toda (banco de horas geral) ou de contrato. */
   funcionarioId: string | null;
   funcionarioNome: string | null;
+  /** Só nos prazos de contrato */
+  contratoId?: string;
+  parteNome?: string;
   empresaId: string;
   empresaNome: string;
   /** ISO, pra atravessar a fronteira servidor → cliente. */
@@ -32,21 +38,35 @@ export interface ItemVencendo {
 }
 
 /**
- * Tudo que tem prazo, de funcionários ativos: documentos com vencimento (só a
- * geração mais recente de cada documento por pessoa — regerar substitui a
- * anterior), experiência, banco de horas individual e o banco de horas geral
- * de cada empresa.
+ * Tudo que tem prazo. Trabalhista (empresas com essa funcionalidade): de
+ * funcionários ativos, documentos com vencimento (só a geração mais recente de
+ * cada documento por pessoa — regerar substitui a anterior), experiência,
+ * banco de horas individual e geral, retorno de afastamento. Cível (empresas
+ * com a gestão de contratos): fim da vigência, aviso de não renovação e
+ * reajuste dos contratos vigentes.
  */
 export async function coletarVencimentos(filtro: { empresaId?: string } = {}): Promise<ItemVencendo[]> {
   // "hoje" no calendário de Brasília: depois das 21h o dia UTC já virou
   const hoje = dataIsoParaUtc(hojeEmBrasilia())!;
   const ondeEmpresa = filtro.empresaId ? { id: filtro.empresaId } : {};
-  const ondeFuncionario = { dataDesligamento: null, ...(filtro.empresaId ? { empresaId: filtro.empresaId } : {}) };
+  const ondeFuncionario = {
+    dataDesligamento: null,
+    empresa: { funcTrabalhista: true },
+    ...(filtro.empresaId ? { empresaId: filtro.empresaId } : {}),
+  };
 
-  const [empresas, funcionarios, documentos, ultimas, diasAlertaPadrao] = await Promise.all([
+  const [empresas, funcionarios, documentos, ultimas, diasAlertaPadrao, contratos] = await Promise.all([
     prisma.empresa.findMany({
       where: ondeEmpresa,
-      select: { id: true, razaoSocial: true, nomeFantasia: true, experienciaDias1: true, experienciaDias2: true, bancoHorasFim: true },
+      select: {
+        id: true,
+        razaoSocial: true,
+        nomeFantasia: true,
+        experienciaDias1: true,
+        experienciaDias2: true,
+        bancoHorasFim: true,
+        funcTrabalhista: true,
+      },
     }),
     prisma.funcionario.findMany({
       where: ondeFuncionario,
@@ -81,6 +101,21 @@ export async function coletarVencimentos(filtro: { empresaId?: string } = {}): P
       _max: { dataGeracao: true },
     }),
     lerDiasAlertaPadrao(),
+    prisma.contratoCivel.findMany({
+      where: { situacao: "VIGENTE", empresa: { funcGestaoCivel: true }, ...(filtro.empresaId ? { empresaId: filtro.empresaId } : {}) },
+      select: {
+        id: true,
+        empresaId: true,
+        objeto: true,
+        situacao: true,
+        inicioVigencia: true,
+        fimVigencia: true,
+        renovacaoAutomatica: true,
+        avisoPrevioDias: true,
+        indiceReajuste: true,
+        parte: { select: { nome: true } },
+      },
+    }),
   ]);
 
   const empresaPorId = new Map(empresas.map((e) => [e.id, e]));
@@ -102,6 +137,7 @@ export async function coletarVencimentos(filtro: { empresaId?: string } = {}): P
     return {
       chave: p.chave,
       tipo: p.tipo,
+      natureza: "TRABALHISTA",
       titulo: ROTULOS_PRAZO[p.tipo],
       acao: ACAO_PRAZO[p.tipo],
       funcionarioId: funcionario?.id ?? null,
@@ -123,6 +159,7 @@ export async function coletarVencimentos(filtro: { empresaId?: string } = {}): P
   // banco de horas geral: só conta se a empresa tem alguém ativo sem acordo próprio
   const cobertasPeloGeral = new Set(funcionarios.filter((f) => !f.bancoHorasFim).map((f) => f.empresaId));
   for (const e of empresas) {
+    if (!e.funcTrabalhista) continue;
     const p = prazoBancoEmpresa(e);
     if (p && cobertasPeloGeral.has(e.id)) itens.push(prazoParaItem(p, e.id, null));
   }
@@ -136,6 +173,7 @@ export async function coletarVencimentos(filtro: { empresaId?: string } = {}): P
     itens.push({
       chave: `DOCUMENTO:${d.id}`,
       tipo: "DOCUMENTO",
+      natureza: "TRABALHISTA",
       titulo: d.template.nome,
       acao: "Renovar ou regerar o documento.",
       funcionarioId: f.id,
@@ -147,6 +185,27 @@ export async function coletarVencimentos(filtro: { empresaId?: string } = {}): P
       marcos: d.template.diasAlertaVencimento.length > 0 ? d.template.diasAlertaVencimento : diasAlertaPadrao,
       documentoId: d.id,
     });
+  }
+
+  for (const c of contratos) {
+    for (const p of prazosDoContrato(c, hoje)) {
+      itens.push({
+        chave: p.chave,
+        tipo: p.tipo,
+        natureza: "CIVEL",
+        titulo: ROTULOS_PRAZO[p.tipo],
+        acao: p.tipo === "CONTRATO_FIM" && c.renovacaoAutomatica ? "Renova sozinho por igual período se ninguém avisar." : ACAO_PRAZO[p.tipo],
+        funcionarioId: null,
+        funcionarioNome: null,
+        contratoId: c.id,
+        parteNome: `${c.parte.nome} · ${c.objeto}`,
+        empresaId: c.empresaId,
+        empresaNome: nomeEmpresa(c.empresaId),
+        data: p.data.toISOString(),
+        diasRestantes: diasAte(p.data, hoje),
+        marcos: MARCOS_PRAZO[p.tipo],
+      });
+    }
   }
 
   return itens.sort((a, b) => a.diasRestantes - b.diasRestantes);

@@ -78,7 +78,9 @@ export interface Destinatario {
 /** Funcionários ativos com e-mail, que não pediram para sair. */
 export async function destinatariosPilulas(empresaId: string): Promise<Destinatario[]> {
   const lista = await prisma.funcionario.findMany({
-    where: { empresaId, dataDesligamento: null, pilulasDesativadas: false, email: { not: null } },
+    // Só funcionários CLT ativos. Clientes e prestadores (cível) nem estão nesta
+    // tabela; PJ, estágio e temporário também não recebem.
+    where: { empresaId, tipoContrato: "CLT", dataDesligamento: null, pilulasDesativadas: false, email: { not: null } },
     select: { id: true, email: true },
   });
   return lista.filter((f): f is Destinatario => !!f.email && /\S+@\S+\.\S+/.test(f.email));
@@ -120,7 +122,8 @@ export interface ResultadoPilulas {
  */
 export async function processarPilulas(agora = agoraEmBrasilia()): Promise<ResultadoPilulas> {
   const configs = await prisma.configPilulas.findMany({
-    where: { ativo: true },
+    // só empresas com o trabalhista e as pílulas contratados
+    where: { ativo: true, empresa: { funcTrabalhista: true, funcPilulas: true } },
     include: { empresa: { select: { id: true, razaoSocial: true, nomeFantasia: true } } },
   });
   const resultado: ResultadoPilulas = { empresas: 0, enviados: 0, falhas: 0 };

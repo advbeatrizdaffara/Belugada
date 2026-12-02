@@ -179,7 +179,7 @@ export function PilulasEmpresa({ empresaId, config, pilulas, envios, recebem, se
         <CardHeader>
           <CardTitle>Agenda de envio</CardTitle>
           <CardDescription>
-            A mesma pílula vai para todos os funcionários ativos com e-mail: hoje são {recebem}
+            A mesma pílula vai para todos os funcionários CLT ativos com e-mail (nunca para clientes ou prestadores): hoje são {recebem}
             {semEmail > 0 && ` (${semEmail} sem e-mail no cadastro não recebem)`}. Sorteio sem repetir até todas saírem.
           </CardDescription>
         </CardHeader>

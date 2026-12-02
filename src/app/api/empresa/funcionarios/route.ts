@@ -1,4 +1,5 @@
 import { auth } from "@/auth";
+import { bloqueioNaApi } from "@/lib/funcionalidadesServidor";
 import { prisma } from "@/lib/prisma";
 import { funcionarioSchema } from "@/lib/schemas/funcionario";
 import { primeiraMensagemDeErro, mensagensPorCampo } from "@/lib/schemas/comuns";
@@ -23,6 +24,8 @@ export async function POST(req: Request) {
   if (!empresaId) {
     return Response.json({ error: "Informe a empresa." }, { status: 400 });
   }
+  const bloqueio = await bloqueioNaApi(empresaId, (f) => f.trabalhista);
+  if (bloqueio) return bloqueio;
 
   if (session.user.papel === "ADMIN") {
     const empresa = await prisma.empresa.findUnique({ where: { id: empresaId }, select: { id: true } });

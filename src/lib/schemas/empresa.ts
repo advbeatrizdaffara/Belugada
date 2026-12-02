@@ -36,6 +36,14 @@ export const empresaCadastroSchema = z.object({
   senhaAcesso: z.string().min(1, "Senha é obrigatória."),
   plano: z.string().optional().default("MENSAL"),
   templatePersonalizadoIds: z.array(z.string()).optional().default([]),
+  funcionalidades: z
+    .object({
+      trabalhista: z.boolean(),
+      pilulas: z.boolean(),
+      geracaoCivel: z.boolean(),
+      gestaoCivel: z.boolean(),
+    })
+    .optional(),
 });
 
 // Campos da Etapa 1 (CNPJ + revisão de dados) — subconjunto validado antes de avançar para a Etapa 2

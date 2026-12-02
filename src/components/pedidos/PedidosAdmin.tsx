@@ -17,6 +17,9 @@ export interface PedidoAdmin {
   criadoEm: string;
   empresaId: string;
   empresaNome: string;
+  natureza: "TRABALHISTA" | "CIVEL";
+  parteNome?: string | null;
+  prazoDesejado?: string | null;
 }
 
 const ABAS: { id: "abertos" | "concluidos"; rotulo: string; status: StatusPedido[] }[] = [
@@ -58,10 +61,12 @@ function LinhaPedido({ p }: { p: PedidoAdmin }) {
         </div>
         <p className="text-caption text-ink-muted">
           {p.empresaNome} · {p.criadoEm}
+          {p.parteNome && ` · com ${p.parteNome}`}
+          {p.prazoDesejado && ` · para ${p.prazoDesejado}`}
         </p>
         <p className="whitespace-pre-line text-body-sm text-ink">{p.descricao}</p>
         <Link
-          href={`/admin/empresas/${p.empresaId}?aba=documentos`}
+          href={`/admin/empresas/${p.empresaId}?aba=documentos${p.natureza === "CIVEL" ? "&natureza=CIVEL" : ""}`}
           className="inline-block text-body-sm font-semibold text-salvia-600 hover:underline dark:text-salvia-300"
         >
           Abrir documentos do cliente →

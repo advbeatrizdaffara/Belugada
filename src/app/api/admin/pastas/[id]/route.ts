@@ -16,8 +16,10 @@ export async function PATCH(req: Request, { params }: Contexto) {
   if (!nome) return Response.json({ error: "Dê um nome para a pasta." }, { status: 400 });
   if (nome.length > MAX_NOME) return Response.json({ error: `Use até ${MAX_NOME} caracteres.` }, { status: 400 });
 
+  const atual = await prisma.pastaDocumento.findUnique({ where: { id }, select: { natureza: true } });
+  if (!atual) return Response.json({ error: "Pasta não encontrada." }, { status: 404 });
   const conflito = await prisma.pastaDocumento.findFirst({
-    where: { nome: { equals: nome, mode: "insensitive" }, NOT: { id } },
+    where: { natureza: atual.natureza, nome: { equals: nome, mode: "insensitive" }, NOT: { id } },
   });
   if (conflito) return Response.json({ error: "Já existe uma pasta com esse nome." }, { status: 409 });
 

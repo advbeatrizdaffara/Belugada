@@ -53,19 +53,16 @@ export interface GerarDocumentoParams {
 
 export type ResultadoGerarDocumento = { ok: true; documentoId: string } | { ok: false; erro: string };
 
-/**
- * Preenche um template para um funcionário, salva o .docx no Storage e
- * registra o DocumentoGerado com auditoria. Não mexe no status do funcionário
- * nem notifica — quem chama decide (geração individual ou em lote).
- */
-export async function gerarDocumento(p: GerarDocumentoParams): Promise<ResultadoGerarDocumento> {
-  const { template, funcionario, empresa, dadosDocumento } = p;
-  const dados = mapearVariaveis(funcionario, empresa, {
-    dataGeracao: p.dataGeracao,
-    dataAssinatura: p.dataAssinatura,
-    dadosDocumento,
-  });
+export const TIPO_DOCX_GERADO = TIPO_DOCX;
 
+/**
+ * Monta o .docx de um template com as variáveis já resolvidas. Serve ao
+ * trabalhista (funcionário) e ao cível (contrato).
+ */
+export async function renderizarTemplate(
+  template: TemplateDocumento,
+  dados: Record<string, unknown>
+): Promise<{ ok: true; buffer: Buffer; templateHash: string } | { ok: false; erro: string }> {
   let buffer: Buffer;
   let templateHash: string;
 
@@ -104,6 +101,25 @@ export async function gerarDocumento(p: GerarDocumentoParams): Promise<Resultado
       return { ok: false, erro: "Erro ao preencher variáveis. Confira se o template usa [[campo]] corretamente." };
     }
   }
+  return { ok: true, buffer, templateHash };
+}
+
+/**
+ * Preenche um template para um funcionário, salva o .docx no Storage e
+ * registra o DocumentoGerado com auditoria. Não mexe no status do funcionário
+ * nem notifica — quem chama decide (geração individual ou em lote).
+ */
+export async function gerarDocumento(p: GerarDocumentoParams): Promise<ResultadoGerarDocumento> {
+  const { template, funcionario, empresa, dadosDocumento } = p;
+  const dados = mapearVariaveis(funcionario, empresa, {
+    dataGeracao: p.dataGeracao,
+    dataAssinatura: p.dataAssinatura,
+    dadosDocumento,
+  });
+
+  const montado = await renderizarTemplate(template, dados);
+  if (!montado.ok) return montado;
+  const { buffer, templateHash } = montado;
 
   const caminhoSaida = `${funcionario.id}/${Date.now()}-${sanitizarNomeArquivo(template.nome)}.docx`;
   const { error: erroUpload } = await supabaseAdmin.storage

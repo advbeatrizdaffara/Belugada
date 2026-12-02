@@ -44,14 +44,15 @@ export async function GET(req: Request) {
     if (marco === null || !(await reservarAviso(item, marco))) continue;
 
     const data = new Date(item.data).toLocaleDateString("pt-BR", { timeZone: "UTC" });
-    const quem = item.funcionarioNome ? ` de ${item.funcionarioNome}` : "";
+    const quem = item.funcionarioNome ? ` de ${item.funcionarioNome}` : item.parteNome ? ` (${item.parteNome})` : "";
     const descricao = `${item.titulo}${quem} ${descricaoPrazo(item.diasRestantes)} (${data}). ${item.acao}`;
 
     await registrarAtividade({
       tipo: "VENCIMENTO_PROXIMO",
       descricao,
-      entidade: item.tipo === "DOCUMENTO" ? "DocumentoGerado" : item.funcionarioId ? "Funcionario" : "Empresa",
-      entidadeId: item.documentoId ?? item.funcionarioId ?? item.empresaId,
+      entidade:
+        item.tipo === "DOCUMENTO" ? "DocumentoGerado" : item.contratoId ? "ContratoCivel" : item.funcionarioId ? "Funcionario" : "Empresa",
+      entidadeId: item.documentoId ?? item.contratoId ?? item.funcionarioId ?? item.empresaId,
       empresaId: item.empresaId,
       diasAntecedencia: marco,
     });

@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/Button";
 import { StatCard } from "@/components/ui/StatCard";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { EmpresasTabela } from "@/components/EmpresasTabela";
+import { funcionalidadesDe, ORDEM_FUNCIONALIDADES, ROTULOS_FUNCIONALIDADE } from "@/lib/funcionalidades";
 
 function IconePredio() {
   return (
@@ -91,6 +92,13 @@ export default async function EmpresasListPage() {
               planoContratado: empresa.planoContratado,
               statusPagamento: empresa.statusPagamento,
               funcionariosCount: empresa._count.funcionarios,
+              funcionalidades: (() => {
+                const f = funcionalidadesDe(empresa);
+                return ORDEM_FUNCIONALIDADES.filter((c) => f[c]).map((c) => ({
+                  rotulo: ROTULOS_FUNCIONALIDADE[c],
+                  civel: c === "geracaoCivel" || c === "gestaoCivel",
+                }));
+              })(),
             }))}
           />
         </Card>

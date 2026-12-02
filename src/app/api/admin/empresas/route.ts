@@ -48,6 +48,7 @@ export async function POST(req: Request) {
     senhaAcesso,
     plano,
     templatePersonalizadoIds,
+    funcionalidades,
   } = validado.data;
 
   try {
@@ -56,6 +57,10 @@ export async function POST(req: Request) {
     const empresaId = await prisma.$transaction(async (tx) => {
       const empresa = await tx.empresa.create({
         data: {
+          funcTrabalhista: !!funcionalidades?.trabalhista,
+          funcPilulas: !!funcionalidades?.trabalhista && !!funcionalidades?.pilulas,
+          funcGeracaoCivel: !!funcionalidades?.geracaoCivel,
+          funcGestaoCivel: !!funcionalidades?.gestaoCivel,
           cnpj,
           razaoSocial,
           nomeFantasia: nomeFantasia || null,

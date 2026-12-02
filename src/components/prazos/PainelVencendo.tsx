@@ -29,20 +29,23 @@ export function PainelVencendo({
   itens,
   janelaDias,
   mostrarEmpresa,
-  hrefFuncionario,
+  hrefItem,
+  mostrarNatureza = true,
 }: {
   itens: ItemVencendo[];
   janelaDias: number;
   mostrarEmpresa: boolean;
-  /** Link de cada item: a ficha do funcionário ou, no prazo da empresa toda, onde ajustá-lo. */
-  hrefFuncionario: (item: ItemVencendo) => string;
+  /** Link de cada item: ficha do funcionário, do contrato ou, no prazo da empresa toda, onde ajustá-lo. */
+  hrefItem: (item: ItemVencendo) => string;
+  /** Etiqueta Trabalhista / Cível em cada item (some quando só há um dos lados). */
+  mostrarNatureza?: boolean;
 }) {
   if (itens.length === 0) {
     return (
       <EmptyState
         icone={<IconeCalendario />}
         titulo="Nada vencendo"
-        descricao={`Nenhuma experiência, banco de horas ou documento vence nos próximos ${janelaDias} dias.`}
+        descricao={`Nenhum prazo vence nos próximos ${janelaDias} dias.`}
       />
     );
   }
@@ -63,13 +66,27 @@ export function PainelVencendo({
                 {doGrupo.map((item) => (
                   <li key={item.chave} className="flex flex-wrap items-start justify-between gap-3 py-3">
                     <div className="min-w-0 flex-1">
-                      <p className="text-body-sm font-medium text-ink">{item.titulo}</p>
+                      <p className="flex flex-wrap items-center gap-2 text-body-sm font-medium text-ink">
+                        {item.titulo}
+                        {mostrarNatureza && (
+                          <span
+                            className={[
+                              "px-2 py-px text-caption font-semibold",
+                              item.natureza === "CIVEL"
+                                ? "bg-areia-100 text-areia-700 dark:bg-areia-900 dark:text-areia-200"
+                                : "bg-salvia-50 text-salvia-700 dark:bg-salvia-900 dark:text-salvia-200",
+                            ].join(" ")}
+                          >
+                            {item.natureza === "CIVEL" ? "Cível" : "Trabalhista"}
+                          </span>
+                        )}
+                      </p>
                       <p className="text-body-sm">
                         <Link
-                          href={hrefFuncionario(item)}
+                          href={hrefItem(item)}
                           className="text-salvia-600 hover:text-salvia-700 hover:underline dark:text-salvia-300 dark:hover:text-salvia-200"
                         >
-                          {item.funcionarioNome ?? "Todos sem acordo próprio"}
+                          {item.funcionarioNome ?? item.parteNome ?? "Todos sem acordo próprio"}
                         </Link>
                         {mostrarEmpresa && <span className="text-ink-muted"> · {item.empresaNome}</span>}
                       </p>

@@ -1,6 +1,15 @@
-import { Funcionario, Empresa } from "@prisma/client";
+import type { Funcionario, Empresa, ParteContrato, ContratoCivel } from "@prisma/client";
 import { VARIAVEIS_DISPONIVEIS, CHAVES_LISTA_ESTATICA, VariavelDisponivel } from "./variaveis-disponiveis";
-import { aplicarFormatador, formatarCep, formatarDataCurta, formatarMoeda } from "./formatadores";
+import {
+  aplicarFormatador,
+  formatarCep,
+  formatarCnpj,
+  formatarCpf,
+  formatarDataCurta,
+  formatarMoeda,
+  formatarNumeroExtenso,
+} from "./formatadores";
+import { descricaoPrazoContrato, PERIODICIDADE_NO_TEXTO } from "./contratos";
 import {
   resolverLinhasTrajeto,
   calcularTotalDiarioTrajeto,
@@ -33,13 +42,67 @@ function enderecoCompleto(dados: EnderecoBase): string {
   return partes.join(" - ");
 }
 
+/** De onde saem os valores. Funcionário no trabalhista; parte e contrato no cível. */
+interface Fontes {
+  empresa: Empresa;
+  funcionario: Funcionario | null;
+  parte: ParteContrato | null;
+  contrato: ContratoCivel | null;
+}
+
+/** "FULANO, brasileiro, casado, engenheiro, ..." (PF) ou "EMPRESA LTDA, pessoa jurídica ..." (PJ). */
+function qualificacaoParte(p: ParteContrato): string {
+  const endereco = enderecoCompleto(p);
+  if (p.pessoa === "JURIDICA") {
+    const partes = [p.nome, "pessoa jurídica de direito privado", `inscrita no CNPJ sob o nº ${formatarCnpj(p.documento)}`];
+    if (endereco) partes.push(`com sede em ${endereco}`);
+    if (p.representanteNome) {
+      let rep = `neste ato representada por ${p.representanteNome}`;
+      if (p.representanteCargo) rep += `, ${p.representanteCargo}`;
+      if (p.representanteCpf) rep += `, inscrito(a) no CPF sob o nº ${formatarCpf(p.representanteCpf)}`;
+      partes.push(rep);
+    }
+    return partes.join(", ");
+  }
+  const partes = [p.nome, p.nacionalidade, p.estadoCivil, p.profissao].filter(Boolean) as string[];
+  if (p.rg) partes.push(`portador(a) do RG nº ${p.rg}`);
+  partes.push(`inscrito(a) no CPF sob o nº ${formatarCpf(p.documento)}`);
+  if (endereco) partes.push(`residente e domiciliado(a) em ${endereco}`);
+  return partes.join(", ");
+}
+
+function resolverDerivada(key: string, f: Fontes): unknown {
+  switch (key) {
+    case "empresa_endereco_completo":
+      return enderecoCompleto(f.empresa);
+    case "funcionario_endereco_completo":
+      return f.funcionario ? enderecoCompleto(f.funcionario) : "";
+    case "parte_qualificacao":
+      return f.parte ? qualificacaoParte(f.parte) : "";
+    case "parte_documento":
+      return f.parte ? (f.parte.pessoa === "JURIDICA" ? formatarCnpj(f.parte.documento) : formatarCpf(f.parte.documento)) : "";
+    case "parte_cpf":
+      return f.parte?.pessoa === "FISICA" ? formatarCpf(f.parte.documento) : "";
+    case "parte_cnpj":
+      return f.parte?.pessoa === "JURIDICA" ? formatarCnpj(f.parte.documento) : "";
+    case "parte_endereco_completo":
+      return f.parte ? enderecoCompleto(f.parte) : "";
+    case "contrato_periodicidade":
+      return f.contrato?.periodicidade ? PERIODICIDADE_NO_TEXTO[f.contrato.periodicidade] : "";
+    case "contrato_prazo":
+      return f.contrato ? descricaoPrazoContrato(f.contrato.inicioVigencia, f.contrato.fimVigencia, formatarNumeroExtenso) : "";
+    default:
+      return "";
+  }
+}
+
 function resolverValorBruto(
   variavel: VariavelDisponivel,
-  funcionario: Funcionario,
-  empresa: Empresa,
+  fontes: Fontes,
   dataAssinatura: Date,
   dadosDocumento: Record<string, unknown>
 ): unknown {
+  const { empresa } = fontes;
   if (variavel.escopo === "sistema") {
     switch (variavel.key) {
       case "cidade_assinatura":
@@ -57,16 +120,21 @@ function resolverValorBruto(
     return dadosDocumento[variavel.key];
   }
 
-  if (variavel.origem === "derivada") {
-    if (variavel.key === "empresa_endereco_completo") return enderecoCompleto(empresa);
-    if (variavel.key === "funcionario_endereco_completo") return enderecoCompleto(funcionario);
-    return "";
-  }
+  if (variavel.origem === "derivada") return resolverDerivada(variavel.key, fontes);
 
-  // escopo "empresa", "funcionario" ou "contrato" com origem "Modelo.campo"
+  // origem "Modelo.campo": Empresa, Funcionario, Parte ou Contrato
   if (!variavel.origem) return "";
   const [modelo, campo] = variavel.origem.split(".");
-  const fonte = modelo === "Empresa" ? empresa : modelo === "Funcionario" ? funcionario : null;
+  const fonte =
+    modelo === "Empresa"
+      ? empresa
+      : modelo === "Funcionario"
+        ? fontes.funcionario
+        : modelo === "Parte"
+          ? fontes.parte
+          : modelo === "Contrato"
+            ? fontes.contrato
+            : null;
   if (!fonte || !campo) return "";
   return (fonte as unknown as Record<string, unknown>)[campo] ?? "";
 }
@@ -102,6 +170,19 @@ export function mapearVariaveis(
   empresa: Empresa,
   opcoes: OpcoesMapearVariaveis = {}
 ): Record<string, unknown> {
+  return mapearComFontes({ empresa, funcionario, parte: null, contrato: null }, opcoes);
+}
+
+/** Variáveis de um contrato cível: empresa + parte + condições do contrato. */
+export function mapearVariaveisContrato(
+  contrato: ContratoCivel & { parte: ParteContrato },
+  empresa: Empresa,
+  opcoes: OpcoesMapearVariaveis = {}
+): Record<string, unknown> {
+  return mapearComFontes({ empresa, funcionario: null, parte: contrato.parte, contrato }, opcoes);
+}
+
+function mapearComFontes(fontes: Fontes, opcoes: OpcoesMapearVariaveis): Record<string, unknown> {
   const dataGeracao = opcoes.dataGeracao ?? new Date();
   const dataAssinatura = opcoes.dataAssinatura ?? dataGeracao;
   const dadosDocumento = opcoes.dadosDocumento ?? {};
@@ -111,7 +192,7 @@ export function mapearVariaveis(
     if (variavel.tipo === "lista" || CHAVES_LISTA_ESTATICA.includes(variavel.key)) continue;
     if (variavel.calculada) continue; // resolvidas à parte, abaixo
 
-    const bruto = resolverValorBruto(variavel, funcionario, empresa, dataAssinatura, dadosDocumento);
+    const bruto = resolverValorBruto(variavel, fontes, dataAssinatura, dadosDocumento);
     resultado[variavel.key] = formatarValor(variavel, bruto);
   }
 

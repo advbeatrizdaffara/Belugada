@@ -170,6 +170,16 @@ model Empresa {
   notificacoes Notificacao[]
   createdAt    DateTime            @default(now())
 
+  // Funcionalidades contratadas: o que aparece para a empresa no painel.
+  // Desligar só esconde; nenhum dado é apagado.
+  funcTrabalhista  Boolean @default(false)
+  funcPilulas      Boolean @default(false)
+  funcGeracaoCivel Boolean @default(false)
+  funcGestaoCivel  Boolean @default(false)
+
+  partesContrato  ParteContrato[]
+  contratosCiveis ContratoCivel[]
+
   pedidosDocumento PedidoDocumento[]
   configPilulas    ConfigPilulas?
   pilulas          PilulaRegulamento[]
@@ -262,23 +272,31 @@ enum FinalidadeDocumento {
   AVULSO
 }
 
+/// Lado do documento: trabalhista (funcionários) ou cível (contratos com
+/// clientes, prestadores e fornecedores). Pastas e modelos não se misturam.
+enum NaturezaDocumento {
+  TRABALHISTA
+  CIVEL
+}
+
 enum OrigemTemplate {
   UPLOAD
   EDITOR
 }
 
 model TemplateDocumento {
-  id                  String         @id @default(cuid())
+  id                  String            @id @default(cuid())
   nome                String
   tipo                TipoTemplate
-  origem              OrigemTemplate @default(UPLOAD)
+  origem              OrigemTemplate    @default(UPLOAD)
   arquivoUrl          String? // usado quando origem = UPLOAD
   conteudo            Json? // usado quando origem = EDITOR (JSON do TipTap)
   empresaId           String?
-  empresa             Empresa?       @relation(fields: [empresaId], references: [id])
+  empresa             Empresa?          @relation(fields: [empresaId], references: [id])
   arquivoOriginalUrl  String?
   variaveisDetectadas String[]
-  ativo               Boolean        @default(true)
+  ativo               Boolean           @default(true)
+  natureza            NaturezaDocumento @default(TRABALHISTA)
 
   // Pasta da biblioteca (só organiza; igual para todos os clientes). Null =
   // "Sem pasta". Ao apagar a pasta, os documentos voltam para "Sem pasta".
@@ -303,6 +321,7 @@ model TemplateDocumento {
   empresasQueUsam              EmpresaTemplatePadrao[]
   empresasQueUsamPersonalizado EmpresaTemplatePersonalizado[]
   documentosGerados            DocumentoGerado[]
+  documentosContrato           DocumentoContrato[]
   createdAt                    DateTime                       @default(now())
 }
 
@@ -478,10 +497,13 @@ model AlertaPrazoEnviado {
 /// funciona). Criada pelo admin, vale para todos os clientes.
 model PastaDocumento {
   id        String              @id @default(cuid())
-  nome      String              @unique
+  nome      String
+  natureza  NaturezaDocumento   @default(TRABALHISTA)
   ordem     Int                 @default(0)
   templates TemplateDocumento[]
   createdAt DateTime            @default(now())
+
+  @@unique([natureza, nome])
 }
 
 // ---------------------------------------------------------------------------
@@ -496,19 +518,23 @@ enum StatusPedido {
 }
 
 model PedidoDocumento {
-  id        String       @id @default(cuid())
-  empresaId String
-  empresa   Empresa      @relation(fields: [empresaId], references: [id], onDelete: Cascade)
-  usuarioId String?
-  titulo    String
-  descricao String
-  status    StatusPedido @default(ABERTO)
+  id            String            @id @default(cuid())
+  empresaId     String
+  empresa       Empresa           @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+  usuarioId     String?
+  titulo        String
+  descricao     String
+  natureza      NaturezaDocumento @default(TRABALHISTA)
+  /// Só nos pedidos cíveis: com quem é o contrato e para quando precisa.
+  parteNome     String?
+  prazoDesejado DateTime?
+  status        StatusPedido      @default(ABERTO)
   /// Resposta do admin visível para a empresa (ex.: "subido na pasta Avulsos").
-  resposta  String?
-  createdAt DateTime     @default(now())
-  updatedAt DateTime     @updatedAt
+  resposta      String?
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
 
-  @@index([empresaId, status])
+  @@index([empresaId, natureza, status])
 }
 
 // ---------------------------------------------------------------------------
@@ -587,4 +613,136 @@ model EnvioPilula {
   enviadoEm     DateTime           @default(now())
 
   @@unique([empresaId, dia])
+}
+
+// ---------------------------------------------------------------------------
+// Cível: partes (clientes, prestadores, fornecedores), contratos e as minutas
+// geradas para cada contrato. A via assinada fica com a empresa: aqui ficam só
+// as minutas e os dados que alimentam os lembretes.
+// ---------------------------------------------------------------------------
+enum TipoParte {
+  CLIENTE
+  PRESTADOR
+  FORNECEDOR
+  OUTRO
+}
+
+enum PessoaParte {
+  FISICA
+  JURIDICA
+}
+
+model ParteContrato {
+  id                 String      @id @default(cuid())
+  empresaId          String
+  empresa            Empresa     @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+  tipo               TipoParte
+  pessoa             PessoaParte
+  nome               String
+  /// CPF ou CNPJ, só dígitos
+  documento          String
+  nomeFantasia       String?
+  // Qualificação de pessoa física
+  nacionalidade      String?
+  estadoCivil        String?
+  profissao          String?
+  rg                 String?
+  // Representante de pessoa jurídica
+  representanteNome  String?
+  representanteCpf   String?
+  representanteCargo String?
+
+  logradouro  String?
+  numero      String?
+  complemento String?
+  bairro      String?
+  cidade      String?
+  uf          String?
+  cep         String?
+  email       String?
+  telefone    String?
+  observacoes String?
+
+  contratos ContratoCivel[]
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+
+  @@unique([empresaId, documento])
+  @@index([empresaId])
+}
+
+enum SituacaoContrato {
+  RASCUNHO
+  VIGENTE
+  ENCERRADO
+  RESCINDIDO
+}
+
+/// MODELO = gerado aqui a partir de um modelo; CADASTRADO = feito fora e
+/// registrado só para acompanhar os prazos.
+enum OrigemContrato {
+  MODELO
+  CADASTRADO
+}
+
+enum PeriodicidadeValor {
+  MENSAL
+  UNICO
+  ANUAL
+  POR_ENTREGA
+  POR_HORA
+}
+
+model ContratoCivel {
+  id        String           @id @default(cuid())
+  empresaId String
+  empresa   Empresa          @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+  parteId   String
+  parte     ParteContrato    @relation(fields: [parteId], references: [id], onDelete: NoAction)
+  objeto    String
+  origem    OrigemContrato
+  situacao  SituacaoContrato @default(RASCUNHO)
+
+  valor          Float?
+  periodicidade  PeriodicidadeValor?
+  formaPagamento String?
+
+  /// Vigência. fimVigencia null = prazo indeterminado.
+  inicioVigencia      DateTime?
+  fimVigencia         DateTime?
+  /// Renova por igual período se ninguém avisar até (fim - avisoPrevioDias).
+  renovacaoAutomatica Boolean   @default(false)
+  avisoPrevioDias     Int?
+  /// Índice de reajuste anual ("IPCA", "IGP-M"...); null = sem reajuste.
+  indiceReajuste      String?
+  multaRescisao       String?
+  responsavel         String?
+  observacoes         String?
+
+  assinadoEm  DateTime?
+  encerradoEm DateTime?
+
+  documentos DocumentoContrato[]
+  createdAt  DateTime            @default(now())
+  updatedAt  DateTime            @updatedAt
+
+  @@index([empresaId, situacao])
+  @@index([parteId])
+}
+
+model DocumentoContrato {
+  id           String            @id @default(cuid())
+  contratoId   String
+  contrato     ContratoCivel     @relation(fields: [contratoId], references: [id], onDelete: Cascade)
+  templateId   String
+  template     TemplateDocumento @relation(fields: [templateId], references: [id])
+  /// Cópia do nome do modelo no momento da geração
+  nome         String
+  /// Caminho do .docx no bucket documentos-gerados
+  arquivo      String
+  dadosEntrada Json?
+  usuarioId    String?
+  geradoEm     DateTime          @default(now())
+
+  @@index([contratoId])
 }

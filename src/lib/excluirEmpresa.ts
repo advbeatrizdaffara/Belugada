@@ -18,18 +18,23 @@ async function removerDoStorage(bucket: string, caminhos: string[]) {
  * como em toda exclusão (trilha append-only).
  */
 export async function excluirEmpresa(empresaId: string) {
-  const [documentosGerados, exclusivos, usuarios] = await Promise.all([
+  const [documentosGerados, exclusivos, usuarios, minutasContrato] = await Promise.all([
     prisma.documentoGerado.findMany({
       where: { funcionario: { empresaId } },
       select: { urlPdf: true },
     }),
     prisma.templateDocumento.findMany({ where: { empresaId }, select: { id: true, arquivoOriginalUrl: true } }),
     prisma.usuario.findMany({ where: { empresaId }, select: { id: true } }),
+    prisma.documentoContrato.findMany({ where: { contrato: { empresaId } }, select: { arquivo: true } }),
   ]);
 
   await removerDoStorage(
     "documentos-gerados",
     documentosGerados.map((d) => d.urlPdf).filter((c): c is string => !!c)
+  );
+  await removerDoStorage(
+    "documentos-gerados",
+    minutasContrato.map((d) => d.arquivo)
   );
   await removerDoStorage(
     "templates",
@@ -46,6 +51,12 @@ export async function excluirEmpresa(empresaId: string) {
       where: { OR: [{ funcionario: { empresaId } }, { templateId: { in: idsExclusivos } }] },
     }),
     prisma.funcionario.deleteMany({ where: { empresaId } }),
+    // cível: minutas, contratos e partes (minutas antes, por causa do modelo exclusivo)
+    prisma.documentoContrato.deleteMany({
+      where: { OR: [{ contrato: { empresaId } }, { templateId: { in: idsExclusivos } }] },
+    }),
+    prisma.contratoCivel.deleteMany({ where: { empresaId } }),
+    prisma.parteContrato.deleteMany({ where: { empresaId } }),
     prisma.empresaTemplatePadrao.deleteMany({
       where: { OR: [{ empresaId }, { templateId: { in: idsExclusivos } }] },
     }),

@@ -1,4 +1,5 @@
 import { auth } from "@/auth";
+import { bloqueioNaApi } from "@/lib/funcionalidadesServidor";
 import { prisma } from "@/lib/prisma";
 import { podeAgirPelaEmpresa } from "@/lib/autorizacaoEmpresa";
 import { funcionarioSchema, type FuncionarioInput } from "@/lib/schemas/funcionario";
@@ -67,6 +68,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   if (!session || !podeAgirPelaEmpresa(session, empresaId)) {
     return Response.json({ error: "Não autorizado" }, { status: 403 });
   }
+  const bloqueio = await bloqueioNaApi(empresaId, (f) => f.trabalhista);
+  if (bloqueio) return bloqueio;
 
   const corpo = await req.json().catch(() => ({}));
   const linhas: LinhaEntrada[] = Array.isArray(corpo.linhas) ? corpo.linhas : [];

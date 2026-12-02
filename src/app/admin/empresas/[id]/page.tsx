@@ -12,6 +12,9 @@ import { PilulasEmpresa } from "@/components/pilulas/PilulasEmpresa";
 import { destinatariosPilulas } from "@/lib/pilulas";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/Card";
 import { BadgeStatus } from "@/components/ui/BadgeStatus";
+import { FuncionalidadesEmpresa } from "@/components/FuncionalidadesEmpresa";
+import { BotoesNovoContrato, ListaContratosEmpresa, ListaPartesEmpresa } from "@/components/contratos/paginas";
+import { funcionalidadesDe, temCivel, type Funcionalidades } from "@/lib/funcionalidades";
 
 function formatarData(data: Date | null): string {
   if (!data) return "-";
@@ -45,12 +48,14 @@ function Campo({ label, valor }: { label: string; valor: string }) {
   );
 }
 
-const ABAS = [
-  { id: "funcionarios", rotulo: "Funcionários" },
-  { id: "documentos", rotulo: "Documentos" },
-  { id: "pilulas", rotulo: "Pílulas" },
-  { id: "dados", rotulo: "Dados da empresa" },
-] as const;
+const ABAS: { id: string; rotulo: string; mostrar: (f: Funcionalidades) => boolean }[] = [
+  { id: "funcionarios", rotulo: "Funcionários", mostrar: (f) => f.trabalhista },
+  { id: "contratos", rotulo: "Contratos", mostrar: temCivel },
+  { id: "documentos", rotulo: "Documentos", mostrar: () => true },
+  { id: "pilulas", rotulo: "Pílulas", mostrar: (f) => f.pilulas },
+  { id: "funcionalidades", rotulo: "Funcionalidades", mostrar: () => true },
+  { id: "dados", rotulo: "Dados da empresa", mostrar: () => true },
+];
 
 export default async function EmpresaDetalhePage({
   params,
@@ -60,8 +65,8 @@ export default async function EmpresaDetalhePage({
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
   const { id } = await params;
-  const { aba: abaParam } = await searchParams;
-  const aba = ABAS.find((a) => a.id === abaParam)?.id ?? "funcionarios";
+  const { aba: abaParam, natureza: naturezaParam } = await searchParams;
+  const natureza = naturezaParam === "CIVEL" ? "CIVEL" : "TRABALHISTA";
 
   const [empresa, documentos, biblioteca, funcionarios, documentosGerados, pastas] = await Promise.all([
     prisma.empresa.findUnique({
@@ -70,9 +75,9 @@ export default async function EmpresaDetalhePage({
         _count: { select: { funcionarios: true, usuarios: true } },
       },
     }),
-    listarDocumentosEmpresa(id),
+    listarDocumentosEmpresa(id, natureza),
     prisma.templateDocumento.findMany({
-      where: { ativo: true, empresaId: null },
+      where: { ativo: true, empresaId: null, natureza },
       orderBy: { nome: "asc" },
       select: { id: true, nome: true, pastaId: true },
     }),
@@ -81,16 +86,21 @@ export default async function EmpresaDetalhePage({
       orderBy: { nomeCompleto: "asc" },
     }),
     prisma.documentoGerado.count({ where: { funcionario: { empresaId: id } } }),
-    listarPastas(),
+    listarPastas(natureza),
   ]);
 
   if (!empresa) notFound();
+  const funcionalidades = funcionalidadesDe(empresa);
+  const abas = ABAS.filter((a) => a.mostrar(funcionalidades));
+  const abaPadrao = funcionalidades.trabalhista ? "funcionarios" : temCivel(funcionalidades) ? "contratos" : "funcionalidades";
+  const aba = abas.find((a) => a.id === abaParam)?.id ?? abaPadrao;
+  const base = `/admin/empresas/${empresa.id}`;
 
   const exclusivos = documentos.filter((d) => d.exclusivo).length;
   const totalDocumentosDetalhe = `${documentos.length - exclusivos} da biblioteca + ${exclusivos} só desta empresa`;
 
   return (
-    <div className="max-w-3xl space-y-6">
+    <div className={aba === "contratos" ? "max-w-6xl space-y-6" : "max-w-3xl space-y-6"}>
       <div>
         <h1 className="text-h1 text-ink">{empresa.nomeFantasia || empresa.razaoSocial}</h1>
         <p className="mt-1 text-body-sm text-ink-muted">
@@ -98,8 +108,8 @@ export default async function EmpresaDetalhePage({
         </p>
       </div>
 
-      <nav aria-label="Seções da empresa" className="flex gap-6 overflow-x-auto border-b border-border">
-        {ABAS.map((a) => (
+      <nav aria-label="Seções da empresa" className="flex gap-6 overflow-x-auto overflow-y-hidden border-b border-border">
+        {abas.map((a) => (
           <Link
             key={a.id}
             href={`/admin/empresas/${empresa.id}?aba=${a.id}`}
@@ -293,8 +303,61 @@ export default async function EmpresaDetalhePage({
 
       {aba === "pilulas" && <AbaPilulas empresaId={empresa.id} />}
 
+      {aba === "funcionalidades" && <FuncionalidadesEmpresa empresaId={empresa.id} iniciais={funcionalidades} />}
+
+      {aba === "contratos" && (
+        <div className="space-y-8">
+          <section className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-h3 text-ink">Contratos</h2>
+              <div className="flex flex-wrap gap-3">
+                <BotoesNovoContrato empresaId={empresa.id} base={base} />
+              </div>
+            </div>
+            <ListaContratosEmpresa empresaId={empresa.id} base={base} />
+          </section>
+          <section id="partes" className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-h3 text-ink">Clientes e prestadores</h2>
+              <Link
+                href={`${base}/partes/nova`}
+                className="text-body-sm font-medium text-salvia-600 hover:text-salvia-700 hover:underline dark:text-salvia-300"
+              >
+                + Cadastrar parte
+              </Link>
+            </div>
+            <ListaPartesEmpresa empresaId={empresa.id} base={base} />
+          </section>
+        </div>
+      )}
+
       {aba === "documentos" && (
-        <DocumentosEmpresa empresaId={empresa.id} documentos={documentos} biblioteca={biblioteca} pastas={pastas} />
+        <div className="space-y-4">
+          <nav aria-label="Lado dos documentos" className="flex gap-2">
+            {(["TRABALHISTA", "CIVEL"] as const).map((n) => (
+              <Link
+                key={n}
+                href={`${base}?aba=documentos&natureza=${n}`}
+                scroll={false}
+                aria-current={natureza === n ? "page" : undefined}
+                className={[
+                  "border px-3 py-1 text-body-sm transition-colors",
+                  natureza === n ? "border-primary bg-primary text-white" : "border-border text-ink hover:border-pedra-300",
+                ].join(" ")}
+              >
+                {n === "CIVEL" ? "Cível" : "Trabalhista"}
+              </Link>
+            ))}
+          </nav>
+          <DocumentosEmpresa
+            key={natureza}
+            empresaId={empresa.id}
+            natureza={natureza}
+            documentos={documentos}
+            biblioteca={biblioteca}
+            pastas={pastas}
+          />
+        </div>
       )}
     </div>
   );
@@ -307,7 +370,7 @@ async function AbaPilulas({ empresaId }: { empresaId: string }) {
     prisma.pilulaRegulamento.findMany({ where: { empresaId }, orderBy: { createdAt: "asc" } }),
     prisma.envioPilula.findMany({ where: { empresaId }, orderBy: { enviadoEm: "desc" }, take: 15 }),
     destinatariosPilulas(empresaId),
-    prisma.funcionario.count({ where: { empresaId, dataDesligamento: null, pilulasDesativadas: false } }),
+    prisma.funcionario.count({ where: { empresaId, tipoContrato: "CLT", dataDesligamento: null, pilulasDesativadas: false } }),
   ]);
   const formatarDia = (iso: string) => iso.split("-").reverse().join("/");
 

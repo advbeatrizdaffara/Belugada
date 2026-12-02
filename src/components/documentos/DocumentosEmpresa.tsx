@@ -27,11 +27,14 @@ export function DocumentosEmpresa({
   documentos,
   biblioteca,
   pastas,
+  natureza = "TRABALHISTA",
 }: {
   empresaId: string;
   documentos: DocumentoEmpresa[];
   biblioteca: TemplateBibliotecaResumo[];
   pastas: PastaResumo[];
+  /** Lado mostrado: modelos trabalhistas ou cíveis. */
+  natureza?: "TRABALHISTA" | "CIVEL";
 }) {
   const router = useRouter();
   const [painel, setPainel] = useState<Painel>("nenhum");
@@ -112,6 +115,7 @@ export function DocumentosEmpresa({
       {painel === "enviar" && (
         <PainelEnviar
           base={base}
+          natureza={natureza}
           pastas={pastas}
           aoConcluir={(desconhecidas) => {
             setAviso(desconhecidas);
@@ -142,7 +146,9 @@ export function DocumentosEmpresa({
       {grupos.length === 0 && (
         <Card>
           <CardContent className="py-10 text-center text-body-sm text-ink-muted">
-            Nenhum documento liberado para esta empresa ainda. Envie um documento só dela ou use da biblioteca.
+            {natureza === "CIVEL"
+              ? "Nenhum modelo de contrato liberado para esta empresa ainda. Envie um só dela ou use da biblioteca cível."
+              : "Nenhum documento liberado para esta empresa ainda. Envie um documento só dela ou use da biblioteca."}
           </CardContent>
         </Card>
       )}
@@ -211,10 +217,12 @@ export function DocumentosEmpresa({
 
 function PainelEnviar({
   base,
+  natureza,
   pastas,
   aoConcluir,
 }: {
   base: string;
+  natureza: "TRABALHISTA" | "CIVEL";
   pastas: PastaResumo[];
   aoConcluir: (desconhecidas: string[]) => void;
 }) {
@@ -226,6 +234,7 @@ function PainelEnviar({
     if (!nome.trim()) throw new Error("Informe o nome do documento.");
     const formData = new FormData();
     formData.append("nome", nome.trim());
+    formData.append("natureza", natureza);
     if (pastaId) formData.append("pastaId", pastaId);
     formData.append("arquivo", arquivo);
     if (vencimento.tipo === "data" && vencimento.data) {
@@ -242,8 +251,9 @@ function PainelEnviar({
       <CardHeader>
         <CardTitle>Enviar documento só para esta empresa</CardTitle>
         <CardDescription>
-          Ele não aparece na biblioteca nem para outros clientes. Os dados do funcionário e da empresa podem ficar
-          como [[variavel]].
+          {natureza === "CIVEL"
+            ? "Modelo de contrato só desta empresa (ex.: pedido personalizado). Os dados da empresa, da parte e do contrato podem ficar como [[variavel]]."
+            : "Ele não aparece na biblioteca nem para outros clientes. Os dados do funcionário e da empresa podem ficar como [[variavel]]."}
         </CardDescription>
       </CardHeader>
       <CardContent>

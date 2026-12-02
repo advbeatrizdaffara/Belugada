@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "./ui/Card";
 import { Button } from "./ui/Button";
 import { BuscaInput } from "./ui/BuscaInput";
@@ -206,9 +207,14 @@ function CampoNomePasta({
 export function BibliotecaTemplates({
   templatesIniciais,
   pastasIniciais,
+  natureza = "TRABALHISTA",
+  contagem: contagemNaturezas,
 }: {
   templatesIniciais: TemplateBiblioteca[];
   pastasIniciais: PastaResumo[];
+  /** Lado da biblioteca aberto: modelos trabalhistas ou cíveis (não se misturam). */
+  natureza?: "TRABALHISTA" | "CIVEL";
+  contagem?: { TRABALHISTA: number; CIVEL: number };
 }) {
   const router = useRouter();
   const [templates, setTemplates] = useState(templatesIniciais);
@@ -248,7 +254,7 @@ export function BibliotecaTemplates({
     const res = await fetch("/api/admin/pastas", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ nome }),
+      body: JSON.stringify({ nome, natureza }),
     }).catch(() => null);
     const data = await res?.json().catch(() => ({}));
     if (!res?.ok) return data?.error || "Não foi possível criar a pasta.";
@@ -310,6 +316,7 @@ export function BibliotecaTemplates({
     const formData = new FormData();
     formData.append("nome", arquivo.name.replace(/\.docx$/i, ""));
     formData.append("arquivo", arquivo);
+    formData.append("natureza", natureza);
     if (pastaAberta) formData.append("pastaId", pastaAberta);
     if (vencimento.tipo === "data" && vencimento.data) {
       formData.append("vencimentoIndividualData", vencimento.data);
@@ -377,14 +384,17 @@ export function BibliotecaTemplates({
         <div>
           <h1 className="text-h1 text-ink">Biblioteca de documentos</h1>
           <p className="mt-1 max-w-prose text-body text-ink-muted">
-            Modelos que servem para qualquer empresa, organizados em pastas. O documento exclusivo de um cliente
-            fica na página dele, em Documentos.
+            {natureza === "CIVEL"
+              ? "Modelos de contrato com clientes, prestadores e fornecedores. Além das variáveis da empresa, use as da parte ([[parte_qualificacao]], [[parte_nome]]...) e do contrato ([[contrato_objeto]], [[contrato_valor]]...)."
+              : "Modelos que servem para qualquer empresa, organizados em pastas. O documento exclusivo de um cliente fica na página dele, em Documentos."}
           </p>
         </div>
         <div className="flex flex-wrap gap-3">
-          <Button variant="secondary" className="text-body-sm" onClick={() => router.push("/admin/templates-personalizados/novo")}>
-            Criar no editor
-          </Button>
+          {natureza === "TRABALHISTA" && (
+            <Button variant="secondary" className="text-body-sm" onClick={() => router.push("/admin/templates-personalizados/novo")}>
+              Criar no editor
+            </Button>
+          )}
           <Button
             variant="secondary"
             className="text-body-sm"
@@ -407,10 +417,27 @@ export function BibliotecaTemplates({
         </div>
       </div>
 
+      <nav aria-label="Lado da biblioteca" className="flex gap-6 border-b border-border">
+        {(["TRABALHISTA", "CIVEL"] as const).map((n) => (
+          <Link
+            key={n}
+            href={`/admin/templates-padrao?natureza=${n}`}
+            aria-current={natureza === n ? "page" : undefined}
+            className={[
+              "-mb-px border-b-2 pb-2 text-body-sm font-medium transition-colors",
+              natureza === n ? "border-salvia-600 text-ink dark:border-salvia-300" : "border-transparent text-ink-muted hover:text-ink",
+            ].join(" ")}
+          >
+            {n === "CIVEL" ? "Cível" : "Trabalhista"}
+            {contagemNaturezas && <span className="ml-1.5 text-ink-muted">· {contagemNaturezas[n]}</span>}
+          </Link>
+        ))}
+      </nav>
+
       {enviando && (
         <Card>
           <CardHeader>
-            <CardTitle>Novo documento</CardTitle>
+            <CardTitle>{natureza === "CIVEL" ? "Novo modelo cível" : "Novo documento"}</CardTitle>
             <CardDescription>
               Envie um arquivo .docx com campos [[variavel]]. Ele entra em{" "}
               <strong className="font-semibold text-ink">{tituloPasta ?? NOME_SEM_PASTA}</strong>

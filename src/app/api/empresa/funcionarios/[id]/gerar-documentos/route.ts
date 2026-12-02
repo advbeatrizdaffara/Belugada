@@ -1,4 +1,5 @@
 import { auth } from "@/auth";
+import { bloqueioNaApi } from "@/lib/funcionalidadesServidor";
 import { prisma } from "@/lib/prisma";
 import { dataIsoParaUtc, hojeEmBrasilia } from "@/lib/formatadores";
 import { registrarAtividade } from "@/lib/registrarAtividade";
@@ -44,6 +45,8 @@ export async function POST(
   if (!funcionario || !podeAgirPelaEmpresa(session, funcionario.empresaId)) {
     return Response.json({ error: "Funcionário não encontrado." }, { status: 404 });
   }
+  const bloqueio = await bloqueioNaApi(funcionario.empresaId, (f) => f.trabalhista);
+  if (bloqueio) return bloqueio;
 
   const empresa = await prisma.empresa.findUnique({ where: { id: funcionario.empresaId } });
   if (!empresa) {

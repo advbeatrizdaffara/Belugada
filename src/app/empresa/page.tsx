@@ -10,6 +10,9 @@ import { FuncionariosTabela } from "@/components/FuncionariosTabela";
 import { BotaoWhatsapp } from "@/components/BotaoWhatsapp";
 import { CardAniversariantes } from "@/components/dashboard/CardAniversariantes";
 import { proximosAniversarios } from "@/lib/aniversarios";
+import { redirect } from "next/navigation";
+import { lerFuncionalidades } from "@/lib/funcionalidadesServidor";
+import { temCivel } from "@/lib/funcionalidades";
 
 const JANELA_ANIVERSARIOS = 30;
 
@@ -55,6 +58,17 @@ function IconePessoasGrande() {
 
 export default async function EmpresaDashboard() {
   const session = await auth();
+  const funcionalidades = await lerFuncionalidades(session!.user.empresaId!);
+  if (!funcionalidades.trabalhista) {
+    if (temCivel(funcionalidades)) redirect("/empresa/contratos");
+    return (
+      <EmptyState
+        icone={<IconePessoas />}
+        titulo="Nenhuma funcionalidade liberada"
+        descricao="A assessoria ainda não liberou nenhuma funcionalidade para a sua empresa. Fale com ela pelo WhatsApp."
+      />
+    );
+  }
 
   const funcionarios = await prisma.funcionario.findMany({
     where: { empresaId: session!.user.empresaId! },

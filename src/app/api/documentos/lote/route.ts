@@ -1,4 +1,5 @@
 import { auth } from "@/auth";
+import { bloqueioNaApi } from "@/lib/funcionalidadesServidor";
 import { prisma } from "@/lib/prisma";
 import { dataIsoParaUtc, hojeEmBrasilia } from "@/lib/formatadores";
 import { listarDocumentosEmpresa } from "@/lib/documentosEmpresa";
@@ -34,6 +35,8 @@ export async function POST(req: Request) {
   if (!podeAgirPelaEmpresa(session, empresaId)) {
     return Response.json({ error: "Empresa não encontrada." }, { status: 404 });
   }
+  const bloqueio = await bloqueioNaApi(empresaId, (f) => f.trabalhista);
+  if (bloqueio) return bloqueio;
   if (!corpo.validar && (funcionarioIds.length === 0 || funcionarioIds.length > MAX_POR_CHAMADA)) {
     return Response.json({ error: `Envie de 1 a ${MAX_POR_CHAMADA} funcionários por vez.` }, { status: 400 });
   }

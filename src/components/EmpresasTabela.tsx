@@ -14,6 +14,8 @@ export interface EmpresaLinha {
   planoContratado: string | null;
   statusPagamento: string;
   funcionariosCount: number;
+  /** Rótulos das funcionalidades contratadas, com o lado de cada uma. */
+  funcionalidades: { rotulo: string; civel: boolean }[];
 }
 
 function IniciaisEmpresa({ nome }: { nome: string }) {
@@ -92,7 +94,28 @@ export function EmpresasTabela({ empresas }: { empresas: EmpresaLinha[] }) {
                   <td className="p-4 text-ink">
                     <div className="flex items-center gap-3">
                       <IniciaisEmpresa nome={empresa.razaoSocial} />
-                      <span>{empresa.razaoSocial}</span>
+                      <span>
+                        <span className="block">{empresa.razaoSocial}</span>
+                        <span className="mt-1 flex flex-wrap gap-1">
+                          {empresa.funcionalidades.length === 0 ? (
+                            <span className="text-caption text-ink-muted">Nenhuma funcionalidade</span>
+                          ) : (
+                            empresa.funcionalidades.map((f) => (
+                              <span
+                                key={f.rotulo}
+                                className={[
+                                  "px-1.5 text-caption font-semibold",
+                                  f.civel
+                                    ? "bg-areia-100 text-areia-700 dark:bg-areia-900 dark:text-areia-200"
+                                    : "bg-salvia-50 text-salvia-700 dark:bg-salvia-900 dark:text-salvia-200",
+                                ].join(" ")}
+                              >
+                                {f.rotulo}
+                              </span>
+                            ))
+                          )}
+                        </span>
+                      </span>
                     </div>
                   </td>
                   <td className="p-4 text-ink">{empresa.cnpj}</td>

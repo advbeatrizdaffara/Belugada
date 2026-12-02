@@ -18,6 +18,7 @@ const erro = (mensagem: string, status = 400): Resultado => ({ ok: false, erro: 
 export async function criarTemplateUpload(formData: FormData, empresaId: string | null): Promise<Resultado> {
   const arquivo = formData.get("arquivo");
   const nome = String(formData.get("nome") ?? "").trim();
+  const natureza = formData.get("natureza") === "CIVEL" ? "CIVEL" : "TRABALHISTA";
   const vencimentoData = formData.get("vencimentoIndividualData") as string | null;
   const vencimentoDiasRaw = formData.get("vencimentoIndividualDias") as string | null;
 
@@ -65,6 +66,7 @@ export async function criarTemplateUpload(formData: FormData, empresaId: string 
       variaveisDetectadas,
       ativo: true,
       pastaId: pasta.pastaId ?? null,
+      natureza,
       vencimentoIndividualData,
       vencimentoIndividualDias,
     },

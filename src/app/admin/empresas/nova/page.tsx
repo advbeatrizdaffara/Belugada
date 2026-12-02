@@ -9,6 +9,8 @@ import { mensagensPorCampo, primeiraMensagemDeErro } from "@/lib/schemas/comuns"
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { ListaFuncionalidades } from "@/components/FuncionalidadesEmpresa";
+import type { Funcionalidades } from "@/lib/funcionalidades";
 
 interface TemplatePersonalizado {
   id: string;
@@ -68,6 +70,12 @@ export default function NovaEmpresaPage() {
 
   const [templatesDisponiveis, setTemplatesDisponiveis] = useState<TemplatePersonalizado[]>([]);
   const [templatesSelecionados, setTemplatesSelecionados] = useState<string[]>([]);
+  const [funcionalidades, setFuncionalidades] = useState<Funcionalidades>({
+    trabalhista: false,
+    pilulas: false,
+    geracaoCivel: false,
+    gestaoCivel: false,
+  });
 
   async function buscarCnpj() {
     setErro("");
@@ -191,6 +199,7 @@ export default function NovaEmpresaPage() {
       senhaAcesso,
       plano,
       templatePersonalizadoIds: templatesSelecionados,
+      funcionalidades,
     };
 
     const resultado = empresaCadastroSchema.safeParse(payload);
@@ -376,6 +385,22 @@ export default function NovaEmpresaPage() {
 
       {etapa === 3 && (
         <Card className="space-y-3 p-6">
+          <div className="space-y-2 pb-4">
+            <p className="text-body-sm font-semibold text-ink">Funcionalidades contratadas</p>
+            <p className="text-body-sm text-ink-muted">
+              A empresa só vê o que estiver ligado. Dá para mudar depois, na aba Funcionalidades.
+            </p>
+            <ListaFuncionalidades
+              valores={funcionalidades}
+              onChange={(chave, valor) =>
+                setFuncionalidades((f) => {
+                  const novo = { ...f, [chave]: valor };
+                  if (!novo.trabalhista) novo.pilulas = false;
+                  return novo;
+                })
+              }
+            />
+          </div>
           <p className="text-body-sm text-ink-muted">
             Selecione os documentos personalizados que essa empresa vai usar (opcional, pode adicionar depois).
           </p>

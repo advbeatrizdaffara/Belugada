@@ -9,7 +9,7 @@ export default async function PedidosEmpresaPage() {
   if (!empresaId) notFound();
 
   const pedidos = await prisma.pedidoDocumento.findMany({
-    where: { empresaId },
+    where: { empresaId, natureza: "TRABALHISTA" },
     orderBy: { createdAt: "desc" },
     select: { id: true, titulo: true, descricao: true, status: true, resposta: true, createdAt: true },
   });

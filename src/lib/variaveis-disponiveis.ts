@@ -30,7 +30,9 @@ export type EscopoVariavel =
   | "funcionario" // Funcionario
   | "contrato" // Funcionario, mas só faz sentido nos contratos
   | "documento" // digitado no formulário de emissão; sem origem no banco
-  | "sistema"; // calculado na geração
+  | "sistema" // calculado na geração
+  | "parte" // ParteContrato — cliente, prestador ou fornecedor (cível)
+  | "contrato_civel"; // ContratoCivel — condições do contrato (cível)
 
 export type Formatador =
   | "dataExtenso" // 25 de julho de 2026
@@ -199,11 +201,56 @@ export const VARIAVEIS_DOCUMENTO: VariavelDisponivel[] = [
   { key: "ponto_justificativa", label: "Justificativa", tipo: "texto_longo", escopo: "documento", obrigatoria: true, documentos: ["D07"] },
 ];
 
+/* ------------------------------------------------------------------ *
+ * CÍVEL — parte (cliente, prestador, fornecedor) e condições do contrato
+ * ------------------------------------------------------------------ */
+export const VARIAVEIS_PARTE: VariavelDisponivel[] = [
+  { key: "parte_qualificacao", label: "Parte — qualificação completa", tipo: "texto", escopo: "parte", origem: "derivada", documentos: [], nota: "Frase pronta: nome, nacionalidade, estado civil, profissão, CPF e endereço (PF) ou razão social, CNPJ, sede e representante (PJ)" },
+  { key: "parte_nome", label: "Parte — nome ou razão social", tipo: "texto", escopo: "parte", origem: "Parte.nome", documentos: [] },
+  { key: "parte_nome_fantasia", label: "Parte — nome fantasia", tipo: "texto", escopo: "parte", origem: "Parte.nomeFantasia", documentos: [] },
+  { key: "parte_documento", label: "Parte — CPF ou CNPJ", tipo: "texto", escopo: "parte", origem: "derivada", documentos: [], nota: "Formatado conforme o tipo de pessoa" },
+  { key: "parte_cpf", label: "Parte — CPF (pessoa física)", tipo: "cpf", escopo: "parte", origem: "derivada", documentos: [] },
+  { key: "parte_cnpj", label: "Parte — CNPJ (pessoa jurídica)", tipo: "cnpj", escopo: "parte", origem: "derivada", documentos: [] },
+  { key: "parte_rg", label: "Parte — RG", tipo: "texto", escopo: "parte", origem: "Parte.rg", documentos: [] },
+  { key: "parte_nacionalidade", label: "Parte — nacionalidade", tipo: "texto", escopo: "parte", origem: "Parte.nacionalidade", documentos: [] },
+  { key: "parte_estado_civil", label: "Parte — estado civil", tipo: "texto", escopo: "parte", origem: "Parte.estadoCivil", documentos: [] },
+  { key: "parte_profissao", label: "Parte — profissão", tipo: "texto", escopo: "parte", origem: "Parte.profissao", documentos: [] },
+  { key: "parte_endereco_completo", label: "Parte — endereço completo", tipo: "texto", escopo: "parte", origem: "derivada", documentos: [] },
+  { key: "parte_logradouro", label: "Parte — logradouro", tipo: "texto", escopo: "parte", origem: "Parte.logradouro", documentos: [] },
+  { key: "parte_numero", label: "Parte — número", tipo: "texto", escopo: "parte", origem: "Parte.numero", documentos: [] },
+  { key: "parte_complemento", label: "Parte — complemento", tipo: "texto", escopo: "parte", origem: "Parte.complemento", documentos: [] },
+  { key: "parte_bairro", label: "Parte — bairro", tipo: "texto", escopo: "parte", origem: "Parte.bairro", documentos: [] },
+  { key: "parte_cidade", label: "Parte — cidade", tipo: "texto", escopo: "parte", origem: "Parte.cidade", documentos: [] },
+  { key: "parte_uf", label: "Parte — UF", tipo: "texto", escopo: "parte", origem: "Parte.uf", documentos: [] },
+  { key: "parte_cep", label: "Parte — CEP", tipo: "cep", escopo: "parte", origem: "Parte.cep", formatador: "cep", documentos: [] },
+  { key: "parte_email", label: "Parte — e-mail", tipo: "texto", escopo: "parte", origem: "Parte.email", documentos: [] },
+  { key: "parte_telefone", label: "Parte — telefone", tipo: "telefone", escopo: "parte", origem: "Parte.telefone", formatador: "telefone", documentos: [] },
+  { key: "parte_representante_nome", label: "Parte — representante legal", tipo: "texto", escopo: "parte", origem: "Parte.representanteNome", documentos: [] },
+  { key: "parte_representante_cpf", label: "Parte — CPF do representante", tipo: "cpf", escopo: "parte", origem: "Parte.representanteCpf", formatador: "cpf", documentos: [] },
+  { key: "parte_representante_cargo", label: "Parte — cargo do representante", tipo: "texto", escopo: "parte", origem: "Parte.representanteCargo", documentos: [] },
+];
+
+export const VARIAVEIS_CONTRATO_CIVEL: VariavelDisponivel[] = [
+  { key: "contrato_objeto", label: "Contrato — objeto", tipo: "texto", escopo: "contrato_civel", origem: "Contrato.objeto", documentos: [] },
+  { key: "contrato_valor", label: "Contrato — valor (com extenso)", tipo: "moeda", escopo: "contrato_civel", origem: "Contrato.valor", formatador: "moedaExtenso", documentos: [] },
+  { key: "contrato_valor_simples", label: "Contrato — valor", tipo: "moeda", escopo: "contrato_civel", origem: "Contrato.valor", formatador: "moeda", documentos: [] },
+  { key: "contrato_periodicidade", label: "Contrato — periodicidade do valor", tipo: "texto", escopo: "contrato_civel", origem: "derivada", documentos: [], nota: "por mês, valor único, por ano..." },
+  { key: "contrato_forma_pagamento", label: "Contrato — forma de pagamento", tipo: "texto", escopo: "contrato_civel", origem: "Contrato.formaPagamento", documentos: [] },
+  { key: "contrato_inicio", label: "Contrato — início da vigência", tipo: "data", escopo: "contrato_civel", origem: "Contrato.inicioVigencia", formatador: "dataCurta", documentos: [] },
+  { key: "contrato_fim", label: "Contrato — fim da vigência", tipo: "data", escopo: "contrato_civel", origem: "Contrato.fimVigencia", formatador: "dataCurta", documentos: [] },
+  { key: "contrato_prazo", label: "Contrato — prazo por extenso", tipo: "texto", escopo: "contrato_civel", origem: "derivada", documentos: [], nota: "\"12 (doze) meses\" ou \"prazo indeterminado\"" },
+  { key: "contrato_aviso_previo_dias", label: "Contrato — aviso prévio (dias)", tipo: "numero", escopo: "contrato_civel", origem: "Contrato.avisoPrevioDias", formatador: "numeroExtenso", genero: "m", documentos: [] },
+  { key: "contrato_indice_reajuste", label: "Contrato — índice de reajuste", tipo: "texto", escopo: "contrato_civel", origem: "Contrato.indiceReajuste", documentos: [] },
+  { key: "contrato_multa_rescisao", label: "Contrato — multa por rescisão", tipo: "texto", escopo: "contrato_civel", origem: "Contrato.multaRescisao", documentos: [] },
+];
+
 export const VARIAVEIS_DISPONIVEIS: VariavelDisponivel[] = [
   ...VARIAVEIS_EMPRESA,
   ...VARIAVEIS_FUNCIONARIO,
   ...VARIAVEIS_SISTEMA,
   ...VARIAVEIS_DOCUMENTO,
+  ...VARIAVEIS_PARTE,
+  ...VARIAVEIS_CONTRATO_CIVEL,
 ];
 
 /** Chaves de tipo 'lista' que são impressas em branco — nunca geram loop nem formulário. */

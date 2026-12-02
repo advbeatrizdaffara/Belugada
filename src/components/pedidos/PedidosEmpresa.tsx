@@ -14,12 +14,43 @@ export interface PedidoResumo {
   status: StatusPedido;
   resposta: string | null;
   criadoEm: string; // já formatado
+  /** Só nos pedidos de contrato */
+  parteNome?: string | null;
+  prazoDesejado?: string | null; // já formatado
 }
 
-export function PedidosEmpresa({ pedidos }: { pedidos: PedidoResumo[] }) {
+const TEXTOS = {
+  TRABALHISTA: {
+    novoDescricao: "A assessoria jurídica prepara o documento e ele aparece na pasta certa para a sua empresa.",
+    pergunta: "Qual documento você precisa?",
+    exemploTitulo: "Ex.: aditivo de jornada 6x1",
+    exemploCaso:
+      "Para quem é, a partir de quando, o que muda. Ex.: setor de vendas passa a trabalhar de segunda a sábado a partir de 01/02.",
+  },
+  CIVEL: {
+    novoDescricao:
+      "Para casos que nenhum modelo cobre. A assessoria prepara o contrato e ele aparece em Novo contrato, na pasta só da sua empresa.",
+    pergunta: "Que contrato você precisa?",
+    exemploTitulo: "Ex.: manutenção de fornos com atendimento de emergência",
+    exemploCaso:
+      "O que o contrato precisa resolver, valores combinados, prazos, multas. Ex.: atendimento em até 4 horas, inclusive aos domingos.",
+  },
+} as const;
+
+export function PedidosEmpresa({
+  pedidos,
+  natureza = "TRABALHISTA",
+}: {
+  pedidos: PedidoResumo[];
+  natureza?: "TRABALHISTA" | "CIVEL";
+}) {
   const router = useRouter();
+  const textos = TEXTOS[natureza];
+  const civel = natureza === "CIVEL";
   const [titulo, setTitulo] = useState("");
   const [descricao, setDescricao] = useState("");
+  const [parteNome, setParteNome] = useState("");
+  const [prazoDesejado, setPrazoDesejado] = useState("");
   const [erros, setErros] = useState<Record<string, string>>({});
   const [erro, setErro] = useState("");
   const [enviando, setEnviando] = useState(false);
@@ -35,7 +66,7 @@ export function PedidosEmpresa({ pedidos }: { pedidos: PedidoResumo[] }) {
     const res = await fetch("/api/empresa/pedidos", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ titulo, descricao }),
+      body: JSON.stringify({ titulo, descricao, natureza, parteNome, prazoDesejado }),
     }).catch(() => null);
     const data = await res?.json().catch(() => ({}));
     setEnviando(false);
@@ -46,6 +77,8 @@ export function PedidosEmpresa({ pedidos }: { pedidos: PedidoResumo[] }) {
     }
     setTitulo("");
     setDescricao("");
+    setParteNome("");
+    setPrazoDesejado("");
     setEnviado(true);
     router.refresh();
   }
@@ -69,21 +102,21 @@ export function PedidosEmpresa({ pedidos }: { pedidos: PedidoResumo[] }) {
         <CardHeader>
           <CardTitle>Novo pedido</CardTitle>
           <CardDescription>
-            A assessoria jurídica prepara o documento e ele aparece na pasta certa para a sua empresa.
+            {textos.novoDescricao}
           </CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={enviar} className="space-y-4" noValidate>
             <div>
               <label htmlFor="pedido-titulo" className="label">
-                Qual documento você precisa?
+                {textos.pergunta}
               </label>
               <input
                 id="pedido-titulo"
                 value={titulo}
                 onChange={(e) => setTitulo(e.target.value)}
                 maxLength={LIMITES_PEDIDO.titulo}
-                placeholder="Ex.: aditivo de jornada 6x1"
+                placeholder={textos.exemploTitulo}
                 aria-invalid={!!erros.titulo}
                 aria-describedby={erros.titulo ? "pedido-titulo-erro" : undefined}
                 className="input"
@@ -104,7 +137,7 @@ export function PedidosEmpresa({ pedidos }: { pedidos: PedidoResumo[] }) {
                 onChange={(e) => setDescricao(e.target.value)}
                 rows={5}
                 maxLength={LIMITES_PEDIDO.descricao}
-                placeholder="Para quem é, a partir de quando, o que muda. Ex.: setor de vendas passa a trabalhar de segunda a sábado a partir de 01/02."
+                placeholder={textos.exemploCaso}
                 aria-invalid={!!erros.descricao}
                 aria-describedby={erros.descricao ? "pedido-descricao-erro" : undefined}
                 className="input resize-y"
@@ -115,6 +148,41 @@ export function PedidosEmpresa({ pedidos }: { pedidos: PedidoResumo[] }) {
                 </p>
               )}
             </div>
+            {civel && (
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="pedido-parte" className="label">
+                    Com quem é o contrato (opcional)
+                  </label>
+                  <input
+                    id="pedido-parte"
+                    value={parteNome}
+                    onChange={(e) => setParteNome(e.target.value)}
+                    maxLength={LIMITES_PEDIDO.titulo}
+                    placeholder="Nome do cliente, prestador ou fornecedor"
+                    aria-invalid={!!erros.parteNome}
+                    className="input"
+                  />
+                  {erros.parteNome && <p className="mt-1 text-caption text-red-600 dark:text-red-400">{erros.parteNome}</p>}
+                </div>
+                <div>
+                  <label htmlFor="pedido-prazo" className="label">
+                    Para quando precisa (opcional)
+                  </label>
+                  <input
+                    id="pedido-prazo"
+                    type="date"
+                    value={prazoDesejado}
+                    onChange={(e) => setPrazoDesejado(e.target.value)}
+                    aria-invalid={!!erros.prazoDesejado}
+                    className="input"
+                  />
+                  {erros.prazoDesejado && (
+                    <p className="mt-1 text-caption text-red-600 dark:text-red-400">{erros.prazoDesejado}</p>
+                  )}
+                </div>
+              </div>
+            )}
             {erro && (
               <p role="alert" className="text-body-sm text-red-600 dark:text-red-400">
                 {erro}
@@ -148,6 +216,13 @@ export function PedidosEmpresa({ pedidos }: { pedidos: PedidoResumo[] }) {
                       {ROTULOS_STATUS_PEDIDO[p.status]}
                     </span>
                   </div>
+                  {(p.parteNome || p.prazoDesejado) && (
+                    <p className="text-caption text-ink-muted">
+                      {[p.parteNome && `Com ${p.parteNome}`, p.prazoDesejado && `para ${p.prazoDesejado}`]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </p>
+                  )}
                   <p className="whitespace-pre-line text-body-sm text-ink-muted">{p.descricao}</p>
                   {p.resposta && (
                     <p className="border-l-2 border-salvia-400 pl-3 text-body-sm text-ink">

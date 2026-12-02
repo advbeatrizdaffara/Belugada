@@ -1,3 +1,4 @@
+import type { NaturezaDocumento } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import type { PastaResumo } from "@/lib/pastas";
 
@@ -13,21 +14,25 @@ export interface DocumentoEmpresa {
 }
 
 /**
- * Todos os documentos que uma empresa pode gerar. Fonte única pras telas de
- * geração, pra aba Documentos e pra rota de geração (que usa isto pra barrar
- * template de outro cliente).
+ * Todos os documentos que uma empresa pode gerar, de um dos lados
+ * (trabalhista por padrão; cível nos contratos). Fonte única pras telas de
+ * geração, pra aba Documentos e pras rotas de geração (que usam isto pra
+ * barrar template de outro cliente ou do outro lado).
  */
-export async function listarDocumentosEmpresa(empresaId: string): Promise<DocumentoEmpresa[]> {
+export async function listarDocumentosEmpresa(
+  empresaId: string,
+  natureza: NaturezaDocumento = "TRABALHISTA"
+): Promise<DocumentoEmpresa[]> {
   const [padrao, personalizados, exclusivos] = await Promise.all([
     prisma.empresaTemplatePadrao.findMany({
-      where: { empresaId, template: { ativo: true } },
+      where: { empresaId, template: { ativo: true, natureza } },
       include: { template: true },
     }),
     prisma.empresaTemplatePersonalizado.findMany({
-      where: { empresaId, template: { ativo: true } },
+      where: { empresaId, template: { ativo: true, natureza } },
       include: { template: true },
     }),
-    prisma.templateDocumento.findMany({ where: { empresaId, ativo: true } }),
+    prisma.templateDocumento.findMany({ where: { empresaId, ativo: true, natureza } }),
   ]);
 
   const porId = new Map<string, DocumentoEmpresa>();
@@ -57,7 +62,11 @@ export async function listarDocumentosEmpresa(empresaId: string): Promise<Docume
   return [...porId.values()].sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
 }
 
-/** Pastas da biblioteca, na ordem definida pelo admin. */
-export async function listarPastas(): Promise<PastaResumo[]> {
-  return prisma.pastaDocumento.findMany({ orderBy: [{ ordem: "asc" }, { nome: "asc" }], select: { id: true, nome: true } });
+/** Pastas da biblioteca de um dos lados, na ordem definida pelo admin. */
+export async function listarPastas(natureza: NaturezaDocumento = "TRABALHISTA"): Promise<PastaResumo[]> {
+  return prisma.pastaDocumento.findMany({
+    where: { natureza },
+    orderBy: [{ ordem: "asc" }, { nome: "asc" }],
+    select: { id: true, nome: true },
+  });
 }

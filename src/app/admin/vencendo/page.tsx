@@ -18,8 +18,10 @@ export default async function AdminVencendoPage() {
         itens={itens}
         janelaDias={JANELA_DIAS}
         mostrarEmpresa
-        hrefFuncionario={(i) =>
-          i.funcionarioId
+        hrefItem={(i) =>
+          i.contratoId
+            ? `/admin/empresas/${i.empresaId}/contratos/${i.contratoId}`
+            : i.funcionarioId
             ? `/admin/empresas/${i.empresaId}/funcionarios/${i.funcionarioId}`
             : `/admin/empresas/${i.empresaId}?aba=dados`
         }
