@@ -1,6 +1,7 @@
 'use server'
 
 import { Prisma } from '@prisma/client'
+import { auth } from '@/auth'
 import { prisma } from '@/lib/prisma'
 import { extrairVariaveisUsadas, TipTapNode } from '@/lib/renderizar-template-editor'
 
@@ -12,6 +13,13 @@ interface SalvarTemplateInput {
 }
 
 export async function salvarTemplate(input: SalvarTemplateInput) {
+  // Server Action responde a POST direto, mesmo fora da tela do editor
+  // (ver guia de Data Security do Next): a checagem tem que estar aqui.
+  const session = await auth()
+  if (!session || session.user.papel !== 'ADMIN') {
+    throw new Error('Não autorizado')
+  }
+
   const { templateId, nome, empresaId, conteudoJson } = input
 
   const conteudo = JSON.parse(conteudoJson) as TipTapNode
