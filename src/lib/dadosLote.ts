@@ -1,0 +1,73 @@
+import type { Empresa, Funcionario } from "@prisma/client";
+import { prisma } from "@/lib/prisma";
+import { listarDocumentosEmpresa } from "@/lib/documentosEmpresa";
+import { VARIAVEIS_DISPONIVEIS } from "@/lib/variaveis-disponiveis";
+
+function vazio(valor: unknown): boolean {
+  return valor === null || valor === undefined || (typeof valor === "string" && valor.trim() === "");
+}
+
+/** Chaves do catálogo que dependem de um campo de `modelo` e que estão vazias neste registro. */
+function chavesVazias(modelo: "Empresa" | "Funcionario", registro: Empresa | Funcionario): string[] {
+  const r = registro as unknown as Record<string, unknown>;
+  const faltando: string[] = [];
+  for (const v of VARIAVEIS_DISPONIVEIS) {
+    if (v.origem === "derivada") {
+      // endereço completo: sem logradouro não há o que montar
+      const dono = v.key.startsWith("empresa_") ? "Empresa" : "Funcionario";
+      if (dono === modelo && vazio(r.logradouro)) faltando.push(v.key);
+      continue;
+    }
+    // "Empresa.cidade (default)" → modelo Empresa, campo cidade
+    const [, m, campo] = (v.origem ?? "").match(/^(\w+)\.(\w+)/) ?? [];
+    if (m === modelo && campo && vazio(r[campo])) faltando.push(v.key);
+  }
+  return faltando;
+}
+
+export interface FuncionarioLote {
+  id: string;
+  nomeCompleto: string;
+  cargo: string | null;
+  departamento: string | null;
+  /** Chaves do catálogo cujo dado está vazio no cadastro deste funcionário. */
+  faltando: string[];
+}
+
+export interface DocumentoLote {
+  id: string;
+  nome: string;
+  finalidade: "PACK" | "CONTRATO" | "AVULSO";
+  variaveisDetectadas: string[];
+}
+
+export interface DadosLote {
+  documentos: DocumentoLote[];
+  funcionarios: FuncionarioLote[];
+  /** Chaves do catálogo cujo dado está vazio no cadastro da empresa. */
+  empresaFaltando: string[];
+}
+
+/** Tudo que a tela de geração em lote precisa de uma empresa, já checado no servidor. */
+export async function carregarDadosLote(empresaId: string): Promise<DadosLote | null> {
+  const [empresa, documentos, funcionarios] = await Promise.all([
+    prisma.empresa.findUnique({ where: { id: empresaId } }),
+    listarDocumentosEmpresa(empresaId),
+    prisma.funcionario.findMany({ where: { empresaId }, orderBy: { nomeCompleto: "asc" } }),
+  ]);
+  if (!empresa) return null;
+
+  return {
+    documentos: documentos
+      .map((d) => ({ id: d.id, nome: d.nome, finalidade: d.finalidade, variaveisDetectadas: d.variaveisDetectadas }))
+      .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR")),
+    funcionarios: funcionarios.map((f) => ({
+      id: f.id,
+      nomeCompleto: f.nomeCompleto,
+      cargo: f.cargo,
+      departamento: f.departamento,
+      faltando: chavesVazias("Funcionario", f),
+    })),
+    empresaFaltando: chavesVazias("Empresa", empresa),
+  };
+}

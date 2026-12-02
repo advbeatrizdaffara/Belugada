@@ -2,6 +2,7 @@ import { Sidebar } from "./Sidebar";
 
 const LINKS = [
   { href: "/admin/empresas", rotulo: "Empresas" },
+  { href: "/admin/criar-documento", rotulo: "Criar documento" },
   { href: "/admin/funcionarios", rotulo: "Funcionários" },
   { href: "/admin/documentos", rotulo: "Documentos gerados" },
   { href: "/admin/templates-padrao", rotulo: "Biblioteca de documentos" },

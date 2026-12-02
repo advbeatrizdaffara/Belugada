@@ -1,0 +1,129 @@
+import type { Empresa, Funcionario, TemplateDocumento } from "@prisma/client";
+import PizZip from "pizzip";
+import Docxtemplater from "docxtemplater";
+import { supabaseAdmin } from "@/lib/supabaseAdmin";
+import { mapearVariaveis } from "@/lib/mapearVariaveis";
+import { renderizarTemplateEditor, type TipTapNode } from "@/lib/renderizar-template-editor";
+import { sanitizarNomeArquivo } from "@/lib/sanitizarNomeArquivo";
+import { resolverDataVencimento } from "@/lib/obterDataVencimento";
+import { criarDocumentoGeradoComAuditoria, hashConteudo } from "@/lib/auditoriaDocumento";
+import { criarSchemaDocumento } from "@/lib/schemas/documentoDinamico";
+import { mensagensPorCampo, primeiraMensagemDeErro } from "@/lib/schemas/comuns";
+import { resolverPeriodosFerias, validarFracionamentoFerias, type PeriodoFeriasInput } from "@/lib/listasDocumento";
+
+const TIPO_DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+
+export type ValidacaoDocumento =
+  | { ok: true; dados: Record<string, unknown> }
+  | { ok: false; erro: string; camposInvalidos?: Record<string, string> };
+
+/**
+ * Valida os campos de escopo "documento" (formulário de emissão) contra o
+ * catálogo — o schema sai de variaveisDetectadas, sem nada fixo por documento.
+ */
+export function validarDadosDocumento(template: TemplateDocumento, dadosEntrada: unknown): ValidacaoDocumento {
+  const validacao = criarSchemaDocumento(template.variaveisDetectadas).safeParse(dadosEntrada ?? {});
+  if (!validacao.success) {
+    return {
+      ok: false,
+      erro: primeiraMensagemDeErro(validacao.error) || "Dados do formulário inválidos.",
+      camposInvalidos: mensagensPorCampo(validacao.error),
+    };
+  }
+
+  const dados: Record<string, unknown> = { ...validacao.data };
+  if (Array.isArray(dados.ferias_periodos)) {
+    const erro = validarFracionamentoFerias(resolverPeriodosFerias(dados.ferias_periodos as PeriodoFeriasInput[]));
+    if (erro) return { ok: false, erro };
+  }
+  return { ok: true, dados };
+}
+
+export interface GerarDocumentoParams {
+  template: TemplateDocumento;
+  funcionario: Funcionario;
+  empresa: Empresa;
+  /** Já validado por validarDadosDocumento. */
+  dadosDocumento: Record<string, unknown>;
+  dataGeracao: Date;
+  dataAssinatura: Date;
+  usuarioId: string;
+  usuarioNome: string | null;
+}
+
+export type ResultadoGerarDocumento = { ok: true; documentoId: string } | { ok: false; erro: string };
+
+/**
+ * Preenche um template para um funcionário, salva o .docx no Storage e
+ * registra o DocumentoGerado com auditoria. Não mexe no status do funcionário
+ * nem notifica — quem chama decide (geração individual ou em lote).
+ */
+export async function gerarDocumento(p: GerarDocumentoParams): Promise<ResultadoGerarDocumento> {
+  const { template, funcionario, empresa, dadosDocumento } = p;
+  const dados = mapearVariaveis(funcionario, empresa, {
+    dataGeracao: p.dataGeracao,
+    dataAssinatura: p.dataAssinatura,
+    dadosDocumento,
+  });
+
+  let buffer: Buffer;
+  let templateHash: string;
+
+  if (template.origem === "EDITOR") {
+    // Templates criados no site (TipTap), sem arquivo .docx
+    if (!template.conteudo) return { ok: false, erro: "Template sem conteúdo salvo." };
+    try {
+      const html = renderizarTemplateEditor(template.conteudo as unknown as TipTapNode, dados);
+      // @ts-expect-error - html-to-docx não tem tipos oficiais
+      const HTMLtoDOCX = (await import("html-to-docx")).default;
+      buffer = await HTMLtoDOCX(`<div>${html}</div>`, undefined, { table: { row: { cantSplit: true } } });
+      templateHash = hashConteudo(JSON.stringify(template.conteudo));
+    } catch (err) {
+      console.error("Erro ao converter template do editor em .docx:", err);
+      return { ok: false, erro: "Erro ao gerar o documento a partir do editor." };
+    }
+  } else {
+    if (!template.arquivoOriginalUrl) return { ok: false, erro: "Template sem arquivo original vinculado." };
+
+    const { data: arquivoOriginal, error } = await supabaseAdmin.storage
+      .from("templates")
+      .download(template.arquivoOriginalUrl);
+    if (error || !arquivoOriginal) return { ok: false, erro: "Falha ao baixar o template original." };
+
+    const original = Buffer.from(await arquivoOriginal.arrayBuffer());
+    try {
+      const doc = new Docxtemplater(new PizZip(original), {
+        delimiters: { start: "[[", end: "]]" },
+        paragraphLoop: true,
+        linebreaks: true,
+      });
+      doc.render(dados);
+      buffer = doc.getZip().generate({ type: "nodebuffer" });
+      templateHash = hashConteudo(original);
+    } catch {
+      return { ok: false, erro: "Erro ao preencher variáveis. Confira se o template usa [[campo]] corretamente." };
+    }
+  }
+
+  const caminhoSaida = `${funcionario.id}/${Date.now()}-${sanitizarNomeArquivo(template.nome)}.docx`;
+  const { error: erroUpload } = await supabaseAdmin.storage
+    .from("documentos-gerados")
+    .upload(caminhoSaida, buffer, { contentType: TIPO_DOCX });
+  if (erroUpload) return { ok: false, erro: "Falha ao salvar o documento gerado." };
+
+  const documento = await criarDocumentoGeradoComAuditoria({
+    funcionarioId: funcionario.id,
+    templateId: template.id,
+    templateNome: template.nome,
+    templateHash,
+    urlPdf: caminhoSaida, // guarda o caminho do .docx
+    dataVencimento: resolverDataVencimento(template, funcionario, p.dataGeracao),
+    variaveisUsadas: dados,
+    // Snapshot pronto pra Json do Prisma — Date vira ISO string.
+    dadosEntrada: JSON.parse(JSON.stringify(dadosDocumento)),
+    usuarioId: p.usuarioId,
+    usuarioNome: p.usuarioNome,
+  });
+
+  return { ok: true, documentoId: documento.id };
+}

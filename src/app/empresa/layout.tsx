@@ -11,6 +11,7 @@ import { lerPreferencias } from "@/lib/preferencias";
 const LINKS = [
   { href: "/empresa", rotulo: "Funcionários" },
   { href: "/empresa/funcionarios/novo", rotulo: "+ Novo funcionário" },
+  { href: "/empresa/gerar-em-lote", rotulo: "Gerar em lote" },
   { href: "/empresa/configuracoes", rotulo: "Configurações" },
 ];
 
