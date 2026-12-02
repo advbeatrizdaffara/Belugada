@@ -6,7 +6,7 @@
 
 const DIA_MS = 86_400_000;
 
-export type TipoPrazo = "EXPERIENCIA_1" | "EXPERIENCIA_FIM" | "BANCO_HORAS" | "BANCO_HORAS_EMPRESA";
+export type TipoPrazo = "EXPERIENCIA_1" | "EXPERIENCIA_FIM" | "BANCO_HORAS" | "BANCO_HORAS_EMPRESA" | "RETORNO_AFASTAMENTO";
 
 /** Antecedência dos avisos. Experiência é curta, por isso avisa mais perto. */
 export const MARCOS_PRAZO: Record<TipoPrazo, number[]> = {
@@ -14,6 +14,7 @@ export const MARCOS_PRAZO: Record<TipoPrazo, number[]> = {
   EXPERIENCIA_FIM: [15, 7, 2],
   BANCO_HORAS: [30, 15, 7],
   BANCO_HORAS_EMPRESA: [30, 15, 7],
+  RETORNO_AFASTAMENTO: [15, 7, 1],
 };
 
 export const ROTULOS_PRAZO: Record<TipoPrazo, string> = {
@@ -21,6 +22,7 @@ export const ROTULOS_PRAZO: Record<TipoPrazo, string> = {
   EXPERIENCIA_FIM: "Fim da experiência",
   BANCO_HORAS: "Fim do banco de horas",
   BANCO_HORAS_EMPRESA: "Fim do banco de horas da empresa",
+  RETORNO_AFASTAMENTO: "Retorno de afastamento",
 };
 
 export const ACAO_PRAZO: Record<TipoPrazo, string> = {
@@ -28,6 +30,7 @@ export const ACAO_PRAZO: Record<TipoPrazo, string> = {
   EXPERIENCIA_FIM: "Decidir: efetivar ou desligar.",
   BANCO_HORAS: "Compensar o saldo ou renovar o acordo.",
   BANCO_HORAS_EMPRESA: "Vale para quem não tem acordo próprio. Compensar o saldo ou renovar.",
+  RETORNO_AFASTAMENTO: "Preparar a volta ou atualizar a data, se o afastamento for prorrogado.",
 };
 
 /** Máximo legal do contrato de experiência (CLT, art. 445, parágrafo único). */
@@ -75,6 +78,8 @@ export interface FuncionarioPrazos {
   experienciaDias2: number | null;
   experienciaEncerrada: boolean;
   bancoHorasFim: Date | null;
+  afastadoDesde: Date | null;
+  retornoPrevisto: Date | null;
 }
 
 export interface EmpresaPrazos {
@@ -113,6 +118,15 @@ export function prazosDoFuncionario(f: FuncionarioPrazos, e: EmpresaPrazos): Pra
       tipo: "BANCO_HORAS",
       data: inicioDoDiaUtc(f.bancoHorasFim),
       chave: `BANCO_HORAS:${f.id}:${dataIso(f.bancoHorasFim)}`,
+    });
+  }
+
+  // Afastamento (contrato suspenso) com volta marcada
+  if (f.afastadoDesde && f.retornoPrevisto) {
+    prazos.push({
+      tipo: "RETORNO_AFASTAMENTO",
+      data: inicioDoDiaUtc(f.retornoPrevisto),
+      chave: `RETORNO_AFASTAMENTO:${f.id}:${dataIso(f.retornoPrevisto)}`,
     });
   }
 

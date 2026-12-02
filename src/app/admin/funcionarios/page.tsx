@@ -64,6 +64,7 @@ export default async function AdminFuncionariosPage({ searchParams }: PageProps)
               cargo: f.cargo,
               statusDocumentacao: f.statusDocumentacao,
               desligado: !!f.dataDesligamento,
+              afastado: !!f.afastadoDesde,
               incompleto: camposFaltando(f).length > 0,
               empresaId: f.empresa.id,
               empresaNome: f.empresa.razaoSocial,

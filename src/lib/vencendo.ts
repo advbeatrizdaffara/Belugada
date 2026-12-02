@@ -60,6 +60,8 @@ export async function coletarVencimentos(filtro: { empresaId?: string } = {}): P
         experienciaDias2: true,
         experienciaEncerrada: true,
         bancoHorasFim: true,
+        afastadoDesde: true,
+        retornoPrevisto: true,
       },
     }),
     prisma.documentoGerado.findMany({

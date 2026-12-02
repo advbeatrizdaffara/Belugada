@@ -107,6 +107,7 @@ export default async function EmpresaDashboard() {
               cargo: f.cargo,
               statusDocumentacao: f.statusDocumentacao,
               desligado: !!f.dataDesligamento,
+              afastado: !!f.afastadoDesde,
               incompleto: camposFaltando(f).length > 0,
             }))}
           />

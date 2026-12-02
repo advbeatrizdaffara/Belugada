@@ -8,6 +8,7 @@ import ExcluirFuncionarioButton from "@/components/ExcluirFuncionarioButton";
 import { ListaDocumentosGerados } from "@/components/documentos/ListaDocumentosGerados";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/Card";
 import { PrazosFuncionarioCard } from "@/components/prazos/PrazosFuncionarioCard";
+import { AfastamentoCard } from "@/components/prazos/AfastamentoCard";
 import { PreCadastroCard } from "@/components/preCadastro/PreCadastroCard";
 import { situacaoPreCadastro } from "@/lib/situacaoPreCadastro";
 import { dataIso } from "@/lib/prazos";
@@ -90,6 +91,17 @@ export default async function FuncionarioDetalhePage({
           primeiroNome={funcionario.nomeCompleto.trim().split(/\s+/)[0]}
           telefone={funcionario.telefone}
           situacao={preCadastro}
+        />
+      )}
+
+      {!funcionario.dataDesligamento && (
+        <AfastamentoCard
+          funcionarioId={funcionario.id}
+          atual={{
+            afastadoDesde: funcionario.afastadoDesde ? dataIso(funcionario.afastadoDesde) : "",
+            retornoPrevisto: funcionario.retornoPrevisto ? dataIso(funcionario.retornoPrevisto) : "",
+            motivo: funcionario.motivoAfastamento ?? "",
+          }}
         />
       )}
 

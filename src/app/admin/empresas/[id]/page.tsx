@@ -269,6 +269,8 @@ export default async function EmpresaDetalhePage({
                           {f.nomeCompleto}
                           {f.dataDesligamento ? (
                             <span className="ml-2 text-caption font-normal text-ink-muted">Desligado</span>
+                          ) : f.afastadoDesde ? (
+                            <span className="ml-2 text-caption font-normal text-areia-700 dark:text-areia-300">Afastado</span>
                           ) : (
                             camposFaltando(f).length > 0 && (
                               <span className="ml-2 text-caption font-normal text-amber-700 dark:text-amber-300">Cadastro incompleto</span>

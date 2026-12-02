@@ -13,6 +13,8 @@ export interface FuncionarioLinhaAdmin {
   desligado?: boolean;
   /** Falta algum dado essencial (comum depois de importar por planilha). */
   incompleto?: boolean;
+  /** Afastamento em curso (contrato suspenso). */
+  afastado?: boolean;
   empresaId: string;
   empresaNome: string;
 }
@@ -65,6 +67,10 @@ export function FuncionariosTabelaAdmin({ funcionarios }: { funcionarios: Funcio
                   <span>{f.nomeCompleto}</span>
                   {f.desligado ? (
                     <span className="rounded-pa-full border border-border px-2 py-0.5 text-caption text-ink-muted">Desligado</span>
+                  ) : f.afastado ? (
+                    <span className="rounded-pa-full bg-areia-100 px-2 py-0.5 text-caption text-areia-700 dark:bg-areia-900 dark:text-areia-200">
+                      Afastado
+                    </span>
                   ) : (
                     f.incompleto && (
                       <span className="rounded-pa-full bg-amber-50 px-2 py-0.5 text-caption text-amber-700 dark:bg-amber-950 dark:text-amber-300">

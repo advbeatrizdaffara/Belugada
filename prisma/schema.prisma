@@ -230,6 +230,11 @@ model Funcionario {
   bancoHorasFim        DateTime?
 
   documentosGerados   DocumentoGerado[]
+  // Afastamento (contrato suspenso): preenchido enquanto a pessoa está
+  // afastada; encerrar o afastamento limpa os três campos.
+  afastadoDesde       DateTime?
+  retornoPrevisto     DateTime?
+  motivoAfastamento   String?
   // Pediu para não receber as pílulas do regulamento (link no rodapé do e-mail)
   pilulasDesativadas  Boolean              @default(false)
   convitesPreCadastro ConvitePreCadastro[]
