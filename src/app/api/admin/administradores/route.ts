@@ -1,11 +1,10 @@
 import { auth } from "@/auth";
+import { resend, REMETENTE } from "@/lib/email";
 import { prisma } from "@/lib/prisma";
-import { Resend } from "resend";
 import bcrypt from "bcryptjs";
 import crypto from "crypto";
 import { Prisma } from "@prisma/client";
 
-const resend = new Resend(process.env.RESEND_API_KEY);
 
 const VALIDADE_CONVITE_MS = 7 * 24 * 60 * 60 * 1000; // 7 dias
 
@@ -37,7 +36,7 @@ export async function POST(req: Request) {
     const link = `${process.env.NEXT_PUBLIC_APP_URL}/redefinir-senha?token=${tokenReset}`;
 
     await resend.emails.send({
-      from: "onboarding@resend.dev",
+      from: REMETENTE,
       to: emailOuLogin,
       subject: "Convite para acessar o PACTA como administrador",
       html: `<p>Você foi convidado para acessar o PACTA como administrador.</p><p>Clique para definir sua senha (link válido por 7 dias):</p><a href="${link}">${link}</a>`,

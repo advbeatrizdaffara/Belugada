@@ -1,7 +1,6 @@
 import { prisma } from "@/lib/prisma";
-import { Resend } from "resend";
+import { resend, REMETENTE } from "@/lib/email";
 
-const resend = new Resend(process.env.RESEND_API_KEY);
 
 interface NotificarFeedbackParams {
   texto: string;
@@ -34,7 +33,7 @@ export async function notificarFeedbackPorEmail({ texto, paginaOrigem, autorNome
     await Promise.all(
       admins.map((admin) =>
         resend.emails.send({
-          from: "onboarding@resend.dev",
+          from: REMETENTE,
           to: admin.emailOuLogin,
           subject: "Nova nota de feedback — PACTA",
           html,

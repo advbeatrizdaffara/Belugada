@@ -1,10 +1,9 @@
 import { prisma } from "@/lib/prisma";
-import { Resend } from "resend";
+import { resend, REMETENTE } from "@/lib/email";
 import { preferenciaEmailAtiva } from "@/lib/preferencias";
 import { ROTULOS_TIPO_ATIVIDADE } from "@/lib/notificacoes";
 import type { TipoAtividade } from "@prisma/client";
 
-const resend = new Resend(process.env.RESEND_API_KEY);
 
 interface NotificarPorEmailParams {
   tipo: TipoAtividade;
@@ -39,7 +38,7 @@ export async function notificarPorEmail({ tipo, descricao, empresaId }: Notifica
     await Promise.all(
       destinatarios.map((to) =>
         resend.emails.send({
-          from: "onboarding@resend.dev",
+          from: REMETENTE,
           to,
           subject: ROTULOS_TIPO_ATIVIDADE[tipo],
           html: `<p>${descricao}</p>`,

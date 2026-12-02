@@ -1,8 +1,7 @@
 import { prisma } from "@/lib/prisma";
-import { Resend } from "resend";
+import { resend, REMETENTE } from "@/lib/email";
 import crypto from "crypto";
 
-const resend = new Resend(process.env.RESEND_API_KEY);
 
 export async function POST(req: Request) {
   const { emailOuLogin } = await req.json();
@@ -25,7 +24,7 @@ export async function POST(req: Request) {
   const link = `${process.env.NEXT_PUBLIC_APP_URL}/redefinir-senha?token=${token}`;
 
   await resend.emails.send({
-    from: "onboarding@resend.dev", // troque pelo seu domínio verificado depois
+    from: REMETENTE,
     to: usuario.emailOuLogin,
     subject: "Redefinição de senha",
     html: `<p>Clique para redefinir sua senha (expira em 30 minutos):</p><a href="${link}">${link}</a>`,

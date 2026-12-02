@@ -8,6 +8,8 @@ import { ExcluirEmpresaCard } from "@/components/ExcluirEmpresaCard";
 import { PrazosEmpresaCard } from "@/components/prazos/PrazosEmpresaCard";
 import { dataIso } from "@/lib/prazos";
 import { camposFaltando } from "@/lib/cadastroFuncionario";
+import { PilulasEmpresa } from "@/components/pilulas/PilulasEmpresa";
+import { destinatariosPilulas } from "@/lib/pilulas";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/Card";
 import { BadgeStatus } from "@/components/ui/BadgeStatus";
 
@@ -46,6 +48,7 @@ function Campo({ label, valor }: { label: string; valor: string }) {
 const ABAS = [
   { id: "funcionarios", rotulo: "Funcionários" },
   { id: "documentos", rotulo: "Documentos" },
+  { id: "pilulas", rotulo: "Pílulas" },
   { id: "dados", rotulo: "Dados da empresa" },
 ] as const;
 
@@ -286,9 +289,40 @@ export default async function EmpresaDetalhePage({
           </Card>
       )}
 
+      {aba === "pilulas" && <AbaPilulas empresaId={empresa.id} />}
+
       {aba === "documentos" && (
         <DocumentosEmpresa empresaId={empresa.id} documentos={documentos} biblioteca={biblioteca} pastas={pastas} />
       )}
     </div>
+  );
+}
+
+/** Aba Pílulas: só carrega os dados quando aberta. */
+async function AbaPilulas({ empresaId }: { empresaId: string }) {
+  const [config, pilulas, envios, recebem, ativos] = await Promise.all([
+    prisma.configPilulas.findUnique({ where: { empresaId } }),
+    prisma.pilulaRegulamento.findMany({ where: { empresaId }, orderBy: { createdAt: "asc" } }),
+    prisma.envioPilula.findMany({ where: { empresaId }, orderBy: { enviadoEm: "desc" }, take: 15 }),
+    destinatariosPilulas(empresaId),
+    prisma.funcionario.count({ where: { empresaId, dataDesligamento: null, pilulasDesativadas: false } }),
+  ]);
+  const formatarDia = (iso: string) => iso.split("-").reverse().join("/");
+
+  return (
+    <PilulasEmpresa
+      empresaId={empresaId}
+      config={{
+        ativo: config?.ativo ?? false,
+        frequencia: config?.frequencia ?? "SEMANAL",
+        diaSemana: config?.diaSemana ?? 1,
+        hora: config?.hora ?? 8,
+      }}
+      pilulas={pilulas.map((p) => ({ id: p.id, texto: p.texto, ativa: p.ativa, usadaNoCiclo: p.usadaNoCiclo }))}
+      envios={envios.map((e) => ({ id: e.id, dia: formatarDia(e.dia), texto: e.texto, destinatarios: e.destinatarios, falhas: e.falhas }))}
+      recebem={recebem.length}
+      semEmail={Math.max(0, ativos - recebem.length)}
+      dominioConfigurado={!!process.env.EMAIL_REMETENTE}
+    />
   );
 }

@@ -40,13 +40,13 @@ enum TipoAtividade {
 }
 
 model Usuario {
-  id           String   @id @default(cuid())
-  emailOuLogin String   @unique
-  senhaHash    String
-  papel        Papel
-  empresaId    String?
-  empresa      Empresa? @relation(fields: [empresaId], references: [id])
-  createdAt    DateTime @default(now())
+  id               String    @id @default(cuid())
+  emailOuLogin     String    @unique
+  senhaHash        String
+  papel            Papel
+  empresaId        String?
+  empresa          Empresa?  @relation(fields: [empresaId], references: [id])
+  createdAt        DateTime  @default(now())
   tokenReset       String?
   tokenResetExpira DateTime?
 
@@ -78,10 +78,10 @@ model Usuario {
   // ver src/lib/preferencias.ts pro shape validado em Zod.
   preferencias Json?
 
-  notificacoes Notificacao[]
+  notificacoes          Notificacao[]
   consentimentosCookies ConsentimentoCookies[]
-  sessoesAtivas SessaoAtiva[]
-  notasFeedback NotaFeedback[]
+  sessoesAtivas         SessaoAtiva[]
+  notasFeedback         NotaFeedback[]
 }
 
 // Sessões ativas por usuário (login JWT sem adapter de banco). Cada login cria
@@ -120,13 +120,13 @@ model ConsentimentoCookies {
 }
 
 model Empresa {
-  id                  String   @id @default(cuid())
+  id                  String          @id @default(cuid())
   // Padrões de prazo (Fase 3). experienciaDias1 = 0 desliga a experiência.
-  experienciaDias1    Int       @default(45)
-  experienciaDias2    Int       @default(45)
+  experienciaDias1    Int             @default(45)
+  experienciaDias2    Int             @default(45)
   bancoHorasInicio    DateTime?
   bancoHorasFim       DateTime?
-  cnpj                String   @unique
+  cnpj                String          @unique
   razaoSocial         String
   nomeFantasia        String?
   dataAbertura        DateTime?
@@ -161,51 +161,56 @@ model Empresa {
   representanteLegalCargo String?
   representanteLegalCpf   String?
 
-  templatesPadraoSelecionados EmpresaTemplatePadrao[]
+  templatesPadraoSelecionados         EmpresaTemplatePadrao[]
   templatesPersonalizadosSelecionados EmpresaTemplatePersonalizado[]
 
   usuarios     Usuario[]
   funcionarios Funcionario[]
   templates    TemplateDocumento[]
   notificacoes Notificacao[]
-  createdAt    DateTime @default(now())
+  createdAt    DateTime            @default(now())
+
+  pedidosDocumento PedidoDocumento[]
+  configPilulas    ConfigPilulas?
+  pilulas          PilulaRegulamento[]
+  enviosPilula     EnvioPilula[]
 }
 
 model Funcionario {
-  id                  String   @id @default(cuid())
-  empresaId           String
-  empresa             Empresa  @relation(fields: [empresaId], references: [id])
+  id        String  @id @default(cuid())
+  empresaId String
+  empresa   Empresa @relation(fields: [empresaId], references: [id])
 
-  nomeCompleto        String
-  cpf                 String   @unique
-  rg                  String?
-  orgaoEmissor        String?
-  ufEmissao           String?
-  dataNascimento      DateTime?
-  estadoCivil         String?
-  nacionalidade       String?
+  nomeCompleto   String
+  cpf            String    @unique
+  rg             String?
+  orgaoEmissor   String?
+  ufEmissao      String?
+  dataNascimento DateTime?
+  estadoCivil    String?
+  nacionalidade  String?
 
-  logradouro          String?
-  numero              String?
-  complemento         String?
-  bairro              String?
-  cidade              String?
-  uf                  String?
-  cep                 String?
-  telefone            String?
-  email               String?
+  logradouro  String?
+  numero      String?
+  complemento String?
+  bairro      String?
+  cidade      String?
+  uf          String?
+  cep         String?
+  telefone    String?
+  email       String?
 
-  matriculaInterna    String?
-  cargo               String?
-  cbo                 String?
-  departamento        String?
-  dataAdmissao        DateTime?
-  tipoContrato        String?
-  jornadaTrabalho     String?
-  salarioBase         Float?
-  ctpsNumero          String?
-  ctpsSerie           String?
-  pisNis              String?
+  matriculaInterna String?
+  cargo            String?
+  cbo              String?
+  departamento     String?
+  dataAdmissao     DateTime?
+  tipoContrato     String?
+  jornadaTrabalho  String?
+  salarioBase      Float?
+  ctpsNumero       String?
+  ctpsSerie        String?
+  pisNis           String?
 
   dependentes         Json?
   statusDocumentacao  StatusDocumentacao @default(PENDENTE)
@@ -225,17 +230,20 @@ model Funcionario {
   bancoHorasFim        DateTime?
 
   documentosGerados   DocumentoGerado[]
-  createdAt           DateTime @default(now())
+  // Pediu para não receber as pílulas do regulamento (link no rodapé do e-mail)
+  pilulasDesativadas  Boolean              @default(false)
+  convitesPreCadastro ConvitePreCadastro[]
+  createdAt           DateTime             @default(now())
 }
 
 model EmpresaTemplatePersonalizado {
-  id         String   @id @default(cuid())
+  id         String              @id @default(cuid())
   empresaId  String
-  empresa    Empresa  @relation(fields: [empresaId], references: [id])
+  empresa    Empresa             @relation(fields: [empresaId], references: [id])
   templateId String
-  template   TemplateDocumento @relation(fields: [templateId], references: [id])
+  template   TemplateDocumento   @relation(fields: [templateId], references: [id])
   finalidade FinalidadeDocumento @default(AVULSO)
-  createdAt  DateTime @default(now())
+  createdAt  DateTime            @default(now())
 
   @@unique([empresaId, templateId])
 }
@@ -253,76 +261,77 @@ enum OrigemTemplate {
   UPLOAD
   EDITOR
 }
+
 model TemplateDocumento {
-  id                  String       @id @default(cuid())
+  id                  String         @id @default(cuid())
   nome                String
   tipo                TipoTemplate
-  origem              OrigemTemplate  @default(UPLOAD)
-  arquivoUrl          String?         // usado quando origem = UPLOAD
-  conteudo            Json?           // usado quando origem = EDITOR (JSON do TipTap)
+  origem              OrigemTemplate @default(UPLOAD)
+  arquivoUrl          String? // usado quando origem = UPLOAD
+  conteudo            Json? // usado quando origem = EDITOR (JSON do TipTap)
   empresaId           String?
-  empresa             Empresa?     @relation(fields: [empresaId], references: [id])
+  empresa             Empresa?       @relation(fields: [empresaId], references: [id])
   arquivoOriginalUrl  String?
   variaveisDetectadas String[]
-  ativo               Boolean      @default(true)
+  ativo               Boolean        @default(true)
 
   // Pasta da biblioteca (só organiza; igual para todos os clientes). Null =
   // "Sem pasta". Ao apagar a pasta, os documentos voltam para "Sem pasta".
-  pastaId             String?
-  pasta               PastaDocumento? @relation(fields: [pastaId], references: [id], onDelete: SetNull)
+  pastaId String?
+  pasta   PastaDocumento? @relation(fields: [pastaId], references: [id], onDelete: SetNull)
 
   // Obsoleto desde as pastas (20261202150000_add_pastas): ficou no banco só para
   // não apagar dado. Não é mais lido nem gravado.
-  finalidade          FinalidadeDocumento @default(AVULSO)
+  finalidade FinalidadeDocumento @default(AVULSO)
 
   // Vencimento: qual variável [[chave]] representa a data-limite deste tipo de
   // documento (ex: "data_termino_contrato"). Null = documento sem vencimento.
-  variavelVencimento    String?
-  diasAlertaVencimento  Int[]      @default([])
+  variavelVencimento   String?
+  diasAlertaVencimento Int[]   @default([])
 
   // Vencimento individual, definido no upload — mutuamente exclusivo entre si e
   // com prioridade sobre variavelVencimento na hora de gerar o documento (ver
   // resolverDataVencimento em src/lib/obterDataVencimento.ts).
-  vencimentoIndividualData  DateTime?
-  vencimentoIndividualDias  Int?
+  vencimentoIndividualData DateTime?
+  vencimentoIndividualDias Int?
 
-  empresasQueUsam EmpresaTemplatePadrao[]
+  empresasQueUsam              EmpresaTemplatePadrao[]
   empresasQueUsamPersonalizado EmpresaTemplatePersonalizado[]
-  documentosGerados   DocumentoGerado[]
-  createdAt           DateTime @default(now())
+  documentosGerados            DocumentoGerado[]
+  createdAt                    DateTime                       @default(now())
 }
 
 model DocumentoGerado {
-  id                  String   @id @default(cuid())
-  funcionarioId       String
-  funcionario         Funcionario @relation(fields: [funcionarioId], references: [id])
-  templateId          String
-  template            TemplateDocumento @relation(fields: [templateId], references: [id])
-  urlPdf              String?
-  statusAssinatura    String?
-  dataGeracao         DateTime @default(now())
+  id               String            @id @default(cuid())
+  funcionarioId    String
+  funcionario      Funcionario       @relation(fields: [funcionarioId], references: [id])
+  templateId       String
+  template         TemplateDocumento @relation(fields: [templateId], references: [id])
+  urlPdf           String?
+  statusAssinatura String?
+  dataGeracao      DateTime          @default(now())
 
   // Resolvida a partir de template.variavelVencimento no momento da geração —
   // é um snapshot, não recalculada depois (o documento já foi emitido com essa data).
-  dataVencimento      DateTime?
-  alertasEnviados     AlertaVencimentoEnviado[]
+  dataVencimento  DateTime?
+  alertasEnviados AlertaVencimentoEnviado[]
 
   // Valores de escopo "documento" (sem origem no Prisma) informados no
   // formulário de emissão — testemunhas, valores de multa, itens de trajeto
   // etc. Snapshot: preserva o que foi digitado mesmo se o catálogo mudar depois.
-  dadosEntrada        Json?
+  dadosEntrada Json?
 
   @@index([dataVencimento])
 }
 
 model EmpresaTemplatePadrao {
-  id         String   @id @default(cuid())
+  id         String              @id @default(cuid())
   empresaId  String
-  empresa    Empresa  @relation(fields: [empresaId], references: [id])
+  empresa    Empresa             @relation(fields: [empresaId], references: [id])
   templateId String
-  template   TemplateDocumento @relation(fields: [templateId], references: [id])
+  template   TemplateDocumento   @relation(fields: [templateId], references: [id])
   finalidade FinalidadeDocumento @default(AVULSO)
-  createdAt  DateTime @default(now())
+  createdAt  DateTime            @default(now())
 
   @@unique([empresaId, templateId])
 }
@@ -330,20 +339,20 @@ model EmpresaTemplatePadrao {
 // Log de atividades da empresa-cliente + central de notificações compartilhada
 // entre todos os admins (leitura não é por usuário — é uma única lista central).
 model Notificacao {
-  id          String        @id @default(cuid())
-  tipo        TipoAtividade
-  descricao   String
+  id         String        @id @default(cuid())
+  tipo       TipoAtividade
+  descricao  String
   // entidade/entidadeId são só informativos (sem FK): a ação pode se referir a um
   // registro já excluído (ex: notificação de exclusão de funcionário), então uma
   // FK real quebraria ou exigiria cascade que apagaria o próprio histórico.
-  entidade    String
-  entidadeId  String?
-  empresaId   String
-  empresa     Empresa       @relation(fields: [empresaId], references: [id])
-  usuarioId   String?
-  usuario     Usuario?      @relation(fields: [usuarioId], references: [id])
-  lida        Boolean       @default(false)
-  createdAt   DateTime      @default(now())
+  entidade   String
+  entidadeId String?
+  empresaId  String
+  empresa    Empresa       @relation(fields: [empresaId], references: [id])
+  usuarioId  String?
+  usuario    Usuario?      @relation(fields: [usuarioId], references: [id])
+  lida       Boolean       @default(false)
+  createdAt  DateTime      @default(now())
 
   // Só preenchido em tipo = VENCIMENTO_PROXIMO: o marco (30/15/7...) que disparou
   // este alerta, usado pra estilizar urgência na UI sem precisar reprocessar texto.
@@ -439,7 +448,7 @@ model AuditoriaDocumento {
   templateId      String?
   templateNome    String?
   templateHash    String? // sha256 do conteúdo do template usado nessa geração
-  variaveisUsadas Json?   // saída de mapearVariaveis() naquele momento
+  variaveisUsadas Json? // saída de mapearVariaveis() naquele momento
 
   // Só em tipo = SUBSTITUIDO — aponta pro documento novo que passou a valer.
   documentoSubstitutoId String?
@@ -468,4 +477,109 @@ model PastaDocumento {
   ordem     Int                 @default(0)
   templates TemplateDocumento[]
   createdAt DateTime            @default(now())
+}
+
+// ---------------------------------------------------------------------------
+// Pedido de documento personalizado: a empresa descreve o caso, o admin
+// acompanha até subir o modelo na pasta do cliente.
+// ---------------------------------------------------------------------------
+enum StatusPedido {
+  ABERTO
+  EM_ANDAMENTO
+  CONCLUIDO
+  CANCELADO
+}
+
+model PedidoDocumento {
+  id        String       @id @default(cuid())
+  empresaId String
+  empresa   Empresa      @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+  usuarioId String?
+  titulo    String
+  descricao String
+  status    StatusPedido @default(ABERTO)
+  /// Resposta do admin visível para a empresa (ex.: "subido na pasta Avulsos").
+  resposta  String?
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  @@index([empresaId, status])
+}
+
+// ---------------------------------------------------------------------------
+// Pré-cadastro: link sem login que o próprio funcionário preenche. O token só
+// existe em claro no link; aqui fica o hash. Os dados ficam pendentes até o
+// DP aprovar.
+// ---------------------------------------------------------------------------
+enum StatusPreCadastro {
+  ABERTO
+  RESPONDIDO
+  APROVADO
+  RECUSADO
+}
+
+model ConvitePreCadastro {
+  id            String            @id @default(cuid())
+  funcionarioId String
+  funcionario   Funcionario       @relation(fields: [funcionarioId], references: [id], onDelete: Cascade)
+  tokenHash     String            @unique
+  expiraEm      DateTime
+  status        StatusPreCadastro @default(ABERTO)
+  dados         Json?
+  respondidoEm  DateTime?
+  createdAt     DateTime          @default(now())
+
+  @@index([funcionarioId])
+}
+
+// ---------------------------------------------------------------------------
+// Pílulas do regulamento: mensagens curtas revisadas pelo admin, enviadas por
+// e-mail a todos os funcionários do cliente, sem repetir até esgotar o ciclo.
+// ---------------------------------------------------------------------------
+enum FrequenciaPilula {
+  DIARIA
+  SEMANAL
+}
+
+model ConfigPilulas {
+  empresaId  String           @id
+  empresa    Empresa          @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+  ativo      Boolean          @default(false)
+  frequencia FrequenciaPilula @default(SEMANAL)
+  /// 0 = domingo ... 6 = sábado (só vale no semanal)
+  diaSemana  Int              @default(1)
+  /// Hora do envio no horário de Brasília (0–23)
+  hora       Int              @default(8)
+  updatedAt  DateTime         @updatedAt
+}
+
+model PilulaRegulamento {
+  id           String        @id @default(cuid())
+  empresaId    String
+  empresa      Empresa       @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+  texto        String
+  ativa        Boolean       @default(true)
+  /// Já saiu no ciclo atual; quando todas as ativas saem, o ciclo recomeça.
+  usadaNoCiclo Boolean       @default(false)
+  envios       EnvioPilula[]
+  createdAt    DateTime      @default(now())
+
+  @@index([empresaId])
+}
+
+model EnvioPilula {
+  id            String             @id @default(cuid())
+  empresaId     String
+  empresa       Empresa            @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+  pilulaId      String?
+  pilula        PilulaRegulamento? @relation(fields: [pilulaId], references: [id], onDelete: SetNull)
+  /// Cópia do texto enviado (a pílula pode ser editada ou apagada depois).
+  texto         String
+  /// Dia do envio em Brasília ("AAAA-MM-DD"): no máximo um envio por dia por cliente.
+  dia           String
+  destinatarios Int
+  falhas        Int                @default(0)
+  enviadoEm     DateTime           @default(now())
+
+  @@unique([empresaId, dia])
 }

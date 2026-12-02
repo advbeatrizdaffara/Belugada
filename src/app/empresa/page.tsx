@@ -8,6 +8,10 @@ import { StatCard } from "@/components/ui/StatCard";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { FuncionariosTabela } from "@/components/FuncionariosTabela";
 import { BotaoWhatsapp } from "@/components/BotaoWhatsapp";
+import { CardAniversariantes } from "@/components/dashboard/CardAniversariantes";
+import { proximosAniversarios } from "@/lib/aniversarios";
+
+const JANELA_ANIVERSARIOS = 30;
 
 function IconePessoas() {
   return (
@@ -109,14 +113,27 @@ export default async function EmpresaDashboard() {
         </Card>
       )}
 
-      <Card className="flex flex-wrap items-center justify-between gap-4">
-        <p className="text-body-sm text-ink-muted">
-          Precisa de um novo documento? Entre em contato com a nossa consultoria.
-        </p>
-        <BotaoWhatsapp
-          variante="inline"
-          mensagem="Olá! Preciso de um novo documento para um funcionário. Podem me ajudar?"
+      {total > 0 && (
+        <CardAniversariantes
+          itens={proximosAniversarios(funcionarios, JANELA_ANIVERSARIOS)}
+          janelaDias={JANELA_ANIVERSARIOS}
+          hrefFuncionario={(id) => `/empresa/funcionarios/${id}`}
         />
+      )}
+
+      <Card className="flex flex-wrap items-center justify-between gap-4 p-6">
+        <div>
+          <p className="text-body font-semibold text-ink">Precisa de um documento que ainda não tem?</p>
+          <p className="text-body-sm text-ink-muted">Descreva o caso e acompanhe o pedido por aqui.</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <BotaoWhatsapp variante="inline" mensagem="Olá! Preciso de um novo documento. Podem me ajudar?" />
+          <Link href="/empresa/pedidos">
+            <Button variant="primary" className="text-body-sm">
+              Pedir documento
+            </Button>
+          </Link>
+        </div>
       </Card>
     </div>
   );

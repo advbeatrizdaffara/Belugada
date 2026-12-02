@@ -13,6 +13,8 @@ const LINKS = [
   { href: "/empresa/funcionarios/novo", rotulo: "+ Novo funcionário" },
   { href: "/empresa/gerar-em-lote", rotulo: "Gerar em lote" },
   { href: "/empresa/vencendo", rotulo: "Vencendo" },
+  { href: "/empresa/pedidos", rotulo: "Pedidos de documento" },
+  { href: "/empresa/pilulas", rotulo: "Pílulas do regulamento" },
   { href: "/empresa/configuracoes", rotulo: "Configurações" },
 ];
 
