@@ -37,7 +37,7 @@ function resolverValorBruto(
   variavel: VariavelDisponivel,
   funcionario: Funcionario,
   empresa: Empresa,
-  dataGeracao: Date,
+  dataAssinatura: Date,
   dadosDocumento: Record<string, unknown>
 ): unknown {
   if (variavel.escopo === "sistema") {
@@ -45,7 +45,7 @@ function resolverValorBruto(
       case "cidade_assinatura":
         return empresa.cidade ?? "";
       case "data_assinatura":
-        return dataGeracao;
+        return dataAssinatura;
       case "documento_vias_quantidade":
         return VIAS_PADRAO;
       default:
@@ -81,6 +81,8 @@ function formatarValor(variavel: VariavelDisponivel, bruto: unknown): unknown {
 
 export interface OpcoesMapearVariaveis {
   dataGeracao?: Date;
+  /** Data escolhida na geração pra [[data_assinatura]] (meia-noite UTC). Sem ela, vale a dataGeracao. */
+  dataAssinatura?: Date;
   /**
    * Valores de escopo "documento" já validados (Zod dinâmico — ver
    * schemas/documentoDinamico.ts), chaveados por VariavelDisponivel.key.
@@ -101,6 +103,7 @@ export function mapearVariaveis(
   opcoes: OpcoesMapearVariaveis = {}
 ): Record<string, unknown> {
   const dataGeracao = opcoes.dataGeracao ?? new Date();
+  const dataAssinatura = opcoes.dataAssinatura ?? dataGeracao;
   const dadosDocumento = opcoes.dadosDocumento ?? {};
   const resultado: Record<string, unknown> = {};
 
@@ -108,7 +111,7 @@ export function mapearVariaveis(
     if (variavel.tipo === "lista" || CHAVES_LISTA_ESTATICA.includes(variavel.key)) continue;
     if (variavel.calculada) continue; // resolvidas à parte, abaixo
 
-    const bruto = resolverValorBruto(variavel, funcionario, empresa, dataGeracao, dadosDocumento);
+    const bruto = resolverValorBruto(variavel, funcionario, empresa, dataAssinatura, dadosDocumento);
     resultado[variavel.key] = formatarValor(variavel, bruto);
   }
 

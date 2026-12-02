@@ -11,6 +11,7 @@ import { useOperacaoEmEtapas } from "@/hooks/useOperacaoEmEtapas";
 import { FormularioDocumento, type ValoresDocumento } from "@/components/FormularioDocumento";
 import { obterCamposDocumento } from "@/lib/schemas/documentoDinamico";
 import { contemBusca } from "@/lib/normalizarTexto";
+import { dataIsoParaUtc, formatarDataExtenso, hojeEmBrasilia } from "@/lib/formatadores";
 
 interface Template {
   id: string;
@@ -50,6 +51,7 @@ export default function GerarDocumentosForm({
   );
   const [contratoId, setContratoId] = useState("");
   const [busca, setBusca] = useState("");
+  const [dataAssinatura, setDataAssinatura] = useState(hojeEmBrasilia);
   const [resultados, setResultados] = useState<ResultadoGeracao[]>([]);
   const [valoresPorTemplate, setValoresPorTemplate] = useState<Record<string, ValoresDocumento>>({});
   const geracao = useOperacaoEmEtapas(ETAPAS_GERACAO);
@@ -57,6 +59,10 @@ export default function GerarDocumentosForm({
 
   const gerados = resultados.filter((r) => r.ok);
   const idsParaGerar = contratoId ? [contratoId, ...selecionados] : selecionados;
+  const usamDataAssinatura = templatesDisponiveis.filter(
+    (t) => idsParaGerar.includes(t.id) && t.variaveisDetectadas.includes("data_assinatura")
+  ).length;
+  const dataAssinaturaUtc = dataIsoParaUtc(dataAssinatura);
 
   const camposPorTemplate = useMemo(() => {
     const mapa: Record<string, ReturnType<typeof obterCamposDocumento>> = {};
@@ -77,6 +83,7 @@ export default function GerarDocumentosForm({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           templates: idsParaGerar.map((id) => ({ templateId: id, dadosEntrada: valoresPorTemplate[id] ?? {} })),
+          dataAssinatura,
         }),
       });
 
@@ -237,12 +244,37 @@ export default function GerarDocumentosForm({
           </fieldset>
         )}
 
+        {usamDataAssinatura > 0 && (
+          <div className="flex flex-col gap-1">
+            <label htmlFor="data-assinatura" className="text-label font-semibold text-ink">
+              Data da assinatura
+            </label>
+            <input
+              id="data-assinatura"
+              type="date"
+              value={dataAssinatura}
+              onChange={(e) => setDataAssinatura(e.target.value)}
+              aria-describedby="data-assinatura-ajuda"
+              className="w-fit rounded-pa-md border border-border bg-surface px-3 py-2 text-body-sm text-ink"
+            />
+            <p id="data-assinatura-ajuda" className="text-caption text-ink-muted">
+              {dataAssinaturaUtc
+                ? `Sai como "${formatarDataExtenso(dataAssinaturaUtc)}" em ${usamDataAssinatura} documento(s).`
+                : "Escolha uma data válida."}
+            </p>
+          </div>
+        )}
+
         {templatesDisponiveis.length > 0 && (
           <Button
             variant="primary"
             className="text-body-sm"
             onClick={gerar}
-            disabled={geracao.estado === "andamento" || idsParaGerar.length === 0}
+            disabled={
+              geracao.estado === "andamento" ||
+              idsParaGerar.length === 0 ||
+              (usamDataAssinatura > 0 && !dataAssinaturaUtc)
+            }
             loading={geracao.estado === "andamento"}
           >
             {geracao.estado === "andamento"

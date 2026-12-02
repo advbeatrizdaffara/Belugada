@@ -112,9 +112,23 @@ export function formatarMoedaExtenso(valor: number): string {
 
 const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
 
-/** "25 de julho de 2026" — usa UTC, mesmo critério do resto do projeto pra datas sem hora. */
+/** "01 de dezembro de 2026" — usa UTC, mesmo critério do resto do projeto pra datas sem hora. */
 export function formatarDataExtenso(data: Date): string {
-  return `${data.getUTCDate()} de ${MESES[data.getUTCMonth()]} de ${data.getUTCFullYear()}`;
+  const dia = String(data.getUTCDate()).padStart(2, "0");
+  return `${dia} de ${MESES[data.getUTCMonth()]} de ${data.getUTCFullYear()}`;
+}
+
+/** Data de hoje no horário de Brasília, como "AAAA-MM-DD" (valor de <input type="date">). */
+export function hojeEmBrasilia(): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
+}
+
+/** "AAAA-MM-DD" → Date à meia-noite UTC (sem fuso), ou null se não for uma data real. */
+export function dataIsoParaUtc(iso: unknown): Date | null {
+  if (typeof iso !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return null;
+  const [ano, mes, dia] = iso.split("-").map(Number);
+  const data = new Date(Date.UTC(ano, mes - 1, dia));
+  return data.getUTCMonth() === mes - 1 && data.getUTCDate() === dia ? data : null;
 }
 
 /** "25/07/2026" */

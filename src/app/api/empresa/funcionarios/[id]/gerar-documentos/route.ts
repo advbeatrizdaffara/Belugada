@@ -2,6 +2,7 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { mapearVariaveis } from "@/lib/mapearVariaveis";
+import { dataIsoParaUtc, hojeEmBrasilia } from "@/lib/formatadores";
 import PizZip from "pizzip";
 import Docxtemplater from "docxtemplater";
 import { renderizarTemplateEditor, TipTapNode } from '@/lib/renderizar-template-editor'
@@ -33,6 +34,13 @@ export async function POST(
   const { id: funcionarioId } = await params;
   const corpo = await req.json();
   const templatesRequisitados: TemplateRequisitado[] = corpo.templates ?? [];
+
+  // Uma data só pra todos os documentos desta geração; sem ela, hoje em Brasília
+  // (new Date() em UTC viraria o dia seguinte depois das 21h).
+  const dataAssinatura = dataIsoParaUtc(corpo.dataAssinatura ?? hojeEmBrasilia());
+  if (!dataAssinatura) {
+    return Response.json({ error: "Data da assinatura inválida." }, { status: 400 });
+  }
 
   const funcionario = await prisma.funcionario.findUnique({ where: { id: funcionarioId } });
   if (!funcionario || !podeAgirPelaEmpresa(session, funcionario.empresaId)) {
@@ -93,7 +101,7 @@ export async function POST(
       }
     }
 
-    const dados = mapearVariaveis(funcionario, empresa, { dataGeracao, dadosDocumento });
+    const dados = mapearVariaveis(funcionario, empresa, { dataGeracao, dataAssinatura, dadosDocumento });
     // Snapshot pronto pra Json do Prisma — Date vira ISO string via JSON.stringify.
     const dadosEntradaPersistir = JSON.parse(JSON.stringify(dadosDocumento));
 
