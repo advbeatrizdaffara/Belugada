@@ -1,14 +1,11 @@
 import type { Metadata } from "next";
-import { Cinzel, Montserrat } from "next/font/google";
+import { cinzel, montserrat } from "@/lib/fontes";
 import { HeaderPacta } from "@/components/landing/HeaderPacta";
 import { FooterPacta } from "@/components/landing/FooterPacta";
 
 // ATENÇÃO: texto placeholder gerado pra ter uma política de verdade linkada
 // no banner de consentimento — precisa de revisão jurídica (Beatriz) antes
 // de qualquer lançamento em produção. Não é aconselhamento legal.
-
-const cinzel = Cinzel({ variable: "--font-cinzel", subsets: ["latin"], weight: ["600", "700"] });
-const montserrat = Montserrat({ variable: "--font-montserrat", subsets: ["latin"], weight: ["400", "500", "600", "700"] });
 
 export const metadata: Metadata = {
   title: "Política de Cookies — PACTA",

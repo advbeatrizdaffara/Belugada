@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Cinzel, Montserrat } from "next/font/google";
+import { cinzel, montserrat } from "@/lib/fontes";
 import { BotaoWhatsapp } from "@/components/BotaoWhatsapp";
 import { BannerCookies } from "@/components/BannerCookies";
 import { SmoothScroll } from "@/components/landing/SmoothScroll";
@@ -12,18 +12,6 @@ import { SecaoFaq } from "@/components/landing/SecaoFaq";
 import { FooterPacta } from "@/components/landing/FooterPacta";
 
 // Mesmas famílias usadas na arte do logo (Cinzel no "PACTA", Montserrat no restante)
-const cinzel = Cinzel({
-  variable: "--font-cinzel",
-  subsets: ["latin"],
-  weight: ["600", "700"],
-});
-
-const montserrat = Montserrat({
-  variable: "--font-montserrat",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-});
-
 export const metadata: Metadata = {
   title: "PACTA — Documentação trabalhista sem risco",
   description:
