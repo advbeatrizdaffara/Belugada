@@ -17,6 +17,15 @@ const dataNascimentoSchema = z
     message: "Data de nascimento não pode ser uma data futura.",
   });
 
+/** Data opcional ("" = sem data). Sem isto, um texto qualquer virava Date inválida e derrubava o salvamento no banco. */
+function dataOpcionalSchema(mensagem: string) {
+  return z
+    .string()
+    .optional()
+    .default("")
+    .refine((v) => v === "" || !isNaN(Date.parse(v)), { message: mensagem });
+}
+
 const dependenteSchema = z.object({
   nome: z.string().optional().default(""),
   parentesco: z.string().optional().default(""),
@@ -52,10 +61,14 @@ export const funcionarioSchema = z.object({
   ctpsSerie: textoOpcional,
   pisNis: textoOpcional,
   matriculaInterna: textoOpcional,
-  dataAdmissao: z.string().optional().default(""),
-  dataTerminoContrato: z.string().optional().default(""),
+  dataAdmissao: dataOpcionalSchema("Data de admissão inválida."),
+  dataTerminoContrato: dataOpcionalSchema("Data de término do contrato inválida."),
   tipoContrato: z.string().optional().default("CLT"),
-  salarioBase: z.string().optional().default(""),
+  salarioBase: z
+    .string()
+    .optional()
+    .default("")
+    .refine((v) => v === "" || Number.isFinite(parseFloat(v)), { message: "Salário inválido." }),
   dependentes: z.array(dependenteSchema).optional().default([]),
 });
 

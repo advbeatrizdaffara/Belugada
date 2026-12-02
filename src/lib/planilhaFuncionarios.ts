@@ -40,7 +40,7 @@ export const COLUNAS_PLANILHA: ColunaPlanilha[] = [
   { campo: "departamento", titulo: "Setor", tipo: "texto", exemplo: "Vendas", outrosNomes: ["departamento"] },
   { campo: "dataAdmissao", titulo: "Data de admissão", tipo: "data", exemplo: "01/12/2026", outrosNomes: ["admissao"] },
   { campo: "tipoContrato", titulo: "Tipo de contrato", tipo: "tipoContrato", exemplo: "CLT" },
-  { campo: "salarioBase", titulo: "Salário", tipo: "dinheiro", exemplo: "1.800,00", outrosNomes: ["salario base"] },
+  { campo: "salarioBase", titulo: "Salário", tipo: "dinheiro", exemplo: "1.800,00", outrosNomes: ["salario base", "salario fixo", "salario mensal", "remuneracao"] },
   { campo: "ctpsNumero", titulo: "CTPS número", tipo: "texto", exemplo: "1234567", outrosNomes: ["ctps"] },
   { campo: "ctpsSerie", titulo: "CTPS série", tipo: "texto", exemplo: "0012" },
   { campo: "pisNis", titulo: "PIS", tipo: "numeroTexto", exemplo: "120.12345.67-8", outrosNomes: ["pis/nis", "nis", "pis nis"] },
@@ -76,9 +76,12 @@ function converterData(valor: string): string {
     const serial = Math.floor(Number(v));
     if (serial > 0 && serial < 80000) return new Date(Date.UTC(1899, 11, 30) + serial * 86_400_000).toISOString().slice(0, 10);
   }
-  const br = v.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2,4})$/);
+  // aceita hora junto ("01/12/2026 00:00:00"), que algumas planilhas trazem
+  const br = v.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2,4})(?:[ T].*)?$/);
   if (br) {
-    const ano = br[3].length === 2 ? `20${br[3]}` : br[3];
+    // ano com 2 dígitos: "90" é 1990, "26" é 2026
+    const anoAtual = new Date().getFullYear() % 100;
+    const ano = br[3].length === 2 ? `${Number(br[3]) > anoAtual ? 19 : 20}${br[3]}` : br[3];
     return `${ano}-${br[2].padStart(2, "0")}-${br[1].padStart(2, "0")}`;
   }
   const iso = v.match(/^(\d{4})-(\d{2})-(\d{2})/);

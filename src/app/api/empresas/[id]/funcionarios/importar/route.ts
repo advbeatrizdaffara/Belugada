@@ -142,10 +142,23 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     return Response.json({ error: "Nenhuma linha pronta para importar.", resultados }, { status: 400 });
   }
 
-  const criados = await prisma.funcionario.createMany({
-    data: paraCriar.map((d) => paraPrisma(empresaId, d)),
-    skipDuplicates: true, // corrida rara: outro cadastro do mesmo CPF entre a prévia e agora
-  });
+  let criados: { count: number };
+  try {
+    criados = await prisma.funcionario.createMany({
+      data: paraCriar.map((d) => paraPrisma(empresaId, d)),
+      skipDuplicates: true, // corrida rara: outro cadastro do mesmo CPF entre a prévia e agora
+    });
+  } catch (err) {
+    // tudo ou nada: se falhar, nenhuma linha entra — e a tela mostra o motivo
+    console.error("Erro ao importar funcionários:", err);
+    return Response.json(
+      {
+        error: "O banco recusou a importação e nenhum funcionário foi salvo. Confira datas e valores da planilha e tente de novo.",
+        resultados,
+      },
+      { status: 500 }
+    );
+  }
 
   const descricao = `${criados.count} funcionário(s) importado(s) por planilha.`;
   await registrarAtividade({
