@@ -3,7 +3,7 @@ interface BotaoWhatsappProps {
   variante?: "fixo" | "inline";
 }
 
-export const NUMERO_WHATSAPP = "5545998182943";
+export const NUMERO_WHATSAPP = "5511931864412";
 
 export function BotaoWhatsapp({
   mensagem = "Olá! Quero saber mais sobre a plataforma.",

@@ -14,7 +14,7 @@ const LINKS: SidebarItem[] = [
   { secao: "Geral" },
   { href: "/admin/templates-padrao", rotulo: "Biblioteca de documentos" },
   { href: "/admin/notificacoes", rotulo: "Atividades" },
-  { href: "/admin/feedback", rotulo: "Feedback" },
+  { href: "/admin/feedback", rotulo: "Suporte" },
   { href: "/admin/configuracoes", rotulo: "Configurações" },
 ];
 

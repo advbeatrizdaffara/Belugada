@@ -28,9 +28,9 @@ import { SecaoContato } from "@/components/landing/SecaoContato";
 import { FooterPacta } from "@/components/landing/FooterPacta";
 
 export const metadata: Metadata = {
-  title: "PACTA — Documentos trabalhistas prontos para cada funcionário",
+  title: "PACTA — Os documentos da sua empresa, preenchidos sozinhos",
   description:
-    "Ferramenta para o DP e o RH preencherem, para cada funcionário, os documentos elaborados pela assessoria jurídica da empresa: geração em lote, prazos e histórico.",
+    "Ferramenta que recebe os modelos de documentos que a empresa já usa e os torna automáticos: contratos, termos e aditivos preenchidos para cada funcionário, cliente ou prestador, com prazos e histórico.",
 };
 
 export default function Home() {

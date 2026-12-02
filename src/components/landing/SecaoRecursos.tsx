@@ -31,6 +31,13 @@ const FORMAS: Record<string, ReactNode> = {
       <rect x="0" y="28" width="40" height="12" fill="var(--pt-salvia-clara)" />
     </svg>
   ),
+  contratos: (
+    <svg viewBox="0 0 40 40" className="h-10 w-10" aria-hidden="true">
+      <rect x="0" y="0" width="18" height="40" fill="var(--pt-tinta)" />
+      <rect x="22" y="0" width="18" height="40" fill="var(--pt-salvia-clara)" />
+      <rect x="22" y="26" width="18" height="14" fill="var(--pt-salvia)" />
+    </svg>
+  ),
   historico: (
     <svg viewBox="0 0 40 40" className="h-10 w-10" aria-hidden="true">
       <rect x="12" y="0" width="28" height="28" fill="var(--pt-salvia-clara)" />
@@ -50,6 +57,11 @@ const RECURSOS = [
     forma: "prazos",
     titulo: "Prazos avisados",
     texto: "Fim do período de experiência, do banco de horas e vencimento de documentos aparecem no painel Vencendo, com aviso antes da data.",
+  },
+  {
+    forma: "contratos",
+    titulo: "Contratos com clientes e prestadores",
+    texto: "Além do trabalhista, os contratos de prestação de serviço da empresa: vigência, renovação e reajuste acompanhados, com aviso antes do prazo.",
   },
   {
     forma: "planilha",

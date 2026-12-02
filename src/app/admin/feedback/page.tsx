@@ -29,12 +29,12 @@ export default async function AdminFeedbackPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-h1 text-ink">Feedback</h1>
-        <p className="mt-1 text-body-sm text-ink-muted">Notas enviadas pelo widget &quot;Notei falta de algo&quot;.</p>
+        <h1 className="text-h1 text-ink">Suporte</h1>
+        <p className="mt-1 text-body-sm text-ink-muted">Mensagens enviadas pelo botão Suporte dos painéis.</p>
       </div>
 
       {notas.length === 0 ? (
-        <EmptyState icone={<IconeBalao />} titulo="Nenhuma nota ainda" />
+        <EmptyState icone={<IconeBalao />} titulo="Nenhuma mensagem ainda" />
       ) : (
         <FeedbackTabela
           notas={notas.map((n) => ({

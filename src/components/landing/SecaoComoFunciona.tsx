@@ -6,20 +6,20 @@ import { useRevelar } from "./useRevelar";
 // A ordem é o próprio processo, por isso numerada.
 const ETAPAS = [
   {
-    titulo: "A assessoria jurídica elabora os modelos",
-    texto: "Contratos, termos e aditivos da empresa entram na PACTA com os campos a preencher já marcados.",
+    titulo: "Você envia os seus modelos",
+    texto: "Os documentos que a empresa já usa, elaborados pela assessoria jurídica dela, em Word, como estão hoje.",
   },
   {
-    titulo: "O DP cadastra os funcionários",
-    texto: "Um por um ou a equipe inteira por planilha. O que faltar fica sinalizado para completar depois.",
+    titulo: "Eles ficam prontos na PACTA",
+    texto: "Nós deixamos cada modelo pronto para ser preenchido automaticamente. O texto continua o da sua empresa.",
   },
   {
-    titulo: "A PACTA preenche os documentos",
-    texto: "Escolha o documento e para quem: uma pessoa, um setor ou todos. Cada um sai com os seus dados.",
+    titulo: "Você cadastra as pessoas",
+    texto: "Funcionários, clientes e prestadores, um a um ou por planilha. O que faltar fica sinalizado.",
   },
   {
-    titulo: "Os prazos ficam à vista",
-    texto: "Fim da experiência, do banco de horas e vencimento de documentos aparecem antes de chegar a data.",
+    titulo: "Os documentos saem preenchidos",
+    texto: "Para uma pessoa ou um setor inteiro, quantas vezes precisar, com os prazos avisados antes da data.",
   },
 ];
 
@@ -38,7 +38,7 @@ export function SecaoComoFunciona() {
             Como funciona
           </h2>
           <p data-revelar className="col-span-12 mt-5 max-w-[52ch] text-lg text-[var(--pt-tinta-suave)] lg:col-span-5 lg:col-start-7 lg:mt-1">
-            O conteúdo jurídico vem pronto nos modelos. O DP só informa os dados e escolhe o que gerar.
+            O conteúdo dos documentos é o da sua empresa. Na PACTA, o DP só informa os dados e escolhe o que gerar.
           </p>
         </div>
 

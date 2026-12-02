@@ -19,16 +19,17 @@ export function SecaoQuemFaz() {
           Quem faz o quê
         </h2>
         <div data-revelar className="col-span-12 border-t-[3px] border-[var(--pt-tinta)] pt-5 sm:col-span-6 lg:col-span-4">
-          <h3 className="text-xl font-bold">A assessoria jurídica da empresa</h3>
+          <h3 className="text-xl font-bold">A sua empresa</h3>
           <p className="mt-3 text-[var(--pt-tinta-suave)]">
-            Elabora e revisa os modelos de documentos e responde pelo conteúdo jurídico deles.
+            Envia os modelos que já usa, elaborados pela assessoria jurídica dela, que responde pelo
+            conteúdo deles.
           </p>
         </div>
         <div data-revelar className="col-span-12 border-t-[3px] border-[var(--pt-salvia)] pt-5 sm:col-span-6 lg:col-span-4">
           <h3 className="text-xl font-bold">A PACTA</h3>
           <p className="mt-3 text-[var(--pt-tinta-suave)]">
-            É a ferramenta: guarda os modelos, preenche com os dados de cada funcionário e organiza
-            prazos e histórico. Não presta serviço jurídico.
+            É a ferramenta: recebe os modelos, torna cada um automático, preenche com os dados de cada
+            pessoa e organiza prazos e histórico. Não redige, não revisa e não presta serviço jurídico.
           </p>
         </div>
       </div>

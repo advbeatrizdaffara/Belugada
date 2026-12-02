@@ -80,16 +80,16 @@ export function HeroPacta() {
           data-hero-texto
           className="col-span-12 text-[clamp(2.6rem,6.6vw,5.4rem)] font-extrabold leading-[0.93] tracking-[-0.04em]"
         >
-          Documentos prontos.
+          Seus documentos,
           <br />
-          <span className="text-[var(--pt-salvia)]">Para cada</span> funcionário.
+          <span className="text-[var(--pt-salvia)]">preenchidos</span> sozinhos.
         </h1>
 
         <div className="col-span-12 mt-8 sm:mt-10 lg:col-span-5">
           <p data-hero-texto className="max-w-[52ch] text-lg leading-relaxed text-[var(--pt-tinta-suave)]">
-            A PACTA é a ferramenta do DP e do RH que transforma os modelos elaborados pela assessoria
-            jurídica da empresa em contratos, termos e aditivos preenchidos — para uma pessoa ou para
-            um setor inteiro de uma vez.
+            A PACTA não escreve documentos: ela recebe os modelos que a sua empresa já usa e os torna
+            automáticos. Contratos, termos e aditivos saem preenchidos para cada funcionário, cliente
+            ou prestador — um de cada vez ou um setor inteiro.
           </p>
           <div data-hero-texto className="mt-8 flex flex-wrap items-center gap-x-7 gap-y-4">
             <a

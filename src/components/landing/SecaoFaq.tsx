@@ -1,10 +1,14 @@
 const PERGUNTAS = [
   {
-    p: "Quem elabora os modelos de documentos?",
-    r: "A assessoria jurídica que atende a empresa. Os modelos entram na PACTA já com os campos a preencher marcados, e cada empresa vê só os seus.",
+    p: "A PACTA fornece os modelos de documento?",
+    r: "Não. Os modelos são os da sua empresa, elaborados pela assessoria jurídica que a atende. A PACTA recebe esses arquivos e os deixa prontos para serem preenchidos automaticamente. Cada empresa vê só os seus.",
   },
   {
-    p: "Preciso entender de direito trabalhista para usar?",
+    p: "Serve só para documentos trabalhistas?",
+    r: "Não. Também para os contratos com clientes e prestadores de serviço, com vigência, renovação e reajuste acompanhados. Cada empresa usa o que contratar.",
+  },
+  {
+    p: "Preciso entender de direito para usar?",
     r: "Não. O DP informa os dados do funcionário e escolhe qual documento gerar; o texto já vem pronto no modelo.",
   },
   {

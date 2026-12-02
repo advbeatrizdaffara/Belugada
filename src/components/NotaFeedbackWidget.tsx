@@ -98,15 +98,16 @@ export function NotaFeedbackWidget() {
             className="absolute bottom-full right-0 mb-3 w-80 rounded-pa-lg border border-border bg-surface p-4 shadow-pa-lg"
           >
             {enviado ? (
-              <p className="text-body-sm text-green-600">Nota enviada — obrigado!</p>
+              <p className="text-body-sm text-green-600">Mensagem enviada. Respondemos em breve.</p>
             ) : (
               <>
-                <p className="mb-2 text-body-sm font-medium text-ink">Notei falta de algo</p>
+                <p className="text-body-sm font-medium text-ink">Suporte</p>
+                <p className="mb-2 text-caption text-ink-muted">Uma dúvida, um problema ou algo que faltou? Conte aqui.</p>
                 <textarea
                   value={texto}
                   onChange={(e) => setTexto(e.target.value)}
                   rows={4}
-                  placeholder="O que você notou?"
+                  placeholder="Como podemos ajudar?"
                   className="input resize-none"
                   autoFocus
                 />
@@ -129,11 +130,11 @@ export function NotaFeedbackWidget() {
         type="button"
         onClick={() => setAberto((v) => !v)}
         aria-expanded={aberto}
-        aria-label="Notei falta de algo — enviar observação"
+        aria-label="Suporte — enviar mensagem"
         className="flex items-center gap-2 rounded-pa-full border border-border bg-surface px-4 py-2.5 text-body-sm font-medium text-ink-muted shadow-pa-sm transition-colors hover:bg-surface-alt hover:text-ink"
       >
         <IconeBalao />
-        <span className="hidden sm:inline">Notei falta de algo</span>
+        <span className="hidden sm:inline">Suporte</span>
       </button>
     </div>
   );

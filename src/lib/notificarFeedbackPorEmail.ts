@@ -28,14 +28,14 @@ export async function notificarFeedbackPorEmail({ texto, paginaOrigem, autorNome
     const admins = await prisma.usuario.findMany({ where: { papel: "ADMIN" }, select: { emailOuLogin: true } });
     if (admins.length === 0) return;
 
-    const html = `<p><strong>${escaparHtml(autorNome)}</strong> deixou uma nota em <code>${escaparHtml(paginaOrigem)}</code>:</p><p>${escaparHtml(texto).replace(/\n/g, "<br/>")}</p>`;
+    const html = `<p><strong>${escaparHtml(autorNome)}</strong> enviou uma mensagem de suporte em <code>${escaparHtml(paginaOrigem)}</code>:</p><p>${escaparHtml(texto).replace(/\n/g, "<br/>")}</p>`;
 
     await Promise.all(
       admins.map((admin) =>
         resend.emails.send({
           from: REMETENTE,
           to: admin.emailOuLogin,
-          subject: "Nova nota de feedback — PACTA",
+          subject: "Nova mensagem de suporte — PACTA",
           html,
         })
       )
