@@ -34,6 +34,7 @@ export interface DadosFuncionarioForm {
   nacionalidade: string;
   logradouro: string;
   numero: string;
+  complemento: string;
   bairro: string;
   cidade: string;
   uf: string;
@@ -44,6 +45,8 @@ export interface DadosFuncionarioForm {
   departamento: string;
   ctpsNumero: string;
   ctpsSerie: string;
+  pisNis: string;
+  matriculaInterna: string;
   dataAdmissao: string;
   dataTerminoContrato: string;
   tipoContrato: string;
@@ -60,6 +63,7 @@ const dadosVazios: DadosFuncionarioForm = {
   nacionalidade: "",
   logradouro: "",
   numero: "",
+  complemento: "",
   bairro: "",
   cidade: "",
   uf: "",
@@ -70,6 +74,8 @@ const dadosVazios: DadosFuncionarioForm = {
   departamento: "",
   ctpsNumero: "",
   ctpsSerie: "",
+  pisNis: "",
+  matriculaInterna: "",
   dataAdmissao: "",
   dataTerminoContrato: "",
   tipoContrato: "CLT",
@@ -188,6 +194,9 @@ export default function FuncionarioForm({ modo, funcionarioId, dadosIniciais, em
   const [departamento, setDepartamento] = useState(dados.departamento);
   const [ctpsNumero, setCtpsNumero] = useState(dados.ctpsNumero);
   const [ctpsSerie, setCtpsSerie] = useState(dados.ctpsSerie);
+  const [pisNis, setPisNis] = useState(dados.pisNis ?? "");
+  const [matriculaInterna, setMatriculaInterna] = useState(dados.matriculaInterna ?? "");
+  const [complemento, setComplemento] = useState(dados.complemento ?? "");
   const [dataAdmissao, setDataAdmissao] = useState(dados.dataAdmissao);
   const [dataTerminoContrato, setDataTerminoContrato] = useState(dados.dataTerminoContrato);
   const [tipoContrato, setTipoContrato] = useState(dados.tipoContrato);
@@ -294,6 +303,7 @@ export default function FuncionarioForm({ modo, funcionarioId, dadosIniciais, em
       nacionalidade,
       logradouro,
       numero,
+      complemento,
       bairro,
       cidade,
       uf,
@@ -304,6 +314,8 @@ export default function FuncionarioForm({ modo, funcionarioId, dadosIniciais, em
       departamento,
       ctpsNumero,
       ctpsSerie,
+      pisNis,
+      matriculaInterna,
       dataAdmissao,
       dataTerminoContrato,
       tipoContrato,
@@ -450,8 +462,9 @@ export default function FuncionarioForm({ modo, funcionarioId, dadosIniciais, em
 
               <div className="grid grid-cols-2 gap-4">
                 <Input label="Número" value={numero} onChange={(e) => setNumero(e.target.value)} />
-                <Input label="Bairro" value={bairro} onChange={(e) => setBairro(e.target.value)} />
+                <Input label="Complemento" value={complemento} onChange={(e) => setComplemento(e.target.value)} />
               </div>
+              <Input label="Bairro" value={bairro} onChange={(e) => setBairro(e.target.value)} />
 
               <div className="grid grid-cols-2 gap-4">
                 <Input label="Cidade" value={cidade} onChange={(e) => setCidade(e.target.value)} />
@@ -487,6 +500,11 @@ export default function FuncionarioForm({ modo, funcionarioId, dadosIniciais, em
               <div className="grid grid-cols-2 gap-4">
                 <Input label="CTPS — número" value={ctpsNumero} onChange={(e) => setCtpsNumero(e.target.value)} />
                 <Input label="CTPS — série" value={ctpsSerie} onChange={(e) => setCtpsSerie(e.target.value)} />
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <Input label="PIS/NIS" value={pisNis} onChange={(e) => setPisNis(e.target.value)} />
+                <Input label="Matrícula interna" value={matriculaInterna} onChange={(e) => setMatriculaInterna(e.target.value)} />
               </div>
 
               <Input label="Data de admissão" type="date" value={dataAdmissao} onChange={(e) => setDataAdmissao(e.target.value)} />

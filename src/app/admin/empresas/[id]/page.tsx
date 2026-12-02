@@ -7,6 +7,7 @@ import EmpresaDadosForm from "@/components/EmpresaDadosForm";
 import { ExcluirEmpresaCard } from "@/components/ExcluirEmpresaCard";
 import { PrazosEmpresaCard } from "@/components/prazos/PrazosEmpresaCard";
 import { dataIso } from "@/lib/prazos";
+import { camposFaltando } from "@/lib/cadastroFuncionario";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/Card";
 import { BadgeStatus } from "@/components/ui/BadgeStatus";
 
@@ -75,7 +76,6 @@ export default async function EmpresaDetalhePage({
     prisma.funcionario.findMany({
       where: { empresaId: id },
       orderBy: { nomeCompleto: "asc" },
-      select: { id: true, nomeCompleto: true, cargo: true, statusDocumentacao: true, dataDesligamento: true },
     }),
     prisma.documentoGerado.count({ where: { funcionario: { empresaId: id } } }),
   ]);
@@ -227,12 +227,20 @@ export default async function EmpresaDetalhePage({
             <CardHeader>
               <div className="flex items-center justify-between gap-3">
                 <CardTitle>Funcionários</CardTitle>
+                <div className="flex shrink-0 items-center gap-4">
+                <Link
+                  href={`/admin/empresas/${empresa.id}/funcionarios/importar`}
+                  className="text-body-sm font-medium text-navy-600 hover:text-navy-700 dark:text-navy-300 dark:hover:text-navy-200 hover:underline"
+                >
+                  Importar planilha
+                </Link>
                 <Link
                   href={`/admin/empresas/${empresa.id}/funcionarios/novo`}
                   className="shrink-0 text-body-sm font-medium text-navy-600 hover:text-navy-700 dark:text-navy-300 dark:hover:text-navy-200 hover:underline"
                 >
                   + Novo funcionário
                 </Link>
+                </div>
               </div>
             </CardHeader>
             <CardContent>
@@ -249,7 +257,13 @@ export default async function EmpresaDetalhePage({
                       <div className="min-w-0">
                         <p className="font-medium text-ink">
                           {f.nomeCompleto}
-                          {f.dataDesligamento && <span className="ml-2 text-caption font-normal text-ink-muted">Desligado</span>}
+                          {f.dataDesligamento ? (
+                            <span className="ml-2 text-caption font-normal text-ink-muted">Desligado</span>
+                          ) : (
+                            camposFaltando(f).length > 0 && (
+                              <span className="ml-2 text-caption font-normal text-amber-700 dark:text-amber-300">Cadastro incompleto</span>
+                            )
+                          )}
                         </p>
                         <p className="text-caption text-ink-muted">{f.cargo || "-"}</p>
                       </div>

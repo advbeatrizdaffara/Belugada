@@ -13,6 +13,8 @@ export interface FuncionarioLinha {
   statusDocumentacao: string;
   /** Desligado: fica na lista (histórico), mas fora do lote e dos alertas. */
   desligado?: boolean;
+  /** Falta algum dado essencial (comum depois de importar por planilha). */
+  incompleto?: boolean;
 }
 
 function IniciaisFuncionario({ nome }: { nome: string }) {
@@ -65,8 +67,14 @@ export function FuncionariosTabela({ funcionarios }: { funcionarios: Funcionario
                 <div className="flex items-center gap-3">
                   <IniciaisFuncionario nome={f.nomeCompleto} />
                   <span>{f.nomeCompleto}</span>
-                  {f.desligado && (
+                  {f.desligado ? (
                     <span className="rounded-pa-full border border-border px-2 py-0.5 text-caption text-ink-muted">Desligado</span>
+                  ) : (
+                    f.incompleto && (
+                      <span className="rounded-pa-full bg-amber-50 px-2 py-0.5 text-caption text-amber-700 dark:bg-amber-950 dark:text-amber-300">
+                        Cadastro incompleto
+                      </span>
+                    )
                   )}
                 </div>
               </td>

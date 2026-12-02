@@ -1,3 +1,4 @@
+import { camposFaltando } from "@/lib/cadastroFuncionario";
 import { prisma } from "@/lib/prisma";
 import Link from "next/link";
 import { Card } from "@/components/ui/Card";
@@ -63,6 +64,7 @@ export default async function AdminFuncionariosPage({ searchParams }: PageProps)
               cargo: f.cargo,
               statusDocumentacao: f.statusDocumentacao,
               desligado: !!f.dataDesligamento,
+              incompleto: camposFaltando(f).length > 0,
               empresaId: f.empresa.id,
               empresaNome: f.empresa.razaoSocial,
             }))}

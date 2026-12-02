@@ -1,3 +1,4 @@
+import { camposFaltando } from "@/lib/cadastroFuncionario";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import Link from "next/link";
@@ -64,11 +65,18 @@ export default async function EmpresaDashboard() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-h1 text-ink">Funcionários</h1>
-        <Link href="/empresa/funcionarios/novo">
-          <Button variant="primary" className="text-body-sm">
-            + Cadastrar funcionário
-          </Button>
-        </Link>
+        <div className="flex flex-wrap gap-3">
+          <Link href="/empresa/funcionarios/importar">
+            <Button variant="secondary" className="text-body-sm">
+              Importar planilha
+            </Button>
+          </Link>
+          <Link href="/empresa/funcionarios/novo">
+            <Button variant="primary" className="text-body-sm">
+              + Cadastrar funcionário
+            </Button>
+          </Link>
+        </div>
       </div>
 
       {total > 0 && (
@@ -95,6 +103,7 @@ export default async function EmpresaDashboard() {
               cargo: f.cargo,
               statusDocumentacao: f.statusDocumentacao,
               desligado: !!f.dataDesligamento,
+              incompleto: camposFaltando(f).length > 0,
             }))}
           />
         </Card>

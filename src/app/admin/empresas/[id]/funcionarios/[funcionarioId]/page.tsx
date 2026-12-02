@@ -10,6 +10,7 @@ import { ListaDocumentosGerados } from "@/components/documentos/ListaDocumentosG
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/Card";
 import { PrazosFuncionarioCard } from "@/components/prazos/PrazosFuncionarioCard";
 import { dataIso } from "@/lib/prazos";
+import { camposFaltando } from "@/lib/cadastroFuncionario";
 
 export default async function AdminFuncionarioDocumentosPage({
   params,
@@ -71,6 +72,15 @@ export default async function AdminFuncionarioDocumentosPage({
           />
         </div>
       </div>
+
+      {!funcionario.dataDesligamento && camposFaltando(funcionario).length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-pa-md border border-amber-300 bg-amber-50 p-3 text-body-sm text-amber-800 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-300">
+          <p>Cadastro incompleto. Falta: {camposFaltando(funcionario).join(", ")}.</p>
+          <Link href={`/admin/empresas/${empresaId}/funcionarios/${funcionario.id}/editar`} className="shrink-0 font-medium underline">
+            Completar cadastro
+          </Link>
+        </div>
+      )}
 
       <GerarDocumentosForm funcionarioId={funcionario.id} templatesDisponiveis={templatesDisponiveis} />
 
