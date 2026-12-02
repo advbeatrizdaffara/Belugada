@@ -227,7 +227,13 @@ export default async function EmpresaDetalhePage({
             <CardHeader>
               <div className="flex items-center justify-between gap-3">
                 <CardTitle>Funcionários</CardTitle>
-                <div className="flex shrink-0 items-center gap-4">
+                <div className="flex shrink-0 flex-wrap items-center justify-end gap-x-4 gap-y-1">
+                <Link
+                  href={`/admin/criar-documento?empresa=${empresa.id}`}
+                  className="text-body-sm font-medium text-navy-600 hover:text-navy-700 dark:text-navy-300 dark:hover:text-navy-200 hover:underline"
+                >
+                  Gerar em lote
+                </Link>
                 <Link
                   href={`/admin/empresas/${empresa.id}/funcionarios/importar`}
                   className="text-body-sm font-medium text-navy-600 hover:text-navy-700 dark:text-navy-300 dark:hover:text-navy-200 hover:underline"
