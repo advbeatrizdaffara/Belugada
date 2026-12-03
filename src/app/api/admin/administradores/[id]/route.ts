@@ -1,4 +1,5 @@
 import { auth } from "@/auth";
+import { ehAdminPrincipal } from "@/lib/adminPrincipal";
 import { prisma } from "@/lib/prisma";
 
 /** Revoga o acesso de um admin (soft — ativo:false) e encerra as sessões ativas dele. */
@@ -6,6 +7,10 @@ export async function DELETE(req: Request, { params }: { params: Promise<{ id: s
   const session = await auth();
   if (!session || session.user.papel !== "ADMIN") {
     return Response.json({ error: "Não autorizado" }, { status: 403 });
+  }
+
+  if (!(await ehAdminPrincipal(session.user.id))) {
+    return Response.json({ error: "Só o admin principal pode revogar acessos." }, { status: 403 });
   }
 
   const { id } = await params;

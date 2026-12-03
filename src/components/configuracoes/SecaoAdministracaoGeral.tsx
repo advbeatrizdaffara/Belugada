@@ -12,7 +12,8 @@ export interface AdminItem {
   nome: string | null;
   emailOuLogin: string;
   ativo: boolean;
-  tokenReset: string | null;
+  principal: boolean;
+  convitePendente: boolean;
   tokenResetExpira: string | null;
 }
 
@@ -24,9 +25,10 @@ interface SecaoAdministracaoGeralProps {
 }
 
 function statusAdmin(admin: AdminItem, usuarioAtualId: string): string {
-  if (admin.id === usuarioAtualId) return "Você";
+  if (admin.id === usuarioAtualId) return admin.principal ? "Você · Principal" : "Você";
+  if (admin.principal) return "Principal";
   if (!admin.ativo) return "Acesso revogado";
-  if (admin.tokenReset) {
+  if (admin.convitePendente) {
     const expirado = !admin.tokenResetExpira || new Date(admin.tokenResetExpira) <= new Date();
     return expirado ? "Convite expirado" : "Convite pendente";
   }
@@ -40,6 +42,7 @@ export function SecaoAdministracaoGeral({
   onFeedback,
 }: SecaoAdministracaoGeralProps) {
   const router = useRouter();
+  const souPrincipal = adminsIniciais.some((a) => a.id === usuarioAtualId && a.principal);
 
   const [emailConvite, setEmailConvite] = useState("");
   const [convidando, setConvidando] = useState(false);
@@ -121,7 +124,10 @@ export function SecaoAdministracaoGeral({
       <Card>
         <CardHeader>
           <CardTitle>Administradores</CardTitle>
-          <CardDescription>Convide outras pessoas da equipe para acessar o painel administrativo.</CardDescription>
+          <CardDescription>
+            Convide outras pessoas da equipe para acessar o painel administrativo. Só o admin principal revoga acessos e
+            exclui empresas.
+          </CardDescription>
         </CardHeader>
         <CardContent className="divide-y divide-border">
           {adminsIniciais.map((admin) => (
@@ -132,7 +138,7 @@ export function SecaoAdministracaoGeral({
                   {admin.emailOuLogin} · {statusAdmin(admin, usuarioAtualId)}
                 </p>
               </div>
-              {admin.ativo && admin.id !== usuarioAtualId && (
+              {souPrincipal && admin.ativo && admin.id !== usuarioAtualId && (
                 <Button
                   variant="secondary"
                   onClick={() => revogar(admin.id)}

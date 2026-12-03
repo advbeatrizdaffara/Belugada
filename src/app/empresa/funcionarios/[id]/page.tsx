@@ -9,8 +9,6 @@ import { ListaDocumentosGerados } from "@/components/documentos/ListaDocumentosG
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/Card";
 import { PrazosFuncionarioCard } from "@/components/prazos/PrazosFuncionarioCard";
 import { AfastamentoCard } from "@/components/prazos/AfastamentoCard";
-import { PreCadastroCard } from "@/components/preCadastro/PreCadastroCard";
-import { situacaoPreCadastro } from "@/lib/situacaoPreCadastro";
 import { dataIso } from "@/lib/prazos";
 import { camposFaltando } from "@/lib/cadastroFuncionario";
 
@@ -38,7 +36,6 @@ export default async function FuncionarioDetalhePage({
     }),
     listarPastas(),
   ]);
-  const preCadastro = await situacaoPreCadastro(funcionario);
 
   const templatesDisponiveis = documentosEmpresa.map((d) => ({
     id: d.id,
@@ -84,15 +81,6 @@ export default async function FuncionarioDetalhePage({
       )}
 
       <GerarDocumentosForm funcionarioId={funcionario.id} templatesDisponiveis={templatesDisponiveis} pastas={pastas} />
-
-      {!funcionario.dataDesligamento && (
-        <PreCadastroCard
-          funcionarioId={funcionario.id}
-          primeiroNome={funcionario.nomeCompleto.trim().split(/\s+/)[0]}
-          telefone={funcionario.telefone}
-          situacao={preCadastro}
-        />
-      )}
 
       {!funcionario.dataDesligamento && (
         <AfastamentoCard

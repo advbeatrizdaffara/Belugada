@@ -19,7 +19,7 @@ export default async function ConfiguracoesAdminPage() {
     prisma.usuario.findMany({
       where: { papel: "ADMIN" },
       orderBy: { createdAt: "asc" },
-      select: { id: true, nome: true, emailOuLogin: true, ativo: true, tokenReset: true, tokenResetExpira: true },
+      select: { id: true, nome: true, emailOuLogin: true, ativo: true, principal: true, tokenReset: true, tokenResetExpira: true },
     }),
     lerDiasAlertaPadrao(),
     prisma.logAcesso.findMany({
@@ -69,7 +69,9 @@ export default async function ConfiguracoesAdminPage() {
           nome: a.nome,
           emailOuLogin: a.emailOuLogin,
           ativo: a.ativo,
-          tokenReset: a.tokenReset,
+          principal: a.principal,
+          // Só o sim/não vai para o navegador: o token permitiria trocar a senha da conta.
+          convitePendente: !!a.tokenReset,
           tokenResetExpira: a.tokenResetExpira ? a.tokenResetExpira.toISOString() : null,
         }))}
         usuarioAtualId={session!.user.id}

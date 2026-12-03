@@ -1,3 +1,5 @@
+import { auth } from "@/auth";
+import { ehAdminPrincipal } from "@/lib/adminPrincipal";
 import { prisma } from "@/lib/prisma";
 import { notFound } from "next/navigation";
 import Link from "next/link";
@@ -90,6 +92,8 @@ export default async function EmpresaDetalhePage({
   ]);
 
   if (!empresa) notFound();
+  const session = await auth();
+  const podeExcluir = !!session && (await ehAdminPrincipal(session.user.id));
   const funcionalidades = funcionalidadesDe(empresa);
   const abas = ABAS.filter((a) => a.mostrar(funcionalidades));
   const abaPadrao = funcionalidades.trabalhista ? "funcionarios" : temCivel(funcionalidades) ? "contratos" : "funcionalidades";
@@ -226,13 +230,15 @@ export default async function EmpresaDetalhePage({
             }}
           />
 
-          <ExcluirEmpresaCard
-            empresaId={empresa.id}
-            razaoSocial={empresa.razaoSocial}
-            funcionarios={empresa._count.funcionarios}
-            documentosGerados={documentosGerados}
-            logins={empresa._count.usuarios}
-          />
+          {podeExcluir && (
+            <ExcluirEmpresaCard
+              empresaId={empresa.id}
+              razaoSocial={empresa.razaoSocial}
+              funcionarios={empresa._count.funcionarios}
+              documentosGerados={documentosGerados}
+              logins={empresa._count.usuarios}
+            />
+          )}
         </div>
       )}
 

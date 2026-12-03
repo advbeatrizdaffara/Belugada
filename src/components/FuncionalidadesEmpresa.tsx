@@ -24,7 +24,7 @@ export const GRUPOS_FUNCIONALIDADES: { titulo: string; itens: Item[] }[] = [
         itens: [
           "Gerar documentos e gerar em lote",
           "Prazos: experiência, banco de horas, afastamento e desligamento",
-          "Pré-cadastro por link, importação por planilha e aniversariantes",
+          "Importação por planilha e aniversariantes",
           "Pedidos de documento trabalhista",
         ],
       },

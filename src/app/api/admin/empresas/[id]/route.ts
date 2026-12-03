@@ -1,4 +1,5 @@
 import { auth } from "@/auth";
+import { ehAdminPrincipal } from "@/lib/adminPrincipal";
 import { prisma } from "@/lib/prisma";
 import { Prisma } from "@prisma/client";
 import { empresaEdicaoSchema } from "@/lib/schemas/empresa";
@@ -97,6 +98,9 @@ export async function DELETE(req: Request, { params }: { params: Promise<{ id: s
   const session = await auth();
   if (!session || session.user.papel !== "ADMIN") {
     return Response.json({ error: "Não autorizado" }, { status: 403 });
+  }
+  if (!(await ehAdminPrincipal(session.user.id))) {
+    return Response.json({ error: "Só o admin principal pode excluir empresas." }, { status: 403 });
   }
 
   const { id } = await params;

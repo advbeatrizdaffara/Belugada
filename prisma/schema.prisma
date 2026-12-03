@@ -61,6 +61,10 @@ model Usuario {
   // é genérico — vale pra qualquer papel.
   ativo Boolean @default(true)
 
+  // Admin principal: único que revoga admins e exclui empresas-cliente (ver
+  // src/lib/adminPrincipal.ts). Marcado direto no banco, sem tela.
+  principal Boolean @default(false)
+
   // 2FA (TOTP) — ver src/lib/doisFatores.ts e src/lib/criptografia.ts.
   // Segredo criptografado (AES-256-GCM, "iv:tag:ciphertext" em hex), nunca em
   // texto puro no banco. null = 2FA nunca configurado.
@@ -538,9 +542,8 @@ model PedidoDocumento {
 }
 
 // ---------------------------------------------------------------------------
-// Pré-cadastro: link sem login que o próprio funcionário preenche. O token só
-// existe em claro no link; aqui fica o hash. Os dados ficam pendentes até o
-// DP aprovar.
+// Obsoleto: o pré-cadastro por link foi removido da aplicação. A tabela ficou
+// no banco só para não apagar estrutura; não é mais lida nem gravada.
 // ---------------------------------------------------------------------------
 enum StatusPreCadastro {
   ABERTO
