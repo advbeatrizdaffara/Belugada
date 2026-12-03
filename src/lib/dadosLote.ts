@@ -3,6 +3,8 @@ import { prisma } from "@/lib/prisma";
 import { listarDocumentosEmpresa, listarPastas } from "@/lib/documentosEmpresa";
 import type { PastaResumo } from "@/lib/pastas";
 import { VARIAVEIS_DISPONIVEIS } from "@/lib/variaveis-disponiveis";
+import { mapearVariaveisEmpresa } from "@/lib/mapearVariaveis";
+import { dadosDaEmpresaEmFalta } from "@/lib/modeloParaPreencher";
 
 function vazio(valor: unknown): boolean {
   return valor === null || valor === undefined || (typeof valor === "string" && valor.trim() === "");
@@ -40,9 +42,13 @@ export interface DocumentoLote {
   nome: string;
   pastaId: string | null;
   variaveisDetectadas: string[];
+  /** Rótulos dos dados que o modelo pede da empresa e que estão vazios. */
+  faltaNaEmpresa: string[];
 }
 
 export interface DadosLote {
+  /** Já formatados, para a prévia do "Para preencher". */
+  empresa: { razaoSocial: string; cnpj: string };
   documentos: DocumentoLote[];
   pastas: PastaResumo[];
   funcionarios: FuncionarioLote[];
@@ -60,9 +66,18 @@ export async function carregarDadosLote(empresaId: string): Promise<DadosLote | 
   ]);
   if (!empresa) return null;
 
+  const valores = mapearVariaveisEmpresa(empresa);
+
   return {
+    empresa: { razaoSocial: empresa.razaoSocial, cnpj: String(valores.empresa_cnpj ?? empresa.cnpj) },
     documentos: documentos
-      .map((d) => ({ id: d.id, nome: d.nome, pastaId: d.pastaId, variaveisDetectadas: d.variaveisDetectadas }))
+      .map((d) => ({
+        id: d.id,
+        nome: d.nome,
+        pastaId: d.pastaId,
+        variaveisDetectadas: d.variaveisDetectadas,
+        faltaNaEmpresa: dadosDaEmpresaEmFalta(d.variaveisDetectadas, empresa),
+      }))
       .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR")),
     pastas,
     funcionarios: funcionarios.map((f) => ({

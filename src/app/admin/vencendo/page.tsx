@@ -9,7 +9,7 @@ export default async function AdminVencendoPage() {
   return (
     <div className="max-w-3xl space-y-6">
       <div>
-        <h1 className="text-h1 text-ink">Vencendo</h1>
+        <h1 className="text-h1 text-ink">Prazos</h1>
         <p className="mt-1 text-body-sm text-ink-muted">
           Experiência, banco de horas e documentos de todos os clientes, nos próximos {JANELA_DIAS} dias.
         </p>

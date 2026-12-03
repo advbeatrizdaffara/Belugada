@@ -155,7 +155,7 @@ function PreviaLembretes({ c }: { c: CondicoesForm }) {
         </ul>
       )}
       <p className="mt-2 text-caption text-ink-muted">
-        Aparecem no Vencendo e no e-mail diário 30, 15 e 7 dias antes, quando o contrato estiver assinado.
+        Aparecem nos Prazos e no e-mail diário 30, 15 e 7 dias antes, quando o contrato estiver assinado.
       </p>
     </div>
   );

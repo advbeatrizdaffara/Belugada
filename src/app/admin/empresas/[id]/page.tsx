@@ -270,7 +270,7 @@ export default async function EmpresaDetalhePage({
                   href={`/admin/criar-documento?empresa=${empresa.id}`}
                   className="text-body-sm font-medium text-salvia-600 hover:text-salvia-700 dark:text-salvia-300 dark:hover:text-salvia-200 hover:underline"
                 >
-                  Gerar em lote
+                  Gerar documentos
                 </Link>
                 <Link
                   href={`/admin/empresas/${empresa.id}/funcionarios/importar`}

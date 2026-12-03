@@ -82,7 +82,7 @@ export function AfastamentoCard({ funcionarioId, atual }: Props) {
             {atual.retornoPrevisto ? (
               <>
                 Retorno previsto em <strong className="font-semibold">{data(atual.retornoPrevisto)}</strong>. O lembrete
-                aparece no Vencendo 15, 7 e 1 dia antes.
+                aparece nos Prazos 15, 7 e 1 dia antes.
               </>
             ) : (
               "Sem data de retorno definida. Preencha quando souber, para receber o lembrete."

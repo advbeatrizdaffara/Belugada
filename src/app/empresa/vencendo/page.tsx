@@ -29,7 +29,7 @@ export default async function EmpresaVencendoPage() {
   return (
     <div className="max-w-3xl space-y-6">
       <div>
-        <h1 className="text-h1 text-ink">Vencendo</h1>
+        <h1 className="text-h1 text-ink">Prazos</h1>
         <p className="mt-1 text-body-sm text-ink-muted">
           {ambos
             ? `Prazos dos funcionários e dos contratos, nos próximos ${JANELA_DIAS} dias.`

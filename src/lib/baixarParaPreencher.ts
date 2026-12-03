@@ -6,10 +6,24 @@ import { sanitizarNomeArquivo } from "@/lib/sanitizarNomeArquivo";
 /** Download, no navegador, dos modelos com a empresa preenchida e lacunas grifadas. */
 
 type Natureza = "TRABALHISTA" | "CIVEL";
+type Modelo = Pick<DocumentoEmpresa, "id" | "nome" | "pastaId">;
 
-async function buscar(empresaId: string, natureza: Natureza, doc: DocumentoEmpresa): Promise<Blob | string> {
-  const consulta = new URLSearchParams({ templateId: doc.id, natureza });
-  const res = await fetch(`/api/admin/empresas/${empresaId}/modelos-para-preencher?${consulta}`).catch(() => null);
+/** Pergunta antes de baixar quando faltam dados no cadastro da empresa. */
+export function confirmarDadosEmFalta(faltam: string[]): boolean {
+  if (faltam.length === 0) return true;
+  const quebra = String.fromCharCode(10);
+  return confirm(
+    [
+      "Faltam dados no cadastro desta empresa:",
+      faltam.map((f) => `- ${f}`).join(quebra),
+      "Eles vão sair como XXXXX grifado em amarelo. Baixar assim mesmo?",
+    ].join(quebra + quebra)
+  );
+}
+
+async function buscar(empresaId: string, natureza: Natureza, doc: Modelo): Promise<Blob | string> {
+  const consulta = new URLSearchParams({ empresaId, templateId: doc.id, natureza });
+  const res = await fetch(`/api/modelos-para-preencher?${consulta}`).catch(() => null);
   if (res?.ok) return res.blob();
   const data = await res?.json().catch(() => null);
   return data?.error || "Não foi possível baixar. Tente de novo.";
@@ -30,7 +44,7 @@ const nomeArquivo = (nome: string) => sanitizarNomeArquivo(nome) || "modelo";
 export async function baixarModeloParaPreencher(
   empresaId: string,
   natureza: Natureza,
-  doc: DocumentoEmpresa
+  doc: Modelo
 ): Promise<string | null> {
   const res = await buscar(empresaId, natureza, doc);
   if (typeof res === "string") return `${doc.nome}: ${res}`;
@@ -45,7 +59,7 @@ export async function baixarModeloParaPreencher(
 export async function baixarTodosParaPreencher(
   empresaId: string,
   natureza: Natureza,
-  documentos: DocumentoEmpresa[],
+  documentos: Modelo[],
   pastas: PastaResumo[],
   aoAvancar: (feitos: number) => void
 ): Promise<string | null> {

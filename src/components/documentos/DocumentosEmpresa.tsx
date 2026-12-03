@@ -14,7 +14,7 @@ import type { DocumentoEmpresa } from "@/lib/documentosEmpresa";
 import { agruparPorPasta, NOME_SEM_PASTA, type PastaResumo } from "@/lib/pastas";
 import { enviarViaXhr } from "@/lib/enviarViaXhr";
 import { contemBusca } from "@/lib/normalizarTexto";
-import { baixarModeloParaPreencher, baixarTodosParaPreencher } from "@/lib/baixarParaPreencher";
+import { baixarModeloParaPreencher, baixarTodosParaPreencher, confirmarDadosEmFalta } from "@/lib/baixarParaPreencher";
 
 interface TemplateBibliotecaResumo {
   id: string;
@@ -101,18 +101,8 @@ export function DocumentosEmpresa({
 
   const faltamNoCadastro = [...new Set(documentos.flatMap((d) => emFalta[d.id] ?? []))];
 
-  function confirmarComFalta(faltam: string[]) {
-    if (faltam.length === 0) return true;
-    const lista = faltam.map((f) => `- ${f}`).join(String.fromCharCode(10));
-    return confirm(
-      [`Faltam dados no cadastro desta empresa:`, lista, `Eles vão sair como XXXXX grifado em amarelo. Baixar assim mesmo?`].join(
-        String.fromCharCode(10, 10)
-      )
-    );
-  }
-
   async function paraPreencher(doc: DocumentoEmpresa) {
-    if (!confirmarComFalta(emFalta[doc.id] ?? [])) return;
+    if (!confirmarDadosEmFalta(emFalta[doc.id] ?? [])) return;
     setErro("");
     setPreparando(doc.id);
     const falha = await baixarModeloParaPreencher(empresaId, natureza, doc);
@@ -121,7 +111,7 @@ export function DocumentosEmpresa({
   }
 
   async function todosParaPreencher() {
-    if (!confirmarComFalta(faltamNoCadastro)) return;
+    if (!confirmarDadosEmFalta(faltamNoCadastro)) return;
     setErro("");
     setProgresso(0);
     setPreparando("todos");
@@ -163,7 +153,8 @@ export function DocumentosEmpresa({
       </div>
       {documentos.length > 0 && (
         <p className="text-caption text-ink-muted">
-          &quot;Para preencher&quot; baixa o Word com os dados desta empresa e XXXXX grifado em amarelo no restante.
+          &quot;Para preencher&quot; baixa o Word com os dados desta empresa. Os campos referentes aos dados do funcionário não
+          serão preenchidos.
         </p>
       )}
       {faltamNoCadastro.length > 0 && (

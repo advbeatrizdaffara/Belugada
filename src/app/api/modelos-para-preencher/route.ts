@@ -1,29 +1,40 @@
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { listarDocumentosEmpresa } from "@/lib/documentosEmpresa";
+import { podeAgirPelaEmpresa } from "@/lib/autorizacaoEmpresa";
+import { bloqueioNaApi } from "@/lib/funcionalidadesServidor";
 import { montarModeloParaPreencher } from "@/lib/modeloParaPreencher";
 import { sanitizarNomeArquivo } from "@/lib/sanitizarNomeArquivo";
 import { TIPO_DOCX_GERADO } from "@/lib/gerarDocumento";
 
 /**
  * Um modelo da empresa em Word, com os dados dela preenchidos e o restante em
- * XXXXX grifado, para o cliente completar. Nada é gravado.
+ * XXXXX grifado, para completar à mão. A equipe baixa de qualquer empresa; a
+ * empresa, só os seus, do lado que contratou. Nada é gravado.
  */
-export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
+export async function GET(req: Request) {
   const session = await auth();
-  if (!session || session.user.papel !== "ADMIN") {
+  if (!session || session.error === "SessaoRevogada") {
     return Response.json({ error: "Não autorizado" }, { status: 403 });
   }
 
-  const { id } = await params;
   const busca = new URL(req.url).searchParams;
+  const empresaId = busca.get("empresaId");
   const templateId = busca.get("templateId");
   const natureza = busca.get("natureza") === "CIVEL" ? "CIVEL" : "TRABALHISTA";
 
-  const empresa = await prisma.empresa.findUnique({ where: { id } });
+  if (!empresaId || !podeAgirPelaEmpresa(session, empresaId)) {
+    return Response.json({ error: "Empresa não encontrada." }, { status: 404 });
+  }
+  if (session.user.papel === "EMPRESA") {
+    const bloqueio = await bloqueioNaApi(empresaId, (f) => (natureza === "CIVEL" ? f.geracaoCivel : f.trabalhista));
+    if (bloqueio) return bloqueio;
+  }
+
+  const empresa = await prisma.empresa.findUnique({ where: { id: empresaId } });
   if (!empresa) return Response.json({ error: "Empresa não encontrada." }, { status: 404 });
 
-  const liberados = await listarDocumentosEmpresa(id, natureza);
+  const liberados = await listarDocumentosEmpresa(empresaId, natureza);
   if (!liberados.some((d) => d.id === templateId)) {
     return Response.json({ error: "Documento não liberado para esta empresa." }, { status: 404 });
   }

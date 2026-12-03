@@ -1,9 +1,12 @@
 import { Sidebar, type SidebarItem } from "./Sidebar";
 
 const LINKS: SidebarItem[] = [
-  { href: "/admin/empresas", rotulo: "Empresas", prefixo: true },
-  { href: "/admin/pedidos", rotulo: "Pedidos" },
-  { href: "/admin/vencendo", rotulo: "Vencendo" },
+  {
+    href: "/admin",
+    rotulo: "Dashboard",
+    // telas abertas a partir dos blocos do Dashboard
+    tambem: ["/admin/empresas", "/admin/pedidos", "/admin/vencendo", "/admin/templates-padrao", "/admin/notificacoes"],
+  },
   { secao: "Trabalhista" },
   { href: "/admin/funcionarios", rotulo: "Funcionários" },
   { href: "/admin/criar-documento", rotulo: "Criar documento" },
@@ -12,8 +15,6 @@ const LINKS: SidebarItem[] = [
   { href: "/admin/contratos", rotulo: "Contratos", prefixo: true },
   { href: "/admin/partes", rotulo: "Clientes e prestadores" },
   { secao: "Geral" },
-  { href: "/admin/templates-padrao", rotulo: "Biblioteca de documentos" },
-  { href: "/admin/notificacoes", rotulo: "Atividades" },
   { href: "/admin/feedback", rotulo: "Suporte" },
   { href: "/admin/configuracoes", rotulo: "Configurações" },
 ];

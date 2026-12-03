@@ -44,7 +44,7 @@ export function PainelVencendo({
     return (
       <EmptyState
         icone={<IconeCalendario />}
-        titulo="Nada vencendo"
+        titulo="Nenhum prazo"
         descricao={`Nenhum prazo vence nos próximos ${janelaDias} dias.`}
       />
     );

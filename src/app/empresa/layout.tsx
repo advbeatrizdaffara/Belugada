@@ -12,13 +12,13 @@ import { funcionalidadesDe, SELECT_FUNCIONALIDADES, temCivel, temVencendo, type 
 /** O menu mostra só o que a empresa contratou. */
 function montarMenu(f: Funcionalidades): SidebarItem[] {
   const itens: SidebarItem[] = [];
-  if (temVencendo(f)) itens.push({ href: "/empresa/vencendo", rotulo: "Vencendo" });
+  // funcionários e prazos ficam juntos no Dashboard
+  if (temVencendo(f)) itens.push({ href: "/empresa", rotulo: "Dashboard", tambem: ["/empresa/vencendo", "/empresa/funcionarios"] });
   if (f.trabalhista) {
     itens.push(
       { secao: "Trabalhista" },
-      { href: "/empresa", rotulo: "Funcionários" },
       { href: "/empresa/funcionarios/novo", rotulo: "+ Novo funcionário" },
-      { href: "/empresa/gerar-em-lote", rotulo: "Gerar em lote" },
+      { href: "/empresa/gerar-em-lote", rotulo: "Gerar documentos" },
       { href: "/empresa/pedidos", rotulo: "Pedidos de documento" }
     );
     if (f.pilulas) {
@@ -54,7 +54,7 @@ export default async function EmpresaLayout({ children }: { children: React.Reac
   const funcionalidades = funcionalidadesDe(
     empresa ?? { funcTrabalhista: false, funcPilulas: false, funcGeracaoCivel: false, funcGestaoCivel: false, tipoAtendimento: "SISTEMA" }
   );
-  const hrefInicio = funcionalidades.trabalhista ? "/empresa" : temCivel(funcionalidades) ? "/empresa/contratos" : "/empresa";
+  const hrefInicio = temVencendo(funcionalidades) || !temCivel(funcionalidades) ? "/empresa" : "/empresa/contratos";
 
   // Preferência salva na conta vence o cookie local do navegador — é assim
   // que a escolha de tema acompanha o usuário pra outro dispositivo.

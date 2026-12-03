@@ -14,6 +14,8 @@ export interface SidebarLink {
   desativado?: boolean;
   /** Também marca como ativo nas subpáginas (ex.: /empresa/contratos/123). */
   prefixo?: boolean;
+  /** Outras telas que também marcam este item (as que são abertas por dentro dele). */
+  tambem?: string[];
 }
 
 export interface SidebarSecao {
@@ -33,7 +35,12 @@ function ehSecao(item: SidebarItem): item is SidebarSecao {
  */
 export function Sidebar({ links, hrefInicio }: { links: SidebarItem[]; hrefInicio: string }) {
   const pathname = usePathname();
-  const ativo = (l: SidebarLink) => pathname === l.href || (!!l.prefixo && pathname.startsWith(`${l.href}/`));
+  const sob = (base: string) => pathname.startsWith(`${base}/`);
+  // uma tela com item próprio no menu marca só o item dela
+  const temItemProprio = links.some((l) => !ehSecao(l) && l.href === pathname);
+  const ativo = (l: SidebarLink) =>
+    pathname === l.href ||
+    (!temItemProprio && ((!!l.prefixo && sob(l.href)) || !!l.tambem?.some((t) => pathname === t || sob(t))));
 
   return (
     <aside className="sidebar sticky top-0 flex h-screen w-56 shrink-0 flex-col overflow-y-auto p-4">

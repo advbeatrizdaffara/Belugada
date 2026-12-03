@@ -48,7 +48,7 @@ export const GRUPOS_FUNCIONALIDADES: { titulo: string; itens: Item[] }[] = [
         chave: "gestaoCivel",
         titulo: "Gestão de contratos cíveis",
         descricao:
-          "Vigência, aviso prévio para não renovar e reajuste no Vencendo e no e-mail diário. Sem a geração, a empresa cadastra contratos já assinados.",
+          "Vigência, aviso prévio para não renovar e reajuste nos Prazos e no e-mail diário. Sem a geração, a empresa cadastra contratos já assinados.",
       },
     ],
   },
@@ -145,7 +145,7 @@ function resumo(f: Funcionalidades): string[] {
   const linhas: string[] = [];
   if (f.trabalhista) {
     linhas.push(
-      `Trabalhista: Funcionários, Gerar em lote, Pedidos de documento${f.pilulas ? ", Pílulas (marcada Em breve)" : ""}`
+      `Trabalhista: Funcionários, Gerar documentos, Pedidos de documento${f.pilulas ? ", Pílulas (marcada Em breve)" : ""}`
     );
   }
   if (f.geracaoCivel || f.gestaoCivel) {
@@ -154,7 +154,7 @@ function resumo(f: Funcionalidades): string[] {
     const modo = f.geracaoCivel && f.gestaoCivel ? "" : f.geracaoCivel ? " (só gerar, sem lembretes)" : " (só cadastrar contratos já assinados)";
     linhas.push(`Cível: ${itens.join(", ")}${modo}`);
   }
-  if (f.trabalhista || f.gestaoCivel) linhas.push("Vencendo, no menu e no e-mail diário");
+  if (f.trabalhista || f.gestaoCivel) linhas.push("Prazos, no Dashboard e no e-mail diário");
   return linhas;
 }
 

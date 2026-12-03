@@ -56,7 +56,7 @@ const RECURSOS = [
   {
     forma: "prazos",
     titulo: "Prazos avisados",
-    texto: "Fim do período de experiência, do banco de horas e vencimento de documentos aparecem no painel Vencendo, com aviso antes da data.",
+    texto: "Fim do período de experiência, do banco de horas e vencimento de documentos aparecem no painel de prazos, com aviso antes da data.",
   },
   {
     forma: "contratos",

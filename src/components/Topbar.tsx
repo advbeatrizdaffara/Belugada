@@ -17,7 +17,12 @@ const TRILHAS: Record<string, string[]> = {
   "/admin/templates-padrao": ["Admin", "Biblioteca de documentos"],
   "/admin/notificacoes": ["Admin", "Atividades"],
   "/admin/configuracoes": ["Admin", "Configurações"],
-  "/empresa": ["Empresa", "Funcionários"],
+  "/admin/pedidos": ["Admin", "Pedidos"],
+  "/admin/vencendo": ["Admin", "Prazos"],
+  "/empresa": ["Empresa", "Dashboard"],
+  "/empresa/funcionarios": ["Empresa", "Funcionários"],
+  "/empresa/vencendo": ["Empresa", "Prazos"],
+  "/empresa/gerar-em-lote": ["Empresa", "Gerar documentos"],
   "/empresa/funcionarios/novo": ["Empresa", "Funcionários", "Novo funcionário"],
   "/empresa/configuracoes": ["Empresa", "Configurações"],
 };

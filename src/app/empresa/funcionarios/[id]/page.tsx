@@ -66,7 +66,7 @@ export default async function FuncionarioDetalhePage({
           <ExcluirFuncionarioButton
             funcionarioId={funcionario.id}
             nomeFuncionario={funcionario.nomeCompleto}
-            redirecionarApos="/empresa"
+            redirecionarApos="/empresa/funcionarios"
           />
         </div>
       </div>
