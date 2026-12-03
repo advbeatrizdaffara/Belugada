@@ -36,11 +36,17 @@ function ehSecao(item: SidebarItem): item is SidebarSecao {
 export function Sidebar({ links, hrefInicio }: { links: SidebarItem[]; hrefInicio: string }) {
   const pathname = usePathname();
   const sob = (base: string) => pathname.startsWith(`${base}/`);
-  // uma tela com item próprio no menu marca só o item dela
-  const temItemProprio = links.some((l) => !ehSecao(l) && l.href === pathname);
-  const ativo = (l: SidebarLink) =>
-    pathname === l.href ||
-    (!temItemProprio && ((!!l.prefixo && sob(l.href)) || !!l.tambem?.some((t) => pathname === t || sob(t))));
+  // quando mais de um item serve para a tela, marca só o do endereço mais específico
+  const alcance = (l: SidebarLink) => {
+    if (pathname === l.href) return l.href.length;
+    const bases = [
+      ...(l.prefixo && sob(l.href) ? [l.href] : []),
+      ...(l.tambem?.filter((t) => pathname === t || sob(t)) ?? []),
+    ];
+    return Math.max(0, ...bases.map((b) => b.length));
+  };
+  const maior = Math.max(0, ...links.map((l) => (ehSecao(l) ? 0 : alcance(l))));
+  const ativo = (l: SidebarLink) => maior > 0 && alcance(l) === maior;
 
   return (
     <aside className="sidebar sticky top-0 flex h-screen w-56 shrink-0 flex-col overflow-y-auto p-4">

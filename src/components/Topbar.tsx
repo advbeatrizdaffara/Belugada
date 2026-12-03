@@ -24,6 +24,8 @@ const TRILHAS: Record<string, string[]> = {
   "/empresa/vencendo": ["Empresa", "Prazos"],
   "/empresa/gerar-em-lote": ["Empresa", "Gerar documentos"],
   "/empresa/funcionarios/novo": ["Empresa", "Funcionários", "Novo funcionário"],
+  "/empresa/funcionarios/novo/manual": ["Empresa", "Funcionários", "Novo funcionário", "Cadastro manual"],
+  "/empresa/funcionarios/importar": ["Empresa", "Funcionários", "Novo funcionário", "Importar planilha"],
   "/empresa/configuracoes": ["Empresa", "Configurações"],
 };
 

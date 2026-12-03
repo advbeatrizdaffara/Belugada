@@ -17,7 +17,7 @@ function montarMenu(f: Funcionalidades): SidebarItem[] {
   if (f.trabalhista) {
     itens.push(
       { secao: "Trabalhista" },
-      { href: "/empresa/funcionarios/novo", rotulo: "+ Novo funcionário" },
+      { href: "/empresa/funcionarios/novo", rotulo: "+ Novo funcionário", prefixo: true, tambem: ["/empresa/funcionarios/importar"] },
       { href: "/empresa/gerar-em-lote", rotulo: "Gerar documentos" },
       { href: "/empresa/pedidos", rotulo: "Pedidos de documento" }
     );

@@ -17,9 +17,8 @@ import { linhasDePrazo, resumoDePrazos } from "@/lib/linhasDePrazo";
 
 const JANELA_ANIVERSARIOS = 30;
 const JANELA_PRAZOS = 45;
-const CLASSE_BOTAO = "inline-flex items-center border px-4 py-2 text-body-sm font-semibold transition-colors";
-const CLASSE_BOTAO_SECUNDARIO = `${CLASSE_BOTAO} border-border bg-surface text-ink hover:border-pedra-300`;
-const CLASSE_BOTAO_PRIMARIO = `${CLASSE_BOTAO} border-primary bg-primary text-white hover:bg-primary-hover`;
+const CLASSE_BOTAO_PRIMARIO =
+  "inline-flex items-center border border-primary bg-primary px-4 py-2 text-body-sm font-semibold text-white transition-colors hover:bg-primary-hover";
 
 function IconePessoas() {
   return (
@@ -60,13 +59,14 @@ export default async function EmpresaDashboard() {
     );
   }
 
-  const [funcionarios, prazos] = await Promise.all([
+  const [funcionarios, prazos, documentosFuncionarios, documentosContratos] = await Promise.all([
     trabalhista ? prisma.funcionario.findMany({ where: { empresaId }, orderBy: { createdAt: "desc" } }) : [],
     listarVencendo({ empresaId, janelaDias: JANELA_PRAZOS }),
+    trabalhista ? prisma.documentoGerado.count({ where: { funcionario: { empresaId } } }) : 0,
+    trabalhista ? prisma.documentoContrato.count({ where: { contrato: { empresaId } } }) : 0,
   ]);
   const ativos = funcionarios.filter((f) => !f.dataDesligamento);
   const pendente = (s: string) => s === "PENDENTE" || s === "EM_GERACAO";
-  const pendentes = ativos.filter((f) => pendente(f.statusDocumentacao)).length;
   const completos = ativos.filter((f) => f.statusDocumentacao === "COMPLETO").length;
   const semEquipe = trabalhista && funcionarios.length === 0;
 
@@ -74,7 +74,7 @@ export default async function EmpresaDashboard() {
     ...(trabalhista
       ? [
           { valor: ativos.length, nome: "Funcionários", detalhe: `${completos} com documentação completa`, href: "/empresa/funcionarios" },
-          { valor: pendentes, nome: "Documentação pendente", detalhe: pendentes > 0 ? "Falta gerar documentos" : "Tudo em dia", href: "#funcionarios" },
+          { valor: documentosFuncionarios + documentosContratos, nome: "Documentos gerados", detalhe: "Total até hoje" },
         ]
       : []),
     { valor: prazos.length, nome: "Prazos", detalhe: resumoDePrazos(prazos), href: "#prazos" },
@@ -98,26 +98,11 @@ export default async function EmpresaDashboard() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-h1 text-ink">Dashboard</h1>
-          <p className="mt-1 text-body-sm text-ink-muted">
-            {trabalhista ? "Seus funcionários e os prazos que estão chegando." : "Os prazos dos seus contratos."}
-          </p>
-        </div>
-        {trabalhista && (
-          <div className="flex flex-wrap gap-3">
-            <Link href="/empresa/funcionarios/importar" className={CLASSE_BOTAO_SECUNDARIO}>
-              Importar planilha
-            </Link>
-            <Link href="/empresa/gerar-em-lote" className={CLASSE_BOTAO_SECUNDARIO}>
-              Gerar documentos
-            </Link>
-            <Link href="/empresa/funcionarios/novo" className={CLASSE_BOTAO_PRIMARIO}>
-              + Cadastrar funcionário
-            </Link>
-          </div>
-        )}
+      <div>
+        <h1 className="text-h1 text-ink">Dashboard</h1>
+        <p className="mt-1 text-body-sm text-ink-muted">
+          {trabalhista ? "Seus funcionários e os prazos que estão chegando." : "Os prazos dos seus contratos."}
+        </p>
       </div>
 
       <Contadores itens={contadores} />

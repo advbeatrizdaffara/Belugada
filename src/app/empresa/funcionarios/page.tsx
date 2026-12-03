@@ -32,7 +32,7 @@ export default async function FuncionariosPage() {
           <Link href="/empresa/funcionarios/importar" className="inline-flex border border-border bg-surface px-4 py-2 text-body-sm font-semibold text-ink hover:border-pedra-300">
             Importar planilha
           </Link>
-          <Link href="/empresa/funcionarios/novo" className="inline-flex border border-primary bg-primary px-4 py-2 text-body-sm font-semibold text-white hover:bg-primary-hover">
+          <Link href="/empresa/funcionarios/novo/manual" className="inline-flex border border-primary bg-primary px-4 py-2 text-body-sm font-semibold text-white hover:bg-primary-hover">
             + Cadastrar funcionário
           </Link>
         </div>
