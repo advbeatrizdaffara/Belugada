@@ -123,7 +123,7 @@ export interface ResultadoPilulas {
 export async function processarPilulas(agora = agoraEmBrasilia()): Promise<ResultadoPilulas> {
   const configs = await prisma.configPilulas.findMany({
     // só empresas com o trabalhista e as pílulas contratados
-    where: { ativo: true, empresa: { funcTrabalhista: true, funcPilulas: true } },
+    where: { ativo: true, empresa: { funcTrabalhista: true, funcPilulas: true, tipoAtendimento: { not: "MODELOS" } } },
     include: { empresa: { select: { id: true, razaoSocial: true, nomeFantasia: true } } },
   });
   const resultado: ResultadoPilulas = { empresas: 0, enviados: 0, falhas: 0 };

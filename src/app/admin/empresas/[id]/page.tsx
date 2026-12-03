@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { DocumentosEmpresa } from "@/components/documentos/DocumentosEmpresa";
 import { listarDocumentosEmpresa, listarPastas } from "@/lib/documentosEmpresa";
+import { dadosDaEmpresaEmFalta } from "@/lib/modeloParaPreencher";
 import EmpresaDadosForm from "@/components/EmpresaDadosForm";
 import { ExcluirEmpresaCard } from "@/components/ExcluirEmpresaCard";
 import { PrazosEmpresaCard } from "@/components/prazos/PrazosEmpresaCard";
@@ -17,6 +18,8 @@ import { BadgeStatus } from "@/components/ui/BadgeStatus";
 import { FuncionalidadesEmpresa } from "@/components/FuncionalidadesEmpresa";
 import { BotoesNovoContrato, ListaContratosEmpresa, ListaPartesEmpresa } from "@/components/contratos/paginas";
 import { funcionalidadesDe, temCivel, type Funcionalidades } from "@/lib/funcionalidades";
+import { TipoAtendimentoCard } from "@/components/TipoAtendimentoCard";
+import { ATENDIMENTO } from "@/lib/tipoAtendimento";
 
 function formatarData(data: Date | null): string {
   if (!data) return "-";
@@ -75,6 +78,7 @@ export default async function EmpresaDetalhePage({
       where: { id },
       include: {
         _count: { select: { funcionarios: true, usuarios: true } },
+        usuarios: { where: { papel: "EMPRESA" }, select: { emailOuLogin: true } },
       },
     }),
     listarDocumentosEmpresa(id, natureza),
@@ -95,8 +99,15 @@ export default async function EmpresaDetalhePage({
   const session = await auth();
   const podeExcluir = !!session && (await ehAdminPrincipal(session.user.id));
   const funcionalidades = funcionalidadesDe(empresa);
-  const abas = ABAS.filter((a) => a.mostrar(funcionalidades));
-  const abaPadrao = funcionalidades.trabalhista ? "funcionarios" : temCivel(funcionalidades) ? "contratos" : "funcionalidades";
+  const soModelos = empresa.tipoAtendimento === "MODELOS";
+  const abas = ABAS.filter((a) => a.mostrar(funcionalidades) && !(soModelos && a.id === "funcionalidades"));
+  const abaPadrao = soModelos
+    ? "documentos"
+    : funcionalidades.trabalhista
+      ? "funcionarios"
+      : temCivel(funcionalidades)
+        ? "contratos"
+        : "funcionalidades";
   const aba = abas.find((a) => a.id === abaParam)?.id ?? abaPadrao;
   const base = `/admin/empresas/${empresa.id}`;
 
@@ -108,7 +119,8 @@ export default async function EmpresaDetalhePage({
       <div>
         <h1 className="text-h1 text-ink">{empresa.nomeFantasia || empresa.razaoSocial}</h1>
         <p className="mt-1 text-body-sm text-ink-muted">
-          {empresa.razaoSocial} · {empresa._count.funcionarios} funcionário(s) · {documentos.length} documento(s)
+          {empresa.razaoSocial} · {ATENDIMENTO[empresa.tipoAtendimento].rotulo}
+          {!soModelos && ` · ${empresa._count.funcionarios} funcionário(s)`} · {documentos.length} documento(s)
         </p>
       </div>
 
@@ -131,6 +143,12 @@ export default async function EmpresaDetalhePage({
 
       {aba === "dados" && (
         <div className="space-y-6">
+          <TipoAtendimentoCard
+            empresaId={empresa.id}
+            atual={empresa.tipoAtendimento}
+            logins={empresa.usuarios.map((u) => u.emailOuLogin)}
+          />
+
           <EmpresaDadosForm
             empresaId={empresa.id}
             cnpj={empresa.cnpj}
@@ -360,6 +378,7 @@ export default async function EmpresaDetalhePage({
             empresaId={empresa.id}
             natureza={natureza}
             documentos={documentos}
+            emFalta={Object.fromEntries(documentos.map((d) => [d.id, dadosDaEmpresaEmFalta(d.variaveisDetectadas, empresa)]))}
             biblioteca={biblioteca}
             pastas={pastas}
           />

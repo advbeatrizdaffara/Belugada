@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { TIPOS_ATENDIMENTO } from "@/lib/tipoAtendimento";
 import { cnpjSchema, telefoneOpcionalSchema, cepOpcionalSchema, emailOpcionalSchema, cpfOpcionalSchema } from "./comuns";
 
 const textoOpcional = z.string().optional().default("");
@@ -9,7 +10,7 @@ const socioSchema = z.object({
 });
 
 // Usado na Etapa 1 do cadastro (admin/empresas/nova) — dados vindos da consulta de CNPJ + revisão manual
-export const empresaCadastroSchema = z.object({
+const camposCadastro = z.object({
   cnpj: cnpjSchema,
   razaoSocial: z.string().trim().min(1, "Razão social é obrigatória."),
   nomeFantasia: textoOpcional,
@@ -32,8 +33,9 @@ export const empresaCadastroSchema = z.object({
   responsavelCargo: textoOpcional,
   responsavelTelefone: telefoneOpcionalSchema,
   responsavelEmail: emailOpcionalSchema,
-  loginAcesso: z.string().trim().min(1, "Login/e-mail de acesso é obrigatório."),
-  senhaAcesso: z.string().min(1, "Senha é obrigatória."),
+  tipoAtendimento: z.enum(TIPOS_ATENDIMENTO).optional().default("SISTEMA"),
+  loginAcesso: z.string().trim().optional().default(""),
+  senhaAcesso: z.string().optional().default(""),
   plano: z.string().optional().default("MENSAL"),
   templatePersonalizadoIds: z.array(z.string()).optional().default([]),
   funcionalidades: z
@@ -46,8 +48,19 @@ export const empresaCadastroSchema = z.object({
     .optional(),
 });
 
+// Login e senha só existem para a empresa que usa o sistema
+export const empresaCadastroSchema = camposCadastro.superRefine((dados, ctx) => {
+  if (dados.tipoAtendimento !== "SISTEMA") return;
+  if (!dados.loginAcesso) {
+    ctx.addIssue({ code: "custom", path: ["loginAcesso"], message: "Login/e-mail de acesso é obrigatório." });
+  }
+  if (!dados.senhaAcesso) {
+    ctx.addIssue({ code: "custom", path: ["senhaAcesso"], message: "Senha é obrigatória." });
+  }
+});
+
 // Campos da Etapa 1 (CNPJ + revisão de dados) — subconjunto validado antes de avançar para a Etapa 2
-export const empresaCadastroEtapa1Schema = empresaCadastroSchema.pick({
+export const empresaCadastroEtapa1Schema = camposCadastro.pick({
   cnpj: true,
   razaoSocial: true,
   telefone: true,

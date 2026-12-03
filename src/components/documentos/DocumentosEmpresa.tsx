@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useMemo, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
@@ -13,6 +14,7 @@ import type { DocumentoEmpresa } from "@/lib/documentosEmpresa";
 import { agruparPorPasta, NOME_SEM_PASTA, type PastaResumo } from "@/lib/pastas";
 import { enviarViaXhr } from "@/lib/enviarViaXhr";
 import { contemBusca } from "@/lib/normalizarTexto";
+import { baixarModeloParaPreencher, baixarTodosParaPreencher } from "@/lib/baixarParaPreencher";
 
 interface TemplateBibliotecaResumo {
   id: string;
@@ -28,9 +30,12 @@ export function DocumentosEmpresa({
   biblioteca,
   pastas,
   natureza = "TRABALHISTA",
+  emFalta,
 }: {
   empresaId: string;
   documentos: DocumentoEmpresa[];
+  /** Por documento: dados que ele pede e que faltam no cadastro da empresa. */
+  emFalta: Record<string, string[]>;
   biblioteca: TemplateBibliotecaResumo[];
   pastas: PastaResumo[];
   /** Lado mostrado: modelos trabalhistas ou cíveis. */
@@ -43,6 +48,9 @@ export function DocumentosEmpresa({
   // Mudança otimista de pasta (só exclusivos); o servidor confirma via router.refresh().
   const [pastaLocal, setPastaLocal] = useState<Record<string, string | null>>({});
   const [ocupado, setOcupado] = useState<string | null>(null);
+
+  const [preparando, setPreparando] = useState<string | null>(null);
+  const [progresso, setProgresso] = useState(0);
 
   const base = `/api/admin/empresas/${empresaId}/documentos`;
   const comPasta = documentos.map((d) => (d.id in pastaLocal ? { ...d, pastaId: pastaLocal[d.id] } : d));
@@ -91,6 +99,37 @@ export function DocumentosEmpresa({
     if (data.url) window.open(data.url, "_blank");
   }
 
+  const faltamNoCadastro = [...new Set(documentos.flatMap((d) => emFalta[d.id] ?? []))];
+
+  function confirmarComFalta(faltam: string[]) {
+    if (faltam.length === 0) return true;
+    const lista = faltam.map((f) => `- ${f}`).join(String.fromCharCode(10));
+    return confirm(
+      [`Faltam dados no cadastro desta empresa:`, lista, `Eles vão sair como XXXXX grifado em amarelo. Baixar assim mesmo?`].join(
+        String.fromCharCode(10, 10)
+      )
+    );
+  }
+
+  async function paraPreencher(doc: DocumentoEmpresa) {
+    if (!confirmarComFalta(emFalta[doc.id] ?? [])) return;
+    setErro("");
+    setPreparando(doc.id);
+    const falha = await baixarModeloParaPreencher(empresaId, natureza, doc);
+    setPreparando(null);
+    if (falha) setErro(falha);
+  }
+
+  async function todosParaPreencher() {
+    if (!confirmarComFalta(faltamNoCadastro)) return;
+    setErro("");
+    setProgresso(0);
+    setPreparando("todos");
+    const falha = await baixarTodosParaPreencher(empresaId, natureza, comPasta, pastas, setProgresso);
+    setPreparando(null);
+    if (falha) setErro(falha);
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center gap-3">
@@ -110,7 +149,31 @@ export function DocumentosEmpresa({
         >
           {painel === "biblioteca" ? "Fechar biblioteca" : "Usar da biblioteca"}
         </Button>
+        {documentos.length > 0 && (
+          <Button
+            variant="secondary"
+            className="text-body-sm"
+            onClick={todosParaPreencher}
+            loading={preparando === "todos"}
+            disabled={preparando !== null}
+          >
+            {preparando === "todos" ? `Preparando ${progresso}/${documentos.length}` : "Baixar todos para preencher"}
+          </Button>
+        )}
       </div>
+      {documentos.length > 0 && (
+        <p className="text-caption text-ink-muted">
+          &quot;Para preencher&quot; baixa o Word com os dados desta empresa e XXXXX grifado em amarelo no restante.
+        </p>
+      )}
+      {faltamNoCadastro.length > 0 && (
+        <p className="text-body-sm text-ink">
+          Faltam dados no cadastro que estes documentos usam: {faltamNoCadastro.join(", ")}.{" "}
+          <Link href={`/admin/empresas/${empresaId}?aba=dados`} className="underline">
+            Completar cadastro
+          </Link>
+        </p>
+      )}
 
       {painel === "enviar" && (
         <PainelEnviar
@@ -180,13 +243,21 @@ export function DocumentosEmpresa({
                       />
                     )}
                     <div className="flex gap-3 text-body-sm">
+                      <button
+                        onClick={() => paraPreencher(doc)}
+                        disabled={preparando !== null}
+                        aria-label={`Baixar ${doc.nome} para preencher`}
+                        className="text-salvia-600 hover:text-salvia-700 hover:underline disabled:opacity-50 dark:text-salvia-300 dark:hover:text-salvia-200"
+                      >
+                        {preparando === doc.id ? "Preparando..." : "Para preencher"}
+                      </button>
                       {doc.arquivoOriginalUrl && (
                         <button
                           onClick={() => baixar(doc)}
-                          aria-label={`Baixar ${doc.nome}`}
+                          aria-label={`Baixar o original de ${doc.nome}`}
                           className="text-salvia-600 hover:text-salvia-700 hover:underline dark:text-salvia-300 dark:hover:text-salvia-200"
                         >
-                          Baixar
+                          Original
                         </button>
                       )}
                       <button

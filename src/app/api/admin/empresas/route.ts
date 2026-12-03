@@ -44,6 +44,7 @@ export async function POST(req: Request) {
     responsavelCargo,
     responsavelTelefone,
     responsavelEmail,
+    tipoAtendimento,
     loginAcesso,
     senhaAcesso,
     plano,
@@ -52,11 +53,13 @@ export async function POST(req: Request) {
   } = validado.data;
 
   try {
-    const senhaHash = await bcrypt.hash(senhaAcesso, 10);
+    const comLogin = tipoAtendimento === "SISTEMA";
+    const senhaHash = comLogin ? await bcrypt.hash(senhaAcesso, 10) : "";
 
     const empresaId = await prisma.$transaction(async (tx) => {
       const empresa = await tx.empresa.create({
         data: {
+          tipoAtendimento,
           funcTrabalhista: !!funcionalidades?.trabalhista,
           funcPilulas: !!funcionalidades?.trabalhista && !!funcionalidades?.pilulas,
           funcGeracaoCivel: !!funcionalidades?.geracaoCivel,
@@ -92,14 +95,16 @@ export async function POST(req: Request) {
         },
       });
 
-      await tx.usuario.create({
-        data: {
-          emailOuLogin: loginAcesso,
-          senhaHash,
-          papel: "EMPRESA",
-          empresaId: empresa.id,
-        },
-      });
+      if (comLogin) {
+        await tx.usuario.create({
+          data: {
+            emailOuLogin: loginAcesso,
+            senhaHash,
+            papel: "EMPRESA",
+            empresaId: empresa.id,
+          },
+        });
+      }
           if (Array.isArray(templatePersonalizadoIds) && templatePersonalizadoIds.length > 0) {
             const templates = await tx.templateDocumento.findMany({
               where: { id: { in: templatePersonalizadoIds }, tipo: "PERSONALIZADO", empresaId: null },

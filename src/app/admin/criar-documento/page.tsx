@@ -10,6 +10,7 @@ export default async function CriarDocumentoPage({
 }) {
   const { empresa: empresaParam } = await searchParams;
   const empresas = await prisma.empresa.findMany({
+    where: { tipoAtendimento: { not: "MODELOS" } },
     orderBy: { razaoSocial: "asc" },
     select: { id: true, razaoSocial: true, nomeFantasia: true },
   });

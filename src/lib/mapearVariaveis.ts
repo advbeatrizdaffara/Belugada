@@ -173,6 +173,11 @@ export function mapearVariaveis(
   return mapearComFontes({ empresa, funcionario, parte: null, contrato: null }, opcoes);
 }
 
+/** Só o que sai da própria empresa, para modelos que o cliente completa à mão. */
+export function mapearVariaveisEmpresa(empresa: Empresa): Record<string, unknown> {
+  return mapearComFontes({ empresa, funcionario: null, parte: null, contrato: null }, {});
+}
+
 /** Variáveis de um contrato cível: empresa + parte + condições do contrato. */
 export function mapearVariaveisContrato(
   contrato: ContratoCivel & { parte: ParteContrato },

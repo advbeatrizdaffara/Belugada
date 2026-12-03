@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/Button";
 import { StatCard } from "@/components/ui/StatCard";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { EmpresasTabela } from "@/components/EmpresasTabela";
+import { ATENDIMENTO } from "@/lib/tipoAtendimento";
 import { funcionalidadesDe, ORDEM_FUNCIONALIDADES, ROTULOS_FUNCIONALIDADE } from "@/lib/funcionalidades";
 
 function IconePredio() {
@@ -92,6 +93,7 @@ export default async function EmpresasListPage() {
               planoContratado: empresa.planoContratado,
               statusPagamento: empresa.statusPagamento,
               funcionariosCount: empresa._count.funcionarios,
+              atendimento: empresa.tipoAtendimento === "SISTEMA" ? null : ATENDIMENTO[empresa.tipoAtendimento].rotulo,
               funcionalidades: (() => {
                 const f = funcionalidadesDe(empresa);
                 return ORDEM_FUNCIONALIDADES.filter((c) => f[c]).map((c) => ({

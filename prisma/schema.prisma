@@ -123,6 +123,13 @@ model ConsentimentoCookies {
   @@index([criadoEm])
 }
 
+/// Como a empresa é atendida (ver src/lib/tipoAtendimento.ts).
+enum TipoAtendimento {
+  SISTEMA
+  EQUIPE
+  MODELOS
+}
+
 model Empresa {
   id                  String          @id @default(cuid())
   // Padrões de prazo (Fase 3). experienciaDias1 = 0 desliga a experiência.
@@ -180,6 +187,9 @@ model Empresa {
   funcPilulas      Boolean @default(false)
   funcGeracaoCivel Boolean @default(false)
   funcGestaoCivel  Boolean @default(false)
+
+  // Só SISTEMA tem login do cliente; MODELOS não usa funcionários nem geração.
+  tipoAtendimento TipoAtendimento @default(SISTEMA)
 
   partesContrato  ParteContrato[]
   contratosCiveis ContratoCivel[]

@@ -51,7 +51,7 @@ export async function coletarVencimentos(filtro: { empresaId?: string } = {}): P
   const ondeEmpresa = filtro.empresaId ? { id: filtro.empresaId } : {};
   const ondeFuncionario = {
     dataDesligamento: null,
-    empresa: { funcTrabalhista: true },
+    empresa: { funcTrabalhista: true, tipoAtendimento: { not: "MODELOS" as const } },
     ...(filtro.empresaId ? { empresaId: filtro.empresaId } : {}),
   };
 
@@ -66,6 +66,7 @@ export async function coletarVencimentos(filtro: { empresaId?: string } = {}): P
         experienciaDias2: true,
         bancoHorasFim: true,
         funcTrabalhista: true,
+        tipoAtendimento: true,
       },
     }),
     prisma.funcionario.findMany({
@@ -102,7 +103,7 @@ export async function coletarVencimentos(filtro: { empresaId?: string } = {}): P
     }),
     lerDiasAlertaPadrao(),
     prisma.contratoCivel.findMany({
-      where: { situacao: "VIGENTE", empresa: { funcGestaoCivel: true }, ...(filtro.empresaId ? { empresaId: filtro.empresaId } : {}) },
+      where: { situacao: "VIGENTE", empresa: { funcGestaoCivel: true, tipoAtendimento: { not: "MODELOS" } }, ...(filtro.empresaId ? { empresaId: filtro.empresaId } : {}) },
       select: {
         id: true,
         empresaId: true,
@@ -159,7 +160,7 @@ export async function coletarVencimentos(filtro: { empresaId?: string } = {}): P
   // banco de horas geral: só conta se a empresa tem alguém ativo sem acordo próprio
   const cobertasPeloGeral = new Set(funcionarios.filter((f) => !f.bancoHorasFim).map((f) => f.empresaId));
   for (const e of empresas) {
-    if (!e.funcTrabalhista) continue;
+    if (!e.funcTrabalhista || e.tipoAtendimento === "MODELOS") continue;
     const p = prazoBancoEmpresa(e);
     if (p && cobertasPeloGeral.has(e.id)) itens.push(prazoParaItem(p, e.id, null));
   }

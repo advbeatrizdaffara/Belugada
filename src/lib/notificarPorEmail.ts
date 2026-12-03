@@ -22,7 +22,8 @@ export async function notificarPorEmail({ tipo, descricao, empresaId }: Notifica
     const [admins, usuariosEmpresa] = await Promise.all([
       prisma.usuario.findMany({ where: { papel: "ADMIN" }, select: { emailOuLogin: true, preferencias: true } }),
       prisma.usuario.findMany({
-        where: { papel: "EMPRESA", empresaId },
+        // login bloqueado (ex.: empresa que não usa o sistema) não recebe
+        where: { papel: "EMPRESA", empresaId, ativo: true },
         select: { emailOuLogin: true, preferencias: true },
       }),
     ]);

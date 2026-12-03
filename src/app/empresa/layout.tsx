@@ -52,7 +52,7 @@ export default async function EmpresaLayout({ children }: { children: React.Reac
       : null,
   ]);
   const funcionalidades = funcionalidadesDe(
-    empresa ?? { funcTrabalhista: false, funcPilulas: false, funcGeracaoCivel: false, funcGestaoCivel: false }
+    empresa ?? { funcTrabalhista: false, funcPilulas: false, funcGeracaoCivel: false, funcGestaoCivel: false, tipoAtendimento: "SISTEMA" }
   );
   const hrefInicio = funcionalidades.trabalhista ? "/empresa" : temCivel(funcionalidades) ? "/empresa/contratos" : "/empresa";
 

@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { useDebouncedValue } from "@/hooks/useDebounce";
 import { validarCNPJ } from "@/lib/validacao";
 import { empresaCadastroSchema, empresaCadastroEtapa1Schema } from "@/lib/schemas/empresa";
+import { OpcoesAtendimento } from "@/components/OpcoesAtendimento";
+import type { TipoAtendimento } from "@/lib/tipoAtendimento";
 import { mensagensPorCampo, primeiraMensagemDeErro } from "@/lib/schemas/comuns";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
@@ -64,6 +66,7 @@ export default function NovaEmpresaPage() {
   const [responsavelTelefone, setResponsavelTelefone] = useState("");
   const [responsavelEmail, setResponsavelEmail] = useState("");
 
+  const [tipoAtendimento, setTipoAtendimento] = useState<TipoAtendimento>("SISTEMA");
   const [loginAcesso, setLoginAcesso] = useState("");
   const [senhaAcesso, setSenhaAcesso] = useState("");
   const [plano, setPlano] = useState("MENSAL");
@@ -169,6 +172,8 @@ export default function NovaEmpresaPage() {
     return true;
   }
 
+  const comLogin = tipoAtendimento === "SISTEMA";
+
   async function finalizar() {
     setErro("");
 
@@ -195,8 +200,9 @@ export default function NovaEmpresaPage() {
       responsavelCargo,
       responsavelTelefone,
       responsavelEmail,
-      loginAcesso,
-      senhaAcesso,
+      tipoAtendimento,
+      loginAcesso: comLogin ? loginAcesso : "",
+      senhaAcesso: comLogin ? senhaAcesso : "",
       plano,
       templatePersonalizadoIds: templatesSelecionados,
       funcionalidades,
@@ -350,17 +356,22 @@ export default function NovaEmpresaPage() {
 
       {etapa === 2 && (
         <Card className="space-y-4 p-6">
-          <Input label="Login/e-mail de acesso da empresa" value={loginAcesso} onChange={(e) => setLoginAcesso(e.target.value)} />
-          <div>
-            <div className="flex gap-2">
-              <div className="flex-1">
-                <Input label="Senha" value={senhaAcesso} onChange={(e) => setSenhaAcesso(e.target.value)} />
+          <OpcoesAtendimento valor={tipoAtendimento} onChange={setTipoAtendimento} />
+          {comLogin && (
+            <>
+              <Input label="Login/e-mail de acesso da empresa" value={loginAcesso} onChange={(e) => setLoginAcesso(e.target.value)} />
+              <div>
+                <div className="flex gap-2">
+                  <div className="flex-1">
+                    <Input label="Senha" value={senhaAcesso} onChange={(e) => setSenhaAcesso(e.target.value)} />
+                  </div>
+                  <Button variant="secondary" onClick={gerarSenha} className="shrink-0 text-body-sm">
+                    Gerar
+                  </Button>
+                </div>
               </div>
-              <Button variant="secondary" onClick={gerarSenha} className="shrink-0 text-body-sm">
-                Gerar
-              </Button>
-            </div>
-          </div>
+            </>
+          )}
           <div>
             <label className="label">Plano</label>
             <select value={plano} onChange={(e) => setPlano(e.target.value)} className="input">
@@ -375,7 +386,7 @@ export default function NovaEmpresaPage() {
             <Button
               variant="primary"
               onClick={buscarTemplatesPersonalizados}
-              disabled={carregando || !loginAcesso || !senhaAcesso}
+              disabled={carregando || (comLogin && (!loginAcesso || !senhaAcesso))}
             >
               {carregando ? "Carregando..." : "Continuar"}
             </Button>
@@ -385,7 +396,7 @@ export default function NovaEmpresaPage() {
 
       {etapa === 3 && (
         <Card className="space-y-3 p-6">
-          <div className="space-y-2 pb-4">
+          <div className={tipoAtendimento === "MODELOS" ? "hidden" : "space-y-2 pb-4"}>
             <p className="text-body-sm font-semibold text-ink">Funcionalidades contratadas</p>
             <p className="text-body-sm text-ink-muted">
               A empresa só vê o que estiver ligado. Dá para mudar depois, na aba Funcionalidades.

@@ -14,6 +14,8 @@ export interface EmpresaLinha {
   planoContratado: string | null;
   statusPagamento: string;
   funcionariosCount: number;
+  /** Rótulo do atendimento; null quando a empresa usa o sistema. */
+  atendimento: string | null;
   /** Rótulos das funcionalidades contratadas, com o lado de cada uma. */
   funcionalidades: { rotulo: string; civel: boolean }[];
 }
@@ -97,7 +99,12 @@ export function EmpresasTabela({ empresas }: { empresas: EmpresaLinha[] }) {
                       <span>
                         <span className="block">{empresa.razaoSocial}</span>
                         <span className="mt-1 flex flex-wrap gap-1">
-                          {empresa.funcionalidades.length === 0 ? (
+                          {empresa.atendimento && (
+                            <span className="border border-border px-1.5 text-caption font-semibold text-ink">
+                              {empresa.atendimento}
+                            </span>
+                          )}
+                          {empresa.funcionalidades.length === 0 && !empresa.atendimento ? (
                             <span className="text-caption text-ink-muted">Nenhuma funcionalidade</span>
                           ) : (
                             empresa.funcionalidades.map((f) => (

@@ -1,3 +1,5 @@
+import type { TipoAtendimento } from "@/lib/tipoAtendimento";
+
 // Funcionalidades que cada empresa contratou. Sem import de valor do Prisma:
 // também roda no navegador (aba Funcionalidades do admin).
 
@@ -19,6 +21,7 @@ export const SELECT_FUNCIONALIDADES = {
   funcPilulas: true,
   funcGeracaoCivel: true,
   funcGestaoCivel: true,
+  tipoAtendimento: true,
 } as const;
 
 export interface ColunasFuncionalidades {
@@ -26,9 +29,14 @@ export interface ColunasFuncionalidades {
   funcPilulas: boolean;
   funcGeracaoCivel: boolean;
   funcGestaoCivel: boolean;
+  tipoAtendimento: TipoAtendimento;
 }
 
 export function funcionalidadesDe(e: ColunasFuncionalidades): Funcionalidades {
+  // "somente modelos" não usa nada do sistema; as escolhas ficam guardadas para quando mudar
+  if (e.tipoAtendimento === "MODELOS") {
+    return { trabalhista: false, pilulas: false, geracaoCivel: false, gestaoCivel: false };
+  }
   return {
     trabalhista: e.funcTrabalhista,
     // pílulas vão para funcionários: sem o trabalhista, não existem
@@ -57,7 +65,7 @@ export const ROTULOS_FUNCIONALIDADE: Record<ChaveFuncionalidade, string> = {
 
 export const ORDEM_FUNCIONALIDADES: ChaveFuncionalidade[] = ["trabalhista", "pilulas", "geracaoCivel", "gestaoCivel"];
 
-export const COLUNA_FUNCIONALIDADE: Record<ChaveFuncionalidade, keyof ColunasFuncionalidades> = {
+export const COLUNA_FUNCIONALIDADE: Record<ChaveFuncionalidade, Exclude<keyof ColunasFuncionalidades, "tipoAtendimento">> = {
   trabalhista: "funcTrabalhista",
   pilulas: "funcPilulas",
   geracaoCivel: "funcGeracaoCivel",
