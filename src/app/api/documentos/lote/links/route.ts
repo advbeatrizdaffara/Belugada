@@ -25,6 +25,7 @@ export async function POST(req: Request) {
   const ids: string[] = Array.isArray(corpo.documentoIds)
     ? corpo.documentoIds.filter((id: unknown): id is string => typeof id === "string")
     : [];
+  const pastaPorFuncionario = corpo.pastaPorFuncionario === true;
   if (ids.length === 0 || ids.length > MAX_DOCUMENTOS) {
     return Response.json({ error: "Lista de documentos inválida." }, { status: 400 });
   }
@@ -61,7 +62,10 @@ export async function POST(req: Request) {
     const url = urlPorCaminho.get(d.urlPdf!);
     if (!url) continue;
 
-    const base = nomeNoZip(`${d.funcionario.nomeCompleto} - ${d.template.nome}`);
+    // lote com vários documentos: "Fulano/Contrato.docx", uma pasta por funcionário
+    const base = pastaPorFuncionario
+      ? `${nomeNoZip(d.funcionario.nomeCompleto)}/${nomeNoZip(d.template.nome)}`
+      : nomeNoZip(`${d.funcionario.nomeCompleto} - ${d.template.nome}`);
     let nome = `${base}.docx`;
     for (let n = 2; nomesUsados.has(nome); n++) nome = `${base}-${n}.docx`;
     nomesUsados.add(nome);

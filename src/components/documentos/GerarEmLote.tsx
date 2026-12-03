@@ -16,12 +16,15 @@ import { VARIAVEIS_DISPONIVEIS } from "@/lib/variaveis-disponiveis";
 import type { DadosLote } from "@/lib/dadosLote";
 
 const POR_CHAMADA = 5;
+/** Igual ao MAX_DOCUMENTOS de /api/documentos/lote/links. */
+const LINKS_POR_CHAMADA = 500;
 const ROTULO_VARIAVEL = new Map(VARIAVEIS_DISPONIVEIS.map((v) => [v.key, v.label]));
 const classeSelect =
   "rounded-pa-md border border-border bg-surface px-3 py-2 text-body-sm text-ink outline-none focus:border-salvia-500";
 
 interface ResultadoLote {
   funcionarioId: string;
+  templateId: string;
   ok: boolean;
   documentoId?: string;
   erro?: string;
@@ -43,7 +46,7 @@ export function GerarEmLote({ empresaId, dados }: { empresaId: string; dados: Da
   const router = useRouter();
   const { documentos, funcionarios, empresaFaltando, pastas } = dados;
 
-  const [documentoId, setDocumentoId] = useState("");
+  const [documentoIds, setDocumentoIds] = useState<string[]>([]);
   const [buscaDocumento, setBuscaDocumento] = useState("");
   const [selecionados, setSelecionados] = useState<string[]>([]);
   const [buscaPessoa, setBuscaPessoa] = useState("");
@@ -59,9 +62,19 @@ export function GerarEmLote({ empresaId, dados }: { empresaId: string; dados: Da
   const [resultados, setResultados] = useState<ResultadoLote[]>([]);
   const [baixando, setBaixando] = useState(false);
 
-  const documento = documentos.find((d) => d.id === documentoId);
-  const variaveisDoc = useMemo(() => new Set(documento?.variaveisDetectadas ?? []), [documento]);
-  const campos = useMemo(() => obterCamposDocumento(documento?.variaveisDetectadas ?? []), [documento]);
+  // na ordem da lista, não na ordem do clique
+  const escolhidos = useMemo(
+    () => documentos.filter((d) => documentoIds.includes(d.id)),
+    [documentos, documentoIds]
+  );
+  const temDocumento = escolhidos.length > 0;
+  // campo que aparece em mais de um documento é preenchido uma vez só
+  const variaveisTodas = useMemo(
+    () => [...new Set(escolhidos.flatMap((d) => d.variaveisDetectadas))],
+    [escolhidos]
+  );
+  const variaveisDoc = useMemo(() => new Set(variaveisTodas), [variaveisTodas]);
+  const campos = useMemo(() => obterCamposDocumento(variaveisTodas), [variaveisTodas]);
   const usaDataAssinatura = variaveisDoc.has("data_assinatura");
   const dataAssinaturaUtc = dataIsoParaUtc(dataAssinatura);
 
@@ -84,9 +97,13 @@ export function GerarEmLote({ empresaId, dados }: { empresaId: string; dados: Da
   const todosVisiveisMarcados = visiveis.length > 0 && visiveis.every((f) => selecionados.includes(f.id));
   const comFaltaSelecionados = selecionados.filter((id) => (faltandoPorFuncionario.get(id) ?? []).length > 0).length;
 
-  const documentosVisiveis = documentos.filter((d) => d.id === documentoId || contemBusca(d.nome, buscaDocumento));
+  const documentosVisiveis = documentos.filter(
+    (d) => documentoIds.includes(d.id) || contemBusca(d.nome, buscaDocumento)
+  );
   const gruposDocumentos = agruparPorPasta(documentosVisiveis, pastas);
   const nomePorId = new Map(funcionarios.map((f) => [f.id, f.nomeCompleto]));
+  const nomeDocPorId = new Map(documentos.map((d) => [d.id, d.nome]));
+  const totalPrevisto = selecionados.length * escolhidos.length;
   const gerados = resultados.filter((r) => r.ok && r.documentoId);
   const falhas = resultados.filter((r) => !r.ok);
 
@@ -101,9 +118,9 @@ export function GerarEmLote({ empresaId, dados }: { empresaId: string; dados: Da
     );
   }
 
-  function escolherDocumento(id: string) {
-    setDocumentoId(id);
-    setValores({});
+  function alternarDocumento(id: string) {
+    // o que já foi preenchido continua: os campos em comum servem para o documento novo também
+    setDocumentoIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
     setErrosCampos({});
   }
 
@@ -118,17 +135,31 @@ export function GerarEmLote({ empresaId, dados }: { empresaId: string; dados: Da
   }
 
   async function gerar() {
-    if (!documento) return;
+    if (!temDocumento) return;
     setErro("");
     setErrosCampos({});
 
-    const base = { empresaId, templateId: documento.id, dadosEntrada: valores, dataAssinatura };
+    const base = { empresaId, dadosEntrada: valores, dataAssinatura };
 
-    // Confere os campos antes de gerar qualquer coisa.
-    const validacao = await postar("/api/documentos/lote", { ...base, validar: true }).catch(() => null);
-    if (!validacao?.res.ok) {
-      setErro(validacao?.data?.error || "Não foi possível conferir os dados. Tente de novo.");
-      setErrosCampos(validacao?.data?.camposInvalidos ?? {});
+    // Confere os campos de cada documento antes de gerar qualquer coisa.
+    const validacoes = await Promise.all(
+      escolhidos.map((d) =>
+        postar("/api/documentos/lote", { ...base, templateId: d.id, validar: true }).catch(() => null)
+      )
+    );
+    const invalidos: Record<string, string> = {};
+    let primeiroErro = "";
+    validacoes.forEach((v, i) => {
+      if (v?.res.ok) return;
+      Object.assign(invalidos, v?.data?.camposInvalidos ?? {});
+      if (!primeiroErro) {
+        const motivo = v?.data?.error || "Não foi possível conferir os dados. Tente de novo.";
+        primeiroErro = escolhidos.length > 1 ? `${escolhidos[i].nome}: ${motivo}` : motivo;
+      }
+    });
+    if (primeiroErro) {
+      setErro(primeiroErro);
+      setErrosCampos(invalidos);
       return;
     }
 
@@ -137,18 +168,25 @@ export function GerarEmLote({ empresaId, dados }: { empresaId: string; dados: Da
     setResultados([]);
     const todos: ResultadoLote[] = [];
 
-    for (let i = 0; i < selecionados.length; i += POR_CHAMADA) {
-      const grupo = selecionados.slice(i, i + POR_CHAMADA);
-      const resposta = await postar("/api/documentos/lote", { ...base, funcionarioIds: grupo }).catch(() => null);
-      if (resposta?.res.ok) {
-        todos.push(...(resposta.data.resultados as ResultadoLote[]));
-      } else {
-        // um grupo que falhou não derruba o resto
-        const motivo = resposta?.data?.error || "Falha de conexão.";
-        todos.push(...grupo.map((funcionarioId) => ({ funcionarioId, ok: false, erro: motivo })));
+    for (const doc of escolhidos) {
+      for (let i = 0; i < selecionados.length; i += POR_CHAMADA) {
+        const grupo = selecionados.slice(i, i + POR_CHAMADA);
+        const resposta = await postar("/api/documentos/lote", {
+          ...base,
+          templateId: doc.id,
+          funcionarioIds: grupo,
+        }).catch(() => null);
+        if (resposta?.res.ok) {
+          const parciais = resposta.data.resultados as Omit<ResultadoLote, "templateId">[];
+          todos.push(...parciais.map((r) => ({ ...r, templateId: doc.id })));
+        } else {
+          // um grupo que falhou não derruba o resto
+          const motivo = resposta?.data?.error || "Falha de conexão.";
+          todos.push(...grupo.map((funcionarioId) => ({ funcionarioId, templateId: doc.id, ok: false, erro: motivo })));
+        }
+        setFeitos(todos.length);
+        setResultados([...todos]);
       }
-      setFeitos(Math.min(i + POR_CHAMADA, selecionados.length));
-      setResultados([...todos]);
     }
 
     const documentoIds = todos.filter((r) => r.ok && r.documentoId).map((r) => r.documentoId!);
@@ -163,22 +201,36 @@ export function GerarEmLote({ empresaId, dados }: { empresaId: string; dados: Da
     setBaixando(true);
     setErro("");
     try {
-      const { res, data } = await postar("/api/documentos/lote/links", {
-        documentoIds: gerados.map((r) => r.documentoId),
-      });
-      if (!res.ok) throw new Error(data.error || "Não foi possível baixar os documentos.");
-
+      const variosDocumentos = escolhidos.length > 1;
       const JSZip = (await import("jszip")).default;
       const zip = new JSZip();
-      for (const arquivo of data.arquivos as { nome: string; url: string }[]) {
-        const r = await fetch(arquivo.url);
-        if (r.ok) zip.file(arquivo.nome, await r.arrayBuffer());
+      const ids = gerados.map((r) => r.documentoId!);
+
+      // a rota aceita até LINKS_POR_CHAMADA por vez; com vários documentos o lote passa disso fácil
+      for (let i = 0; i < ids.length; i += LINKS_POR_CHAMADA) {
+        const { res, data } = await postar("/api/documentos/lote/links", {
+          documentoIds: ids.slice(i, i + LINKS_POR_CHAMADA),
+          // com vários documentos, uma pasta por funcionário no .zip
+          pastaPorFuncionario: variosDocumentos,
+        });
+        if (!res.ok) throw new Error(data.error || "Não foi possível baixar os documentos.");
+
+        for (const arquivo of data.arquivos as { nome: string; url: string }[]) {
+          const r = await fetch(arquivo.url);
+          if (!r.ok) continue;
+          // nomes iguais vindos de chamadas diferentes não se sobrescrevem
+          const ponto = arquivo.nome.lastIndexOf(".");
+          let nome = arquivo.nome;
+          for (let n = 2; zip.file(nome); n++) nome = `${arquivo.nome.slice(0, ponto)}-${n}${arquivo.nome.slice(ponto)}`;
+          zip.file(nome, await r.arrayBuffer());
+        }
       }
       const blob = await zip.generateAsync({ type: "blob" });
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
-      link.download = `${(documento?.nome ?? "documentos").replace(/[^\p{L}\p{N} -]/gu, "").trim()} - lote.zip`;
+      const nomeZip = variosDocumentos ? "Documentos" : (escolhidos[0]?.nome ?? "Documentos");
+      link.download = `${nomeZip.replace(/[^\p{L}\p{N} -]/gu, "").trim()} - lote.zip`;
       document.body.appendChild(link);
       link.click();
       link.remove();
@@ -208,13 +260,15 @@ export function GerarEmLote({ empresaId, dados }: { empresaId: string; dados: Da
   }
 
   if (etapa !== "editando") {
-    const total = selecionados.length;
+    const total = totalPrevisto;
     return (
       <Card>
         <CardHeader>
           <CardTitle>{etapa === "gerando" ? "Gerando documentos..." : "Lote concluído"}</CardTitle>
           <CardDescription>
-            {documento?.nome} · {feitos} de {total} funcionário(s)
+            {escolhidos.length === 1
+              ? `${escolhidos[0].nome} · ${feitos} de ${total} funcionário(s)`
+              : `${escolhidos.length} documentos × ${selecionados.length} funcionário(s) · ${feitos} de ${total}`}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -234,8 +288,13 @@ export function GerarEmLote({ empresaId, dados }: { empresaId: string; dados: Da
               {falhas.length > 0 && (
                 <ul className="space-y-1 rounded-pa-md border border-border p-3 text-body-sm">
                   {falhas.map((r) => (
-                    <li key={r.funcionarioId} className="flex flex-wrap justify-between gap-2">
-                      <span className="text-ink">{nomePorId.get(r.funcionarioId) ?? "Funcionário"}</span>
+                    <li key={`${r.templateId}-${r.funcionarioId}`} className="flex flex-wrap justify-between gap-2">
+                      <span className="text-ink">
+                        {nomePorId.get(r.funcionarioId) ?? "Funcionário"}
+                        {escolhidos.length > 1 && (
+                          <span className="text-ink-muted"> · {nomeDocPorId.get(r.templateId) ?? "Documento"}</span>
+                        )}
+                      </span>
                       <span className="text-caption text-red-600 dark:text-red-400">{r.erro}</span>
                     </li>
                   ))}
@@ -269,8 +328,12 @@ export function GerarEmLote({ empresaId, dados }: { empresaId: string; dados: Da
     <div className="space-y-6">
       <Card>
         <CardHeader>
-          <CardTitle>1. Documento</CardTitle>
-          <CardDescription>O mesmo documento sai para todos os funcionários escolhidos.</CardDescription>
+          <CardTitle>1. Documentos</CardTitle>
+          <CardDescription>
+            {temDocumento
+              ? `${escolhidos.length} selecionado(s) · cada um sai para todos os funcionários escolhidos.`
+              : "Escolha um ou mais. Cada documento sai para todos os funcionários escolhidos."}
+          </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
           {documentos.length >= 6 && (
@@ -282,7 +345,7 @@ export function GerarEmLote({ empresaId, dados }: { empresaId: string; dados: Da
             />
           )}
           <fieldset className="space-y-3">
-            <legend className="sr-only">Documento</legend>
+            <legend className="sr-only">Documentos</legend>
             {gruposDocumentos.map(({ pasta, itens }) => (
               <div key={pasta?.id ?? "sem-pasta"} className="border border-border">
                 <p className="flex items-center gap-2.5 border-b border-border bg-surface-alt px-3 py-2 text-body-sm font-semibold text-ink">
@@ -294,11 +357,10 @@ export function GerarEmLote({ empresaId, dados }: { empresaId: string; dados: Da
                   {itens.map((d) => (
                     <li key={d.id} className="flex items-center gap-2">
                       <input
-                        type="radio"
-                        name="documento-lote"
+                        type="checkbox"
                         id={`lote-doc-${d.id}`}
-                        checked={documentoId === d.id}
-                        onChange={() => escolherDocumento(d.id)}
+                        checked={documentoIds.includes(d.id)}
+                        onChange={() => alternarDocumento(d.id)}
                         className="accent-salvia-600"
                       />
                       <label htmlFor={`lote-doc-${d.id}`} className="text-body-sm text-ink">
@@ -319,7 +381,7 @@ export function GerarEmLote({ empresaId, dados }: { empresaId: string; dados: Da
           <CardTitle>2. Funcionários</CardTitle>
           <CardDescription>
             {selecionados.length} de {funcionarios.length} selecionado(s)
-            {documento && comFaltaSelecionados > 0 && ` · ${comFaltaSelecionados} com dados faltando`}
+            {temDocumento && comFaltaSelecionados > 0 && ` · ${comFaltaSelecionados} com dados faltando`}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
@@ -396,7 +458,7 @@ export function GerarEmLote({ empresaId, dados }: { empresaId: string; dados: Da
                         <span className="block text-caption text-ink-muted">
                           {[f.cargo, f.departamento].filter(Boolean).join(" · ") || "Sem cargo ou setor"}
                         </span>
-                        {documento && falta.length > 0 && (
+                        {temDocumento && falta.length > 0 && (
                           <span className="block text-caption text-amber-700 dark:text-amber-400">
                             Faltando no cadastro: {rotulos(falta)}
                           </span>
@@ -414,14 +476,18 @@ export function GerarEmLote({ empresaId, dados }: { empresaId: string; dados: Da
         </CardContent>
       </Card>
 
-      {documento && (
+      {temDocumento && (
         <Card>
           <CardHeader>
             <CardTitle>3. Preencher e gerar</CardTitle>
             <CardDescription>
               {campos.length > 0 || usaDataAssinatura
-                ? "O que você preencher aqui vale para todos."
-                : "Este documento usa só os dados do cadastro."}
+                ? escolhidos.length > 1
+                  ? "O que você preencher aqui vale para todos os funcionários e todos os documentos."
+                  : "O que você preencher aqui vale para todos."
+                : escolhidos.length > 1
+                  ? "Estes documentos usam só os dados do cadastro."
+                  : "Este documento usa só os dados do cadastro."}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -477,7 +543,9 @@ export function GerarEmLote({ empresaId, dados }: { empresaId: string; dados: Da
             >
               {selecionados.length === 0
                 ? "Escolha os funcionários"
-                : `Gerar para ${selecionados.length} funcionário(s)`}
+                : escolhidos.length > 1
+                  ? `Gerar ${totalPrevisto} documentos (${escolhidos.length} × ${selecionados.length} funcionário(s))`
+                  : `Gerar para ${selecionados.length} funcionário(s)`}
             </Button>
           </CardContent>
         </Card>
