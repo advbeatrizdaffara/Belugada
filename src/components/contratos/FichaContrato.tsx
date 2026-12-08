@@ -22,7 +22,7 @@ import {
   formatarMoeda,
   hojeEmBrasilia,
 } from "@/lib/formatadores";
-import { rotasCivel } from "@/lib/rotasCivel";
+import { rotasCivel, ehAdmin } from "@/lib/rotasCivel";
 import { opcoesCnpj } from "@/lib/unidadesServidor";
 import { descricaoPrazo } from "@/lib/vencimentos";
 
@@ -101,7 +101,7 @@ export async function FichaContrato({ contratoId, empresaId, base }: { contratoI
       include: { parte: true, documentos: { orderBy: { geradoEm: "desc" } } },
     }),
     lerFuncionalidades(empresaId),
-    listarDocumentosEmpresa(empresaId, "CIVEL"),
+    listarDocumentosEmpresa(empresaId, "CIVEL", { comBiblioteca: ehAdmin(base) }),
   ]);
   if (!contrato) notFound();
   const cnpjs = await opcoesCnpj(empresaId);
@@ -126,6 +126,7 @@ export async function FichaContrato({ contratoId, empresaId, base }: { contratoI
     nome: m.nome,
     pastaId: m.pastaId,
     exclusivo: m.exclusivo,
+    liberado: m.liberado,
     variaveisDetectadas: m.variaveisDetectadas,
   }));
 

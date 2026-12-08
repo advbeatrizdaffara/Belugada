@@ -76,6 +76,7 @@ export async function POST(req: Request) {
       dadosDocumento: corpo.dadosDocumento,
       dataAssinatura: dataAssinatura!,
       usuarioId: session.user.id,
+      comBiblioteca: session.user.papel === "ADMIN",
     });
     if (!gerado.ok) {
       await excluirContrato(contrato.id);

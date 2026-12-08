@@ -13,12 +13,15 @@ import { contemBusca } from "@/lib/normalizarTexto";
 import { dataIsoParaUtc, formatarDataExtenso, hojeEmBrasilia } from "@/lib/formatadores";
 import { agruparPorPasta, NOME_SEM_PASTA, type PastaResumo } from "@/lib/pastas";
 import { IconePasta } from "@/components/documentos/IconePasta";
+import { SemLiberacao } from "@/components/documentos/SemLiberacao";
 
 interface Template {
   id: string;
   nome: string;
   /** Pasta da biblioteca (só organiza); null = Sem pasta. */
   pastaId: string | null;
+  /** false = da biblioteca, não liberado para a empresa (só o admin recebe). */
+  liberado: boolean;
   variaveisDetectadas: string[];
   /** Data (já formatada) da última geração pra este funcionário, se houver. */
   geradoEm: string | null;
@@ -152,6 +155,7 @@ export default function GerarDocumentosForm({
           <label htmlFor={`gerar-${t.id}`} className="text-body-sm text-ink">
             {t.nome}
           </label>
+          <SemLiberacao liberado={t.liberado} />
           <JaGerado data={t.geradoEm} />
         </div>
         {selecionado && campos(t)}
@@ -169,7 +173,7 @@ export default function GerarDocumentosForm({
       </CardHeader>
       <CardContent className="space-y-6">
         {templatesDisponiveis.length === 0 && (
-          <p className="text-body-sm text-ink-muted">Nenhum documento liberado para esta empresa ainda.</p>
+          <p className="text-body-sm text-ink-muted">Nenhum documento disponível para esta empresa ainda.</p>
         )}
 
         {templatesDisponiveis.length >= MINIMO_PARA_BUSCA && (

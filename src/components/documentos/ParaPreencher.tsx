@@ -5,6 +5,7 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/com
 import { Button } from "@/components/ui/Button";
 import { BuscaInput } from "@/components/ui/BuscaInput";
 import { IconePasta } from "@/components/documentos/IconePasta";
+import { SemLiberacao } from "@/components/documentos/SemLiberacao";
 import { baixarModeloParaPreencher, baixarTodosParaPreencher, confirmarDadosEmFalta } from "@/lib/baixarParaPreencher";
 import { agruparPorPasta, NOME_SEM_PASTA } from "@/lib/pastas";
 import { contemBusca } from "@/lib/normalizarTexto";
@@ -27,7 +28,10 @@ export function ParaPreencher({ empresaId, dados }: { empresaId: string; dados: 
   const [erro, setErro] = useState("");
 
   const selecionados = documentos.filter((d) => escolhidos.includes(d.id));
-  const todos = documentos.length > 0 && selecionados.length === documentos.length;
+  // "Marcar todos" fica nos liberados, para o admin não marcar a biblioteca inteira sem querer
+  const liberados = documentos.filter((d) => d.liberado);
+  const alvoDeTodos = liberados.length > 0 ? liberados : documentos;
+  const todos = alvoDeTodos.length > 0 && alvoDeTodos.every((d) => escolhidos.includes(d.id));
   const grupos = agruparPorPasta(
     documentos.filter((d) => escolhidos.includes(d.id) || contemBusca(d.nome, busca)),
     pastas
@@ -51,7 +55,7 @@ export function ParaPreencher({ empresaId, dados }: { empresaId: string; dados: 
     return (
       <Card>
         <CardContent className="py-8 text-center text-body-sm text-ink-muted">
-          Nenhum documento liberado para esta empresa ainda.
+          Nenhum documento disponível para esta empresa ainda.
         </CardContent>
       </Card>
     );
@@ -69,8 +73,8 @@ export function ParaPreencher({ empresaId, dados }: { empresaId: string; dados: 
             {documentos.length >= 6 && (
               <BuscaInput value={busca} onChange={setBusca} placeholder="Buscar documento..." aria-label="Buscar documento" className="min-w-48 flex-1" />
             )}
-            <Button variant="secondary" className="text-body-sm" onClick={() => setEscolhidos(todos ? [] : documentos.map((d) => d.id))}>
-              {todos ? "Desmarcar todos" : "Marcar todos"}
+            <Button variant="secondary" className="text-body-sm" onClick={() => setEscolhidos(todos ? [] : alvoDeTodos.map((d) => d.id))}>
+              {todos ? "Desmarcar todos" : liberados.length > 0 && liberados.length < documentos.length ? "Marcar todos os liberados" : "Marcar todos"}
             </Button>
           </div>
           <fieldset className="space-y-3">
@@ -93,6 +97,7 @@ export function ParaPreencher({ empresaId, dados }: { empresaId: string; dados: 
                           className="accent-salvia-600"
                         />
                         {d.nome}
+                        <SemLiberacao liberado={d.liberado} />
                       </label>
                     </li>
                   ))}

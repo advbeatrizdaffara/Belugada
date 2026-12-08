@@ -43,9 +43,11 @@ export async function gerarDocumentoContrato(p: {
   dadosDocumento: unknown;
   dataAssinatura: Date;
   usuarioId: string;
+  /** ADMIN pode usar qualquer modelo da biblioteca. */
+  comBiblioteca: boolean;
 }): Promise<ResultadoGeracao> {
-  const liberado = (await listarDocumentosEmpresa(p.empresa.id, "CIVEL")).some((d) => d.id === p.templateId);
-  if (!liberado) return { ok: false, erro: "Modelo não disponível para esta empresa." };
+  const disponiveis = await listarDocumentosEmpresa(p.empresa.id, "CIVEL", { comBiblioteca: p.comBiblioteca });
+  if (!disponiveis.some((d) => d.id === p.templateId)) return { ok: false, erro: "Modelo não disponível para esta empresa." };
   const template: TemplateDocumento | null = await prisma.templateDocumento.findUnique({ where: { id: p.templateId } });
   if (!template) return { ok: false, erro: "Modelo não encontrado." };
 

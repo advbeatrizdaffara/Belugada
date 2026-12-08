@@ -31,7 +31,7 @@ export default async function AdminFuncionarioDocumentosPage({
   if (!funcionario || funcionario.empresaId !== empresaId) notFound();
 
   const [documentosEmpresa, documentosGerados, pastas] = await Promise.all([
-    listarDocumentosEmpresa(empresaId),
+    listarDocumentosEmpresa(empresaId, "TRABALHISTA", { comBiblioteca: true }),
     prisma.documentoGerado.findMany({
       where: { funcionarioId },
       orderBy: { dataGeracao: "desc" },
@@ -44,6 +44,7 @@ export default async function AdminFuncionarioDocumentosPage({
     id: d.id,
     nome: d.nome,
     pastaId: d.pastaId,
+    liberado: d.liberado,
     variaveisDetectadas: d.variaveisDetectadas,
     // lista já vem da mais recente pra mais antiga
     geradoEm:

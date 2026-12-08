@@ -113,6 +113,7 @@ export function DocumentosContrato({
                 {modelos.map((m) => (
                   <option key={m.id} value={m.id}>
                     {m.nome}
+                    {m.liberado ? "" : " (não liberado para a empresa)"}
                   </option>
                 ))}
               </select>

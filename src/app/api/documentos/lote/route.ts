@@ -46,7 +46,7 @@ export async function POST(req: Request) {
     return Response.json({ error: "Data da assinatura inválida." }, { status: 400 });
   }
 
-  const liberado = (await listarDocumentosEmpresa(empresaId)).some((d) => d.id === templateId);
+  const liberado = (await listarDocumentosEmpresa(empresaId, "TRABALHISTA", { comBiblioteca: session.user.papel === "ADMIN" })).some((d) => d.id === templateId);
   const [empresa, template] = await Promise.all([
     prisma.empresa.findUnique({ where: { id: empresaId } }),
     liberado ? prisma.templateDocumento.findUnique({ where: { id: templateId } }) : null,

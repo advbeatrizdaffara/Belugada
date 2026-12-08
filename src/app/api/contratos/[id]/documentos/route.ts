@@ -26,6 +26,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     dadosDocumento: corpo.dadosDocumento,
     dataAssinatura: dataIsoParaUtc(corpo.dataAssinatura) ?? new Date(),
     usuarioId: session.user.id,
+    comBiblioteca: session.user.papel === "ADMIN",
   });
   if (!gerado.ok) return Response.json({ error: gerado.erro, camposDocumento: gerado.campos }, { status: 400 });
 

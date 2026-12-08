@@ -35,7 +35,7 @@ export async function GET(req: Request) {
   const empresa = await prisma.empresa.findUnique({ where: { id: empresaId } });
   if (!empresa) return Response.json({ error: "Empresa não encontrada." }, { status: 404 });
 
-  const liberados = await listarDocumentosEmpresa(empresaId, natureza);
+  const liberados = await listarDocumentosEmpresa(empresaId, natureza, { comBiblioteca: session.user.papel === "ADMIN" });
   if (!liberados.some((d) => d.id === templateId)) {
     return Response.json({ error: "Documento não liberado para esta empresa." }, { status: 404 });
   }

@@ -8,6 +8,7 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/com
 import { Button } from "@/components/ui/Button";
 import { BuscaInput } from "@/components/ui/BuscaInput";
 import { IconePasta } from "@/components/documentos/IconePasta";
+import { SemLiberacao } from "@/components/documentos/SemLiberacao";
 import { FormularioDocumento, type ValoresDocumento } from "@/components/FormularioDocumento";
 import { ParteForm, type ParteSalva } from "./ParteForm";
 import { CamposCondicoes, CONDICOES_VAZIAS, condicoesParaEnvio, fimCalculado, type CondicoesForm } from "./CamposCondicoes";
@@ -34,6 +35,7 @@ export interface ModeloContrato {
   nome: string;
   pastaId: string | null;
   exclusivo: boolean;
+  liberado: boolean;
   variaveisDetectadas: string[];
 }
 
@@ -282,7 +284,9 @@ export function NovoContrato({
                               modeloId === m.id ? "bg-surface-alt font-semibold" : "",
                             ].join(" ")}
                           >
-                            <span className="text-ink">{m.nome}</span>
+                            <span className="text-ink">
+                              {m.nome} <SemLiberacao liberado={m.liberado} />
+                            </span>
                             {m.exclusivo && <span className="shrink-0 text-caption text-ink-muted">exclusivo</span>}
                           </button>
                         ))}

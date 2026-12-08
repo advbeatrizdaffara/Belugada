@@ -46,6 +46,8 @@ export interface DocumentoLote {
   id: string;
   nome: string;
   pastaId: string | null;
+  /** false = da biblioteca, não liberado para a empresa. */
+  liberado: boolean;
   variaveisDetectadas: string[];
 }
 
@@ -72,10 +74,14 @@ export interface DadosLote {
 }
 
 /** Tudo que a tela de geração em lote precisa de uma empresa, já checado no servidor. */
-export async function carregarDadosLote(empresaId: string): Promise<DadosLote | null> {
+export async function carregarDadosLote(
+  empresaId: string,
+  /** comBiblioteca: só para ADMIN (ver listarDocumentosEmpresa). */
+  opcoes: { comBiblioteca?: boolean } = {}
+): Promise<DadosLote | null> {
   const [empresa, documentos, funcionarios, pastas, unidades] = await Promise.all([
     prisma.empresa.findUnique({ where: { id: empresaId } }),
-    listarDocumentosEmpresa(empresaId),
+    listarDocumentosEmpresa(empresaId, "TRABALHISTA", opcoes),
     prisma.funcionario.findMany({ where: { empresaId, dataDesligamento: null }, orderBy: { nomeCompleto: "asc" } }),
     listarPastas(),
     listarUnidades(empresaId),
@@ -102,9 +108,9 @@ export async function carregarDadosLote(empresaId: string): Promise<DadosLote | 
         id: d.id,
         nome: d.nome,
         pastaId: d.pastaId,
+        liberado: d.liberado,
         variaveisDetectadas: d.variaveisDetectadas,
-      }))
-      .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR")),
+      })),
     pastas,
     funcionarios: funcionarios.map((f) => ({
       id: f.id,

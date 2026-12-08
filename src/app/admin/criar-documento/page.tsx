@@ -15,7 +15,7 @@ export default async function CriarDocumentoPage({
   });
   const escolhida = empresas.find((e) => e.id === empresaParam);
   const empresaId = escolhida?.id ?? "";
-  const dados = empresaId ? await carregarDadosLote(empresaId) : null;
+  const dados = empresaId ? await carregarDadosLote(empresaId, { comBiblioteca: true }) : null;
 
   return (
     <div className="max-w-3xl space-y-6">

@@ -9,6 +9,8 @@ export interface DocumentoEmpresa {
   pastaId: string | null;
   /** true = enviado só pra esta empresa; false = veio da biblioteca. */
   exclusivo: boolean;
+  /** false = documento da biblioteca não liberado para a empresa (só a equipe vê). */
+  liberado: boolean;
   variaveisDetectadas: string[];
   arquivoOriginalUrl: string | null;
 }
@@ -21,9 +23,14 @@ export interface DocumentoEmpresa {
  */
 export async function listarDocumentosEmpresa(
   empresaId: string,
-  natureza: NaturezaDocumento = "TRABALHISTA"
+  natureza: NaturezaDocumento = "TRABALHISTA",
+  /**
+   * Só para ADMIN: a equipe cria documentos para qualquer empresa usando toda a
+   * biblioteca, mesmo o que não está liberado. Gerar não libera nada.
+   */
+  { comBiblioteca = false }: { comBiblioteca?: boolean } = {}
 ): Promise<DocumentoEmpresa[]> {
-  const [padrao, personalizados, exclusivos] = await Promise.all([
+  const [padrao, personalizados, exclusivos, biblioteca] = await Promise.all([
     prisma.empresaTemplatePadrao.findMany({
       where: { empresaId, template: { ativo: true, natureza } },
       include: { template: true },
@@ -33,6 +40,8 @@ export async function listarDocumentosEmpresa(
       include: { template: true },
     }),
     prisma.templateDocumento.findMany({ where: { empresaId, ativo: true, natureza } }),
+    // empresaId null = biblioteca; exclusivo de outro cliente nunca entra
+    comBiblioteca ? prisma.templateDocumento.findMany({ where: { empresaId: null, ativo: true, natureza } }) : [],
   ]);
 
   const porId = new Map<string, DocumentoEmpresa>();
@@ -44,6 +53,7 @@ export async function listarDocumentosEmpresa(
       nome: template.nome,
       pastaId: template.pastaId,
       exclusivo: false,
+      liberado: true,
       variaveisDetectadas: template.variaveisDetectadas,
       arquivoOriginalUrl: template.arquivoOriginalUrl,
     });
@@ -54,12 +64,29 @@ export async function listarDocumentosEmpresa(
       nome: t.nome,
       pastaId: t.pastaId,
       exclusivo: true,
+      liberado: true,
       variaveisDetectadas: t.variaveisDetectadas,
       arquivoOriginalUrl: t.arquivoOriginalUrl,
     });
   }
 
-  return [...porId.values()].sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+  for (const t of biblioteca) {
+    if (porId.has(t.id)) continue;
+    porId.set(t.id, {
+      id: t.id,
+      nome: t.nome,
+      pastaId: t.pastaId,
+      exclusivo: false,
+      liberado: false,
+      variaveisDetectadas: t.variaveisDetectadas,
+      arquivoOriginalUrl: t.arquivoOriginalUrl,
+    });
+  }
+
+  // os liberados primeiro (também dentro de cada pasta)
+  return [...porId.values()].sort(
+    (a, b) => Number(b.liberado) - Number(a.liberado) || a.nome.localeCompare(b.nome, "pt-BR")
+  );
 }
 
 /** Pastas da biblioteca de um dos lados, na ordem definida pelo admin. */

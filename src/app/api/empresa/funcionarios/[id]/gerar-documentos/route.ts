@@ -56,7 +56,10 @@ export async function POST(
   // Só o que está liberado pra esta empresa: sem isto, um id de template de
   // outro cliente seria gerado normalmente.
   // As pastas só organizam: dá para gerar qualquer combinação de documentos.
-  const documentosEmpresa = new Map((await listarDocumentosEmpresa(empresa.id)).map((d) => [d.id, d]));
+  const comBiblioteca = session.user.papel === "ADMIN";
+  const documentosEmpresa = new Map(
+    (await listarDocumentosEmpresa(empresa.id, "TRABALHISTA", { comBiblioteca })).map((d) => [d.id, d])
+  );
 
   const usuarioId = session.user.id;
   const usuarioNome = session.user.nome ?? session.user.email ?? null;

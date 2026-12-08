@@ -12,6 +12,7 @@ import { contemBusca } from "@/lib/normalizarTexto";
 import { dataIsoParaUtc, formatarDataExtenso, hojeEmBrasilia } from "@/lib/formatadores";
 import { agruparPorPasta, NOME_SEM_PASTA } from "@/lib/pastas";
 import { IconePasta } from "@/components/documentos/IconePasta";
+import { SemLiberacao } from "@/components/documentos/SemLiberacao";
 import { VARIAVEIS_DISPONIVEIS } from "@/lib/variaveis-disponiveis";
 import type { DadosLote } from "@/lib/dadosLote";
 
@@ -322,7 +323,7 @@ export function GerarEmLote({ empresaId, dados }: { empresaId: string; dados: Da
     return (
       <Card>
         <CardContent className="py-8 text-center text-body-sm text-ink-muted">
-          Nenhum documento liberado para esta empresa ainda.
+          Nenhum documento disponível para esta empresa ainda.
         </CardContent>
       </Card>
     );
@@ -432,6 +433,7 @@ export function GerarEmLote({ empresaId, dados }: { empresaId: string; dados: Da
                       <label htmlFor={`lote-doc-${d.id}`} className="text-body-sm text-ink">
                         {d.nome}
                       </label>
+                      <SemLiberacao liberado={d.liberado} />
                     </li>
                   ))}
                 </ul>

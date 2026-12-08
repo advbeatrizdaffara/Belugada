@@ -106,7 +106,7 @@ export async function PaginaNovoContrato({ empresaId, base, parteId }: { empresa
   const [f, partes, modelos, pastas, cnpjs] = await Promise.all([
     lerFuncionalidades(empresaId),
     opcoesPartes(empresaId),
-    listarDocumentosEmpresa(empresaId, "CIVEL"),
+    listarDocumentosEmpresa(empresaId, "CIVEL", { comBiblioteca: ehAdmin(base) }),
     listarPastas("CIVEL"),
     opcoesCnpj(empresaId),
   ]);
@@ -126,7 +126,7 @@ export async function PaginaNovoContrato({ empresaId, base, parteId }: { empresa
         base={base}
         empresaId={ehAdmin(base) ? empresaId : undefined}
         partes={partes}
-        modelos={modelos.map((m) => ({ id: m.id, nome: m.nome, pastaId: m.pastaId, exclusivo: m.exclusivo, variaveisDetectadas: m.variaveisDetectadas }))}
+        modelos={modelos.map((m) => ({ id: m.id, nome: m.nome, pastaId: m.pastaId, exclusivo: m.exclusivo, liberado: m.liberado, variaveisDetectadas: m.variaveisDetectadas }))}
         pastas={pastas}
         cnpjs={cnpjs}
         gestao={f.gestaoCivel}
