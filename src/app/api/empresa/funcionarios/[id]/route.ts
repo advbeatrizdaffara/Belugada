@@ -1,7 +1,7 @@
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
-import { funcionarioSchema } from "@/lib/schemas/funcionario";
+import { erroLocalTrabalho, funcionarioSchema, lotacaoParaBanco } from "@/lib/schemas/funcionario";
 import { primeiraMensagemDeErro, mensagensPorCampo } from "@/lib/schemas/comuns";
 import { registrarAtividade } from "@/lib/registrarAtividade";
 import { notificarPorEmail } from "@/lib/notificarPorEmail";
@@ -31,6 +31,12 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
   }
 
   const dados = validado.data;
+
+  const erroLocal = erroLocalTrabalho(dados);
+  if (erroLocal) return Response.json({ error: erroLocal }, { status: 400 });
+  if (dados.unidadeId && !(await prisma.unidadeEmpresa.findFirst({ where: { id: dados.unidadeId, empresaId: funcionarioExistente.empresaId }, select: { id: true } }))) {
+    return Response.json({ error: "CNPJ de contratação não encontrado nesta empresa." }, { status: 400 });
+  }
 
   const cpfEmUso = await prisma.funcionario.findUnique({ where: { cpf: dados.cpf } });
   if (cpfEmUso && cpfEmUso.id !== id) {
@@ -66,6 +72,7 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
       tipoContrato: dados.tipoContrato,
       salarioBase: dados.salarioBase ? parseFloat(dados.salarioBase) : null,
       dependentes: dados.dependentes,
+      ...lotacaoParaBanco(dados),
     },
   });
 

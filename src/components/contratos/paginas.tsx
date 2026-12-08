@@ -7,6 +7,7 @@ import { listarDocumentosEmpresa, listarPastas } from "@/lib/documentosEmpresa";
 import { linhasContratos, linhasPartes, opcoesPartes } from "@/lib/listasCivel";
 import { rotasCivel, ehAdmin } from "@/lib/rotasCivel";
 import { dataIso } from "@/lib/prazos";
+import { opcoesCnpj } from "@/lib/unidadesServidor";
 import { TabelaContratos } from "./TabelaContratos";
 import { TabelaPartes } from "./TabelaPartes";
 import { NovoContrato } from "./NovoContrato";
@@ -102,11 +103,12 @@ export async function PaginaContratos({ empresaId, base }: { empresaId: string; 
 }
 
 export async function PaginaNovoContrato({ empresaId, base, parteId }: { empresaId: string; base: string; parteId?: string }) {
-  const [f, partes, modelos, pastas] = await Promise.all([
+  const [f, partes, modelos, pastas, cnpjs] = await Promise.all([
     lerFuncionalidades(empresaId),
     opcoesPartes(empresaId),
     listarDocumentosEmpresa(empresaId, "CIVEL"),
     listarPastas("CIVEL"),
+    opcoesCnpj(empresaId),
   ]);
   if (!f.geracaoCivel) notFound();
   return (
@@ -126,6 +128,7 @@ export async function PaginaNovoContrato({ empresaId, base, parteId }: { empresa
         partes={partes}
         modelos={modelos.map((m) => ({ id: m.id, nome: m.nome, pastaId: m.pastaId, exclusivo: m.exclusivo, variaveisDetectadas: m.variaveisDetectadas }))}
         pastas={pastas}
+        cnpjs={cnpjs}
         gestao={f.gestaoCivel}
         parteInicial={partes.some((p) => p.id === parteId) ? parteId : undefined}
         hrefPedido={ehAdmin(base) ? undefined : "/empresa/pedidos-contrato"}
@@ -135,7 +138,7 @@ export async function PaginaNovoContrato({ empresaId, base, parteId }: { empresa
 }
 
 export async function PaginaCadastrarContrato({ empresaId, base, parteId }: { empresaId: string; base: string; parteId?: string }) {
-  const [f, partes] = await Promise.all([lerFuncionalidades(empresaId), opcoesPartes(empresaId)]);
+  const [f, partes, cnpjs] = await Promise.all([lerFuncionalidades(empresaId), opcoesPartes(empresaId), opcoesCnpj(empresaId)]);
   if (!f.gestaoCivel) notFound();
   return (
     <div className="max-w-4xl space-y-6">
@@ -154,6 +157,7 @@ export async function PaginaCadastrarContrato({ empresaId, base, parteId }: { em
             base={base}
             empresaId={ehAdmin(base) ? empresaId : undefined}
             partes={partes}
+            cnpjs={cnpjs}
             parteInicial={partes.some((p) => p.id === parteId) ? parteId : undefined}
             gestao
           />
@@ -164,9 +168,10 @@ export async function PaginaCadastrarContrato({ empresaId, base, parteId }: { em
 }
 
 export async function PaginaEditarContrato({ empresaId, base, contratoId }: { empresaId: string; base: string; contratoId: string }) {
-  const [contrato, f] = await Promise.all([
+  const [contrato, f, cnpjs] = await Promise.all([
     prisma.contratoCivel.findFirst({ where: { id: contratoId, empresaId }, include: { parte: { select: { nome: true } } } }),
     lerFuncionalidades(empresaId),
+    opcoesCnpj(empresaId),
   ]);
   if (!contrato) notFound();
   return (
@@ -191,6 +196,8 @@ export async function PaginaEditarContrato({ empresaId, base, contratoId }: { em
           <ContratoDadosForm
             base={base}
             contratoId={contrato.id}
+            cnpjs={cnpjs}
+            unidadeInicial={contrato.unidadeId ?? ""}
             gestao={f.gestaoCivel}
             inicial={condicoesDoBanco({
               ...contrato,

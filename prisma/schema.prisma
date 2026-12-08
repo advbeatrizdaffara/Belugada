@@ -194,16 +194,62 @@ model Empresa {
   partesContrato  ParteContrato[]
   contratosCiveis ContratoCivel[]
 
+  /// CNPJs além do principal (filiais ou segundo CNPJ). O principal é a própria empresa.
+  unidades UnidadeEmpresa[]
+
   pedidosDocumento PedidoDocumento[]
   configPilulas    ConfigPilulas?
   pilulas          PilulaRegulamento[]
   enviosPilula     EnvioPilula[]
 }
 
+/// Outro CNPJ da mesma empresa: filial ou segundo CNPJ. Representante em branco
+/// vale o do CNPJ principal (ver src/lib/unidades.ts).
+model UnidadeEmpresa {
+  id           String  @id @default(cuid())
+  empresaId    String
+  empresa      Empresa @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+  /// Nome para escolher nas telas, ex.: "Filial Cascavel"
+  apelido      String
+  cnpj         String  @unique
+  razaoSocial  String
+  nomeFantasia String?
+  logradouro   String?
+  numero       String?
+  complemento  String?
+  bairro       String?
+  cidade       String?
+  uf           String?
+  cep          String?
+
+  representanteLegalNome  String?
+  representanteLegalCargo String?
+  representanteLegalCpf   String?
+
+  funcionarios Funcionario[]
+  contratos    ContratoCivel[]
+  createdAt    DateTime        @default(now())
+
+  @@index([empresaId])
+}
+
 model Funcionario {
   id        String  @id @default(cuid())
   empresaId String
   empresa   Empresa @relation(fields: [empresaId], references: [id])
+
+  /// CNPJ de contratação; null = o principal da empresa
+  unidadeId String?
+  unidade   UnidadeEmpresa? @relation(fields: [unidadeId], references: [id])
+
+  /// Local de trabalho diferente do endereço do CNPJ; tudo null = o do CNPJ
+  localTrabalhoLogradouro  String?
+  localTrabalhoNumero      String?
+  localTrabalhoComplemento String?
+  localTrabalhoBairro      String?
+  localTrabalhoCidade      String?
+  localTrabalhoUf          String?
+  localTrabalhoCep         String?
 
   nomeCompleto   String
   cpf            String    @unique
@@ -712,6 +758,9 @@ model ContratoCivel {
   empresa   Empresa          @relation(fields: [empresaId], references: [id], onDelete: Cascade)
   parteId   String
   parte     ParteContrato    @relation(fields: [parteId], references: [id], onDelete: NoAction)
+  /// CNPJ da empresa que assina; null = o principal
+  unidadeId String?
+  unidade   UnidadeEmpresa?  @relation(fields: [unidadeId], references: [id], onDelete: NoAction)
   objeto    String
   origem    OrigemContrato
   situacao  SituacaoContrato @default(RASCUNHO)

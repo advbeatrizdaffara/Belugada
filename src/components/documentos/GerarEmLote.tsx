@@ -596,7 +596,7 @@ export function GerarEmLote({ empresaId, dados }: { empresaId: string; dados: Da
           <CardContent className="space-y-4">
             {empresaFaltandoDoc.length > 0 && (
               <p className="rounded-pa-md border border-amber-300 bg-amber-50 p-3 text-body-sm text-amber-800 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-300">
-                Faltando no cadastro da empresa: {rotulos(empresaFaltandoDoc)}. Esses trechos sairão em branco.
+                Faltando no cadastro da empresa{dados.cnpjs.length > 1 ? " (em algum dos CNPJs em uso)" : ""}: {rotulos(empresaFaltandoDoc)}. Esses trechos sairão em branco.
               </p>
             )}
 

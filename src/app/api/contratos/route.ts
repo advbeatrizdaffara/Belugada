@@ -31,6 +31,11 @@ export async function POST(req: Request) {
     : null;
   if (!parte) return Response.json({ error: "Escolha com quem é o contrato.", campos: { parteId: "Escolha a parte." } }, { status: 400 });
 
+  const unidadeId = typeof corpo.unidadeId === "string" && corpo.unidadeId ? corpo.unidadeId : null;
+  if (unidadeId && !(await prisma.unidadeEmpresa.findFirst({ where: { id: unidadeId, empresaId }, select: { id: true } }))) {
+    return Response.json({ error: "CNPJ não encontrado nesta empresa." }, { status: 400 });
+  }
+
   const validado = condicoesContratoSchema.safeParse(corpo.condicoes ?? {});
   if (!validado.success) {
     return Response.json(
@@ -54,6 +59,7 @@ export async function POST(req: Request) {
     data: {
       empresaId,
       parteId: parte.id,
+      unidadeId,
       origem,
       situacao: origem === "CADASTRADO" ? "VIGENTE" : "RASCUNHO",
       assinadoEm,

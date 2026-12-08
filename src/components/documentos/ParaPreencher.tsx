@@ -9,6 +9,7 @@ import { baixarModeloParaPreencher, baixarTodosParaPreencher, confirmarDadosEmFa
 import { agruparPorPasta, NOME_SEM_PASTA } from "@/lib/pastas";
 import { contemBusca } from "@/lib/normalizarTexto";
 import type { DadosLote } from "@/lib/dadosLote";
+import { SeletorCnpj } from "@/components/SeletorCnpj";
 
 function Lacuna() {
   return <mark className="bg-[#fff200] px-0.5 text-[#111]">XXXXX</mark>;
@@ -16,7 +17,9 @@ function Lacuna() {
 
 /** Baixa modelos só com os dados da empresa, para completar o restante à mão. */
 export function ParaPreencher({ empresaId, dados }: { empresaId: string; dados: DadosLote }) {
-  const { documentos, pastas, empresa } = dados;
+  const { documentos, pastas, cnpjs } = dados;
+  const [unidadeId, setUnidadeId] = useState("");
+  const empresa = cnpjs.find((c) => c.id === unidadeId) ?? cnpjs[0];
   const [escolhidos, setEscolhidos] = useState<string[]>([]);
   const [busca, setBusca] = useState("");
   const [baixando, setBaixando] = useState(false);
@@ -31,15 +34,15 @@ export function ParaPreencher({ empresaId, dados }: { empresaId: string; dados: 
   );
 
   async function baixar() {
-    const faltam = [...new Set(selecionados.flatMap((d) => d.faltaNaEmpresa))];
+    const faltam = [...new Set(selecionados.flatMap((d) => empresa.faltaPorDocumento[d.id] ?? []))];
     if (!confirmarDadosEmFalta(faltam)) return;
     setErro("");
     setProgresso(0);
     setBaixando(true);
     const falha =
       selecionados.length === 1
-        ? await baixarModeloParaPreencher(empresaId, "TRABALHISTA", selecionados[0])
-        : await baixarTodosParaPreencher(empresaId, "TRABALHISTA", selecionados, pastas, setProgresso);
+        ? await baixarModeloParaPreencher(empresaId, "TRABALHISTA", selecionados[0], empresa.id)
+        : await baixarTodosParaPreencher(empresaId, "TRABALHISTA", selecionados, pastas, setProgresso, empresa.id);
     setBaixando(false);
     if (falha) setErro(falha);
   }
@@ -106,7 +109,10 @@ export function ParaPreencher({ empresaId, dados }: { empresaId: string; dados: 
           <CardTitle>Como vai sair</CardTitle>
           <CardDescription>Word com os dados da empresa preenchidos. Exemplo:</CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="space-y-4">
+          {cnpjs.length > 1 && (
+            <SeletorCnpj opcoes={cnpjs} valor={empresa.id} onChange={setUnidadeId} rotulo="Com os dados de qual CNPJ?" />
+          )}
           <p className="border border-border bg-white p-4 text-body-sm leading-8 text-[#22302a]">
             De um lado, <strong>{empresa.razaoSocial}</strong>, inscrita no CNPJ sob nº {empresa.cnpj}, e <Lacuna />, inscrito no CPF sob o
             nº <Lacuna />, residente em <Lacuna />.

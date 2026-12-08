@@ -6,6 +6,7 @@ import { bloqueioNaApi } from "@/lib/funcionalidadesServidor";
 import { montarModeloParaPreencher } from "@/lib/modeloParaPreencher";
 import { sanitizarNomeArquivo } from "@/lib/sanitizarNomeArquivo";
 import { TIPO_DOCX_GERADO } from "@/lib/gerarDocumento";
+import { empresaComCnpj } from "@/lib/unidadesServidor";
 
 /**
  * Um modelo da empresa em Word, com os dados dela preenchidos e o restante em
@@ -40,7 +41,10 @@ export async function GET(req: Request) {
   }
   const template = await prisma.templateDocumento.findUniqueOrThrow({ where: { id: templateId! } });
 
-  const montado = await montarModeloParaPreencher(template, empresa);
+  const doCnpj = await empresaComCnpj(empresa, busca.get("unidadeId"));
+  if (!doCnpj) return Response.json({ error: "CNPJ não encontrado nesta empresa." }, { status: 404 });
+
+  const montado = await montarModeloParaPreencher(template, doCnpj);
   if (!montado.ok) return Response.json({ error: montado.erro }, { status: 500 });
 
   return new Response(new Uint8Array(montado.buffer), {

@@ -1,7 +1,7 @@
 import { auth } from "@/auth";
 import { bloqueioNaApi } from "@/lib/funcionalidadesServidor";
 import { prisma } from "@/lib/prisma";
-import { funcionarioSchema } from "@/lib/schemas/funcionario";
+import { erroLocalTrabalho, funcionarioSchema, lotacaoParaBanco } from "@/lib/schemas/funcionario";
 import { primeiraMensagemDeErro, mensagensPorCampo } from "@/lib/schemas/comuns";
 import { registrarAtividade } from "@/lib/registrarAtividade";
 import { notificarPorEmail } from "@/lib/notificarPorEmail";
@@ -45,6 +45,12 @@ export async function POST(req: Request) {
 
   const dados = validado.data;
 
+  const erroLocal = erroLocalTrabalho(dados);
+  if (erroLocal) return Response.json({ error: erroLocal }, { status: 400 });
+  if (dados.unidadeId && !(await prisma.unidadeEmpresa.findFirst({ where: { id: dados.unidadeId, empresaId: empresaId }, select: { id: true } }))) {
+    return Response.json({ error: "CNPJ de contratação não encontrado nesta empresa." }, { status: 400 });
+  }
+
   const jaExiste = await prisma.funcionario.findUnique({ where: { cpf: dados.cpf } });
   if (jaExiste) {
     return Response.json({ error: "Já existe um funcionário com esse CPF." }, { status: 400 });
@@ -79,6 +85,7 @@ export async function POST(req: Request) {
       tipoContrato: dados.tipoContrato,
       salarioBase: dados.salarioBase ? parseFloat(dados.salarioBase) : null,
       dependentes: dados.dependentes,
+      ...lotacaoParaBanco(dados),
       statusDocumentacao: "PENDENTE",
     },
   });

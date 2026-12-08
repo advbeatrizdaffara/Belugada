@@ -15,6 +15,8 @@ import { agruparPorPasta, NOME_SEM_PASTA, type PastaResumo } from "@/lib/pastas"
 import { enviarViaXhr } from "@/lib/enviarViaXhr";
 import { contemBusca } from "@/lib/normalizarTexto";
 import { baixarModeloParaPreencher, baixarTodosParaPreencher, confirmarDadosEmFalta } from "@/lib/baixarParaPreencher";
+import { SeletorCnpj } from "@/components/SeletorCnpj";
+import type { OpcaoCnpj } from "@/lib/unidades";
 
 interface TemplateBibliotecaResumo {
   id: string;
@@ -30,18 +32,21 @@ export function DocumentosEmpresa({
   biblioteca,
   pastas,
   natureza = "TRABALHISTA",
-  emFalta,
+  cnpjs,
 }: {
   empresaId: string;
   documentos: DocumentoEmpresa[];
-  /** Por documento: dados que ele pede e que faltam no cadastro da empresa. */
-  emFalta: Record<string, string[]>;
+  /** Principal primeiro. emFalta: por documento, o que ele pede e falta naquele CNPJ. */
+  cnpjs: (OpcaoCnpj & { emFalta: Record<string, string[]> })[];
   biblioteca: TemplateBibliotecaResumo[];
   pastas: PastaResumo[];
   /** Lado mostrado: modelos trabalhistas ou cíveis. */
   natureza?: "TRABALHISTA" | "CIVEL";
 }) {
   const router = useRouter();
+  const [unidadeId, setUnidadeId] = useState("");
+  const cnpjAtual = cnpjs.find((c) => c.id === unidadeId) ?? cnpjs[0];
+  const emFalta = cnpjAtual.emFalta;
   const [painel, setPainel] = useState<Painel>("nenhum");
   const [aviso, setAviso] = useState<string[]>([]);
   const [erro, setErro] = useState("");
@@ -105,7 +110,7 @@ export function DocumentosEmpresa({
     if (!confirmarDadosEmFalta(emFalta[doc.id] ?? [])) return;
     setErro("");
     setPreparando(doc.id);
-    const falha = await baixarModeloParaPreencher(empresaId, natureza, doc);
+    const falha = await baixarModeloParaPreencher(empresaId, natureza, doc, cnpjAtual.id);
     setPreparando(null);
     if (falha) setErro(falha);
   }
@@ -115,7 +120,7 @@ export function DocumentosEmpresa({
     setErro("");
     setProgresso(0);
     setPreparando("todos");
-    const falha = await baixarTodosParaPreencher(empresaId, natureza, comPasta, pastas, setProgresso);
+    const falha = await baixarTodosParaPreencher(empresaId, natureza, comPasta, pastas, setProgresso, cnpjAtual.id);
     setPreparando(null);
     if (falha) setErro(falha);
   }
@@ -156,6 +161,11 @@ export function DocumentosEmpresa({
           &quot;Para preencher&quot; baixa o Word com os dados desta empresa. Os campos referentes aos dados do funcionário não
           serão preenchidos.
         </p>
+      )}
+      {cnpjs.length > 1 && documentos.length > 0 && (
+        <div className="max-w-md">
+          <SeletorCnpj opcoes={cnpjs} valor={cnpjAtual.id} onChange={setUnidadeId} rotulo='"Para preencher" com os dados de qual CNPJ?' />
+        </div>
       )}
       {faltamNoCadastro.length > 0 && (
         <p className="text-body-sm text-ink">

@@ -5,6 +5,7 @@ import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { mapearVariaveis } from "@/lib/mapearVariaveis";
 import { renderizarTemplateEditor, type TipTapNode } from "@/lib/renderizar-template-editor";
 import { sanitizarNomeArquivo } from "@/lib/sanitizarNomeArquivo";
+import { empresaComCnpj } from "@/lib/unidadesServidor";
 import { resolverDataVencimento } from "@/lib/obterDataVencimento";
 import { criarDocumentoGeradoComAuditoria, hashConteudo } from "@/lib/auditoriaDocumento";
 import { criarSchemaDocumento } from "@/lib/schemas/documentoDinamico";
@@ -110,7 +111,10 @@ export async function renderizarTemplate(
  * nem notifica — quem chama decide (geração individual ou em lote).
  */
 export async function gerarDocumento(p: GerarDocumentoParams): Promise<ResultadoGerarDocumento> {
-  const { template, funcionario, empresa, dadosDocumento } = p;
+  const { template, funcionario, dadosDocumento } = p;
+  // sai com os dados do CNPJ em que a pessoa está contratada
+  const empresa = await empresaComCnpj(p.empresa, funcionario.unidadeId);
+  if (!empresa) return { ok: false, erro: "O CNPJ de contratação deste funcionário não foi encontrado." };
   const dados = mapearVariaveis(funcionario, empresa, {
     dataGeracao: p.dataGeracao,
     dataAssinatura: p.dataAssinatura,

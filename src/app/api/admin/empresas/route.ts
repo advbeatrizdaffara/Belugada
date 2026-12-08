@@ -52,6 +52,17 @@ export async function POST(req: Request) {
     funcionalidades,
   } = validado.data;
 
+  const comoUnidade = await prisma.unidadeEmpresa.findUnique({
+    where: { cnpj },
+    select: { empresa: { select: { razaoSocial: true } } },
+  });
+  if (comoUnidade) {
+    return Response.json(
+      { error: `Esse CNPJ já está cadastrado como filial ou outro CNPJ de ${comoUnidade.empresa.razaoSocial}.` },
+      { status: 409 }
+    );
+  }
+
   try {
     const comLogin = tipoAtendimento === "SISTEMA";
     const senhaHash = comLogin ? await bcrypt.hash(senhaAcesso, 10) : "";

@@ -20,6 +20,9 @@ import { BotoesNovoContrato, ListaContratosEmpresa, ListaPartesEmpresa } from "@
 import { funcionalidadesDe, temCivel, type Funcionalidades } from "@/lib/funcionalidades";
 import { TipoAtendimentoCard } from "@/components/TipoAtendimentoCard";
 import { ATENDIMENTO } from "@/lib/tipoAtendimento";
+import { UnidadesEmpresaCard } from "@/components/UnidadesEmpresaCard";
+import { empresaDaUnidade } from "@/lib/unidades";
+import { formatarCnpj } from "@/lib/formatadores";
 
 function formatarData(data: Date | null): string {
   if (!data) return "-";
@@ -73,7 +76,7 @@ export default async function EmpresaDetalhePage({
   const { aba: abaParam, natureza: naturezaParam } = await searchParams;
   const natureza = naturezaParam === "CIVEL" ? "CIVEL" : "TRABALHISTA";
 
-  const [empresa, documentos, biblioteca, funcionarios, documentosGerados, pastas] = await Promise.all([
+  const [empresa, documentos, biblioteca, funcionarios, documentosGerados, pastas, unidades] = await Promise.all([
     prisma.empresa.findUnique({
       where: { id },
       include: {
@@ -93,6 +96,11 @@ export default async function EmpresaDetalhePage({
     }),
     prisma.documentoGerado.count({ where: { funcionario: { empresaId: id } } }),
     listarPastas(natureza),
+    prisma.unidadeEmpresa.findMany({
+      where: { empresaId: id },
+      orderBy: { apelido: "asc" },
+      include: { _count: { select: { funcionarios: true } } },
+    }),
   ]);
 
   if (!empresa) notFound();
@@ -180,6 +188,28 @@ export default async function EmpresaDetalhePage({
               representanteLegalCargo: empresa.representanteLegalCargo || "",
               representanteLegalCpf: empresa.representanteLegalCpf || "",
             }}
+          />
+
+          <UnidadesEmpresaCard
+            empresaId={empresa.id}
+            unidades={unidades.map((u) => ({
+              id: u.id,
+              apelido: u.apelido,
+              cnpj: u.cnpj,
+              razaoSocial: u.razaoSocial,
+              nomeFantasia: u.nomeFantasia ?? "",
+              cep: u.cep ?? "",
+              logradouro: u.logradouro ?? "",
+              numero: u.numero ?? "",
+              complemento: u.complemento ?? "",
+              bairro: u.bairro ?? "",
+              cidade: u.cidade ?? "",
+              uf: u.uf ?? "",
+              representanteLegalNome: u.representanteLegalNome ?? "",
+              representanteLegalCargo: u.representanteLegalCargo ?? "",
+              representanteLegalCpf: u.representanteLegalCpf ?? "",
+              funcionarios: u._count.funcionarios,
+            }))}
           />
 
           <Card>
@@ -378,7 +408,15 @@ export default async function EmpresaDetalhePage({
             empresaId={empresa.id}
             natureza={natureza}
             documentos={documentos}
-            emFalta={Object.fromEntries(documentos.map((d) => [d.id, dadosDaEmpresaEmFalta(d.variaveisDetectadas, empresa)]))}
+            cnpjs={[
+              { id: "", apelido: "Principal", dados: empresa },
+              ...unidades.map((u) => ({ id: u.id, apelido: u.apelido, dados: empresaDaUnidade(empresa, u) })),
+            ].map((c) => ({
+              id: c.id,
+              apelido: c.apelido,
+              cnpj: formatarCnpj(c.dados.cnpj),
+              emFalta: Object.fromEntries(documentos.map((d) => [d.id, dadosDaEmpresaEmFalta(d.variaveisDetectadas, c.dados)])),
+            }))}
             biblioteca={biblioteca}
             pastas={pastas}
           />

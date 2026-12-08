@@ -23,6 +23,7 @@ import {
   hojeEmBrasilia,
 } from "@/lib/formatadores";
 import { rotasCivel } from "@/lib/rotasCivel";
+import { opcoesCnpj } from "@/lib/unidadesServidor";
 import { descricaoPrazo } from "@/lib/vencimentos";
 
 function Dado({ rotulo, valor, largo }: { rotulo: string; valor: React.ReactNode; largo?: boolean }) {
@@ -103,6 +104,8 @@ export async function FichaContrato({ contratoId, empresaId, base }: { contratoI
     listarDocumentosEmpresa(empresaId, "CIVEL"),
   ]);
   if (!contrato) notFound();
+  const cnpjs = await opcoesCnpj(empresaId);
+  const cnpjDoContrato = cnpjs.find((c) => c.id === (contrato.unidadeId ?? ""));
   const atividades = await prisma.notificacao.findMany({
     where: { entidade: "ContratoCivel", entidadeId: contratoId },
     orderBy: { createdAt: "desc" },
@@ -197,6 +200,7 @@ export async function FichaContrato({ contratoId, empresaId, base }: { contratoI
             <CardContent>
               <dl className="grid gap-x-8 gap-y-4 sm:grid-cols-2">
                 <Dado rotulo="Objeto" valor={contrato.objeto} largo />
+                {cnpjDoContrato && <Dado rotulo="CNPJ da empresa" valor={`${cnpjDoContrato.apelido} · ${cnpjDoContrato.cnpj}`} largo />}
                 <Dado
                   rotulo="Valor"
                   valor={

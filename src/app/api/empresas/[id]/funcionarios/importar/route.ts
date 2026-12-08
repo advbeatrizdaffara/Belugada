@@ -2,7 +2,7 @@ import { auth } from "@/auth";
 import { bloqueioNaApi } from "@/lib/funcionalidadesServidor";
 import { prisma } from "@/lib/prisma";
 import { podeAgirPelaEmpresa } from "@/lib/autorizacaoEmpresa";
-import { funcionarioSchema, type FuncionarioInput } from "@/lib/schemas/funcionario";
+import { erroLocalTrabalho, funcionarioSchema, lotacaoParaBanco, type FuncionarioInput } from "@/lib/schemas/funcionario";
 import { registrarAtividade } from "@/lib/registrarAtividade";
 import { notificarPorEmail } from "@/lib/notificarPorEmail";
 import { camposFaltando } from "@/lib/cadastroFuncionario";
@@ -54,6 +54,7 @@ function paraPrisma(empresaId: string, d: FuncionarioInput) {
     tipoContrato: d.tipoContrato || "CLT",
     salarioBase: d.salarioBase ? parseFloat(d.salarioBase) : null,
     statusDocumentacao: "PENDENTE" as const,
+    ...lotacaoParaBanco(d),
   };
 }
 
@@ -80,8 +81,13 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     return Response.json({ error: `Envie até ${MAX_LINHAS} funcionários por planilha.` }, { status: 400 });
   }
 
-  const empresa = await prisma.empresa.findUnique({ where: { id: empresaId }, select: { id: true } });
+  const empresa = await prisma.empresa.findUnique({
+    where: { id: empresaId },
+    select: { cnpj: true, unidades: { select: { id: true, cnpj: true } } },
+  });
   if (!empresa) return Response.json({ error: "Empresa não encontrada." }, { status: 404 });
+  // coluna "CNPJ de contratação": "" = principal
+  const unidadePorCnpj = new Map([[empresa.cnpj, ""], ...empresa.unidades.map((u) => [u.cnpj, u.id] as const)]);
 
   // Coluna que não veio na planilha vira texto vazio (o schema do formulário
   // espera string em todo campo); só aceita os campos conhecidos, como texto.
@@ -131,6 +137,15 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     if (dono) {
       erros.push(dono === empresaId ? "Já cadastrado nesta empresa." : "CPF já cadastrado em outra empresa.");
     }
+
+    const erroLocal = erroLocalTrabalho(d);
+    if (erroLocal) erros.push(erroLocal);
+
+    // a planilha traz o CNPJ; o banco guarda a unidade
+    const cnpj = String(v.bruto.cnpjContratacao ?? "").replace(/\D/g, "");
+    const unidadeId = cnpj ? unidadePorCnpj.get(cnpj) : "";
+    if (unidadeId === undefined) erros.push("CNPJ de contratação não cadastrado nesta empresa.");
+    d.unidadeId = unidadeId ?? "";
 
     const faltando = camposFaltando({ ...d, salarioBase: d.salarioBase || null });
     resultados.push({ linha: v.linha, nome: d.nomeCompleto, cpf: d.cpf, ok: erros.length === 0, erros, faltando });

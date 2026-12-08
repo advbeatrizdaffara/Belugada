@@ -21,8 +21,8 @@ export function confirmarDadosEmFalta(faltam: string[]): boolean {
   );
 }
 
-async function buscar(empresaId: string, natureza: Natureza, doc: Modelo): Promise<Blob | string> {
-  const consulta = new URLSearchParams({ empresaId, templateId: doc.id, natureza });
+async function buscar(empresaId: string, natureza: Natureza, doc: Modelo, unidadeId: string): Promise<Blob | string> {
+  const consulta = new URLSearchParams({ empresaId, templateId: doc.id, natureza, ...(unidadeId ? { unidadeId } : {}) });
   const res = await fetch(`/api/modelos-para-preencher?${consulta}`).catch(() => null);
   if (res?.ok) return res.blob();
   const data = await res?.json().catch(() => null);
@@ -44,9 +44,11 @@ const nomeArquivo = (nome: string) => sanitizarNomeArquivo(nome) || "modelo";
 export async function baixarModeloParaPreencher(
   empresaId: string,
   natureza: Natureza,
-  doc: Modelo
+  doc: Modelo,
+  /** "" = CNPJ principal */
+  unidadeId = ""
 ): Promise<string | null> {
-  const res = await buscar(empresaId, natureza, doc);
+  const res = await buscar(empresaId, natureza, doc, unidadeId);
   if (typeof res === "string") return `${doc.nome}: ${res}`;
   salvar(res, `${nomeArquivo(doc.nome)}.docx`);
   return null;
@@ -61,7 +63,8 @@ export async function baixarTodosParaPreencher(
   natureza: Natureza,
   documentos: Modelo[],
   pastas: PastaResumo[],
-  aoAvancar: (feitos: number) => void
+  aoAvancar: (feitos: number) => void,
+  unidadeId = ""
 ): Promise<string | null> {
   const zip = new JSZip();
   const nomePasta = new Map(pastas.map((p) => [p.id, p.nome]));
@@ -69,7 +72,7 @@ export async function baixarTodosParaPreencher(
   const falhas: string[] = [];
 
   for (const [i, doc] of documentos.entries()) {
-    const res = await buscar(empresaId, natureza, doc);
+    const res = await buscar(empresaId, natureza, doc, unidadeId);
     if (typeof res === "string") {
       falhas.push(`${doc.nome} (${res})`);
     } else {

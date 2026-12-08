@@ -5,6 +5,9 @@ import type { PastaResumo } from "@/lib/pastas";
 import { VARIAVEIS_DISPONIVEIS } from "@/lib/variaveis-disponiveis";
 import { mapearVariaveisEmpresa } from "@/lib/mapearVariaveis";
 import { dadosDaEmpresaEmFalta } from "@/lib/modeloParaPreencher";
+import { formatarCnpj } from "@/lib/formatadores";
+import { empresaDaUnidade } from "@/lib/unidades";
+import { listarUnidades } from "@/lib/unidadesServidor";
 
 function vazio(valor: unknown): boolean {
   return valor === null || valor === undefined || (typeof valor === "string" && valor.trim() === "");
@@ -15,6 +18,8 @@ function chavesVazias(modelo: "Empresa" | "Funcionario", registro: Empresa | Fun
   const r = registro as unknown as Record<string, unknown>;
   const faltando: string[] = [];
   for (const v of VARIAVEIS_DISPONIVEIS) {
+    // local de trabalho em branco vale o endereço do CNPJ: não é dado faltando
+    if (v.key.startsWith("local_trabalho")) continue;
     if (v.origem === "derivada") {
       // endereço completo: sem logradouro não há o que montar
       const dono = v.key.startsWith("empresa_") ? "Empresa" : "Funcionario";
@@ -42,13 +47,23 @@ export interface DocumentoLote {
   nome: string;
   pastaId: string | null;
   variaveisDetectadas: string[];
-  /** Rótulos dos dados que o modelo pede da empresa e que estão vazios. */
-  faltaNaEmpresa: string[];
+}
+
+/** Um CNPJ da empresa, como o "Para preencher" precisa dele. */
+export interface CnpjLote {
+  /** "" = principal */
+  id: string;
+  apelido: string;
+  razaoSocial: string;
+  /** Já formatado */
+  cnpj: string;
+  /** Por documento: rótulos dos dados que ele pede e que estão vazios neste CNPJ. */
+  faltaPorDocumento: Record<string, string[]>;
 }
 
 export interface DadosLote {
-  /** Já formatados, para a prévia do "Para preencher". */
-  empresa: { razaoSocial: string; cnpj: string };
+  /** O principal vem primeiro; há mais de um só em empresa com filiais ou outro CNPJ. */
+  cnpjs: CnpjLote[];
   documentos: DocumentoLote[];
   pastas: PastaResumo[];
   funcionarios: FuncionarioLote[];
@@ -58,25 +73,36 @@ export interface DadosLote {
 
 /** Tudo que a tela de geração em lote precisa de uma empresa, já checado no servidor. */
 export async function carregarDadosLote(empresaId: string): Promise<DadosLote | null> {
-  const [empresa, documentos, funcionarios, pastas] = await Promise.all([
+  const [empresa, documentos, funcionarios, pastas, unidades] = await Promise.all([
     prisma.empresa.findUnique({ where: { id: empresaId } }),
     listarDocumentosEmpresa(empresaId),
     prisma.funcionario.findMany({ where: { empresaId, dataDesligamento: null }, orderBy: { nomeCompleto: "asc" } }),
     listarPastas(),
+    listarUnidades(empresaId),
   ]);
   if (!empresa) return null;
 
-  const valores = mapearVariaveisEmpresa(empresa);
+  const todos = [
+    { id: "", apelido: "Principal", dados: empresa },
+    ...unidades.map((u) => ({ id: u.id, apelido: u.apelido, dados: empresaDaUnidade(empresa, u) })),
+  ];
+  // só os CNPJs em que há gente ativa contam para o aviso de dados faltando
+  const emUso = new Set(funcionarios.map((f) => f.unidadeId ?? ""));
 
   return {
-    empresa: { razaoSocial: empresa.razaoSocial, cnpj: String(valores.empresa_cnpj ?? empresa.cnpj) },
+    cnpjs: todos.map((c) => ({
+      id: c.id,
+      apelido: c.apelido,
+      razaoSocial: c.dados.razaoSocial,
+      cnpj: String(mapearVariaveisEmpresa(c.dados).empresa_cnpj || formatarCnpj(c.dados.cnpj)),
+      faltaPorDocumento: Object.fromEntries(documentos.map((d) => [d.id, dadosDaEmpresaEmFalta(d.variaveisDetectadas, c.dados)])),
+    })),
     documentos: documentos
       .map((d) => ({
         id: d.id,
         nome: d.nome,
         pastaId: d.pastaId,
         variaveisDetectadas: d.variaveisDetectadas,
-        faltaNaEmpresa: dadosDaEmpresaEmFalta(d.variaveisDetectadas, empresa),
       }))
       .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR")),
     pastas,
@@ -87,6 +113,6 @@ export async function carregarDadosLote(empresaId: string): Promise<DadosLote | 
       departamento: f.departamento,
       faltando: chavesVazias("Funcionario", f),
     })),
-    empresaFaltando: chavesVazias("Empresa", empresa),
+    empresaFaltando: [...new Set(todos.filter((c) => emUso.has(c.id)).flatMap((c) => chavesVazias("Empresa", c.dados)))],
   };
 }

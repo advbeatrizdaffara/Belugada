@@ -67,7 +67,16 @@ export async function PATCH(req: Request, { params }: Contexto) {
       { status: 400 }
     );
   }
-  await prisma.contratoCivel.update({ where: { id }, data: condicoesParaBanco(validado.data) });
+  // CNPJ que assina: só muda quando a tela manda o campo
+  let cnpj: { unidadeId: string | null } | undefined;
+  if (typeof corpo.unidadeId === "string") {
+    const unidadeId = corpo.unidadeId || null;
+    if (unidadeId && !(await prisma.unidadeEmpresa.findFirst({ where: { id: unidadeId, empresaId: contrato.empresaId }, select: { id: true } }))) {
+      return Response.json({ error: "CNPJ não encontrado nesta empresa." }, { status: 400 });
+    }
+    cnpj = { unidadeId };
+  }
+  await prisma.contratoCivel.update({ where: { id }, data: { ...condicoesParaBanco(validado.data), ...cnpj } });
   return Response.json({ ok: true });
 }
 

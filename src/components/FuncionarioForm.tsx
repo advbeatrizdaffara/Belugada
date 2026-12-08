@@ -5,7 +5,9 @@ import { useRouter } from "next/navigation";
 import { motion, useReducedMotion } from "motion/react";
 import { useDebouncedValue } from "@/hooks/useDebounce";
 import { validarCPF } from "@/lib/validacao";
-import { funcionarioSchema, funcionarioEtapa1Schema, funcionarioEtapa2Schema } from "@/lib/schemas/funcionario";
+import { erroLocalTrabalho, funcionarioSchema, funcionarioEtapa1Schema, funcionarioEtapa2Schema } from "@/lib/schemas/funcionario";
+import { SeletorCnpj } from "@/components/SeletorCnpj";
+import type { OpcaoCnpj } from "@/lib/unidades";
 import { mensagensPorCampo, primeiraMensagemDeErro } from "@/lib/schemas/comuns";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
@@ -52,6 +54,15 @@ export interface DadosFuncionarioForm {
   tipoContrato: string;
   salarioBaseCentavos: string;
   dependentes: Dependente[];
+  /** "" = CNPJ principal */
+  unidadeId?: string;
+  localTrabalhoLogradouro?: string;
+  localTrabalhoNumero?: string;
+  localTrabalhoComplemento?: string;
+  localTrabalhoBairro?: string;
+  localTrabalhoCidade?: string;
+  localTrabalhoUf?: string;
+  localTrabalhoCep?: string;
 }
 
 const dadosVazios: DadosFuncionarioForm = {
@@ -94,6 +105,8 @@ interface FuncionarioFormProps {
    * nesse caso.
    */
   empresaId?: string;
+  /** CNPJs da empresa; vazio quando ela só tem um (o campo não aparece). */
+  cnpjs?: OpcaoCnpj[];
 }
 
 interface EtapaInfo {
@@ -156,7 +169,7 @@ function PainelEtapas({ etapaAtual }: { etapaAtual: number }) {
   );
 }
 
-export default function FuncionarioForm({ modo, funcionarioId, dadosIniciais, empresaId }: FuncionarioFormProps) {
+export default function FuncionarioForm({ modo, funcionarioId, dadosIniciais, empresaId, cnpjs = [] }: FuncionarioFormProps) {
   const router = useRouter();
   const reduzMovimento = useReducedMotion();
   const dados = dadosIniciais ?? dadosVazios;
@@ -201,6 +214,27 @@ export default function FuncionarioForm({ modo, funcionarioId, dadosIniciais, em
   const [dataTerminoContrato, setDataTerminoContrato] = useState(dados.dataTerminoContrato);
   const [tipoContrato, setTipoContrato] = useState(dados.tipoContrato);
   const [salarioBaseCentavos, setSalarioBaseCentavos] = useState(dados.salarioBaseCentavos);
+
+  // Etapa 3 — CNPJ e local de trabalho
+  const [unidadeId, setUnidadeId] = useState(dados.unidadeId ?? "");
+  const [outroLocal, setOutroLocal] = useState(!!(dados.localTrabalhoCidade || dados.localTrabalhoLogradouro));
+  const [localLogradouro, setLocalLogradouro] = useState(dados.localTrabalhoLogradouro ?? "");
+  const [localNumero, setLocalNumero] = useState(dados.localTrabalhoNumero ?? "");
+  const [localComplemento, setLocalComplemento] = useState(dados.localTrabalhoComplemento ?? "");
+  const [localBairro, setLocalBairro] = useState(dados.localTrabalhoBairro ?? "");
+  const [localCidade, setLocalCidade] = useState(dados.localTrabalhoCidade ?? "");
+  const [localUf, setLocalUf] = useState(dados.localTrabalhoUf ?? "");
+  const [localCep, setLocalCep] = useState(dados.localTrabalhoCep ?? "");
+  // desmarcado "outro local", nada é enviado: vale o endereço do CNPJ
+  const local = {
+    localTrabalhoLogradouro: outroLocal ? localLogradouro : "",
+    localTrabalhoNumero: outroLocal ? localNumero : "",
+    localTrabalhoComplemento: outroLocal ? localComplemento : "",
+    localTrabalhoBairro: outroLocal ? localBairro : "",
+    localTrabalhoCidade: outroLocal ? localCidade : "",
+    localTrabalhoUf: outroLocal ? localUf : "",
+    localTrabalhoCep: outroLocal ? localCep : "",
+  };
 
   // Etapa 4 — dependentes
   const [dependentes, setDependentes] = useState<Dependente[]>(dados.dependentes);
@@ -256,6 +290,32 @@ export default function FuncionarioForm({ modo, funcionarioId, dadosIniciais, em
     setBairro(dadosCep.bairro);
     setCidade(dadosCep.localidade);
     setUf(dadosCep.uf);
+  }
+
+  async function buscarCepLocal() {
+    setErro("");
+    const limpo = localCep.replace(/\D/g, "");
+    if (limpo.length !== 8) {
+      setErro("CEP do local de trabalho inválido.");
+      return;
+    }
+    const res = await fetch(`/api/cep/${limpo}`);
+    if (!res.ok) {
+      setErro("CEP não encontrado.");
+      return;
+    }
+    const d: DadosCep = await res.json();
+    setLocalLogradouro(d.logradouro);
+    setLocalBairro(d.bairro);
+    setLocalCidade(d.localidade);
+    setLocalUf(d.uf);
+  }
+
+  function validarEtapa3() {
+    // marcado "outro local", o endereço é obrigatório
+    const falta = outroLocal ? erroLocalTrabalho(local) ?? (localCidade.trim() ? null : "Informe o endereço do local de trabalho.") : null;
+    setErro(falta ?? "");
+    return !falta;
   }
 
   function validarEtapa1() {
@@ -321,6 +381,8 @@ export default function FuncionarioForm({ modo, funcionarioId, dadosIniciais, em
       tipoContrato,
       salarioBase: salarioBaseCentavos ? (parseInt(salarioBaseCentavos, 10) / 100).toFixed(2) : "",
       dependentes,
+      unidadeId,
+      ...local,
       ...(empresaId ? { empresaId } : {}),
     };
 
@@ -494,6 +556,50 @@ export default function FuncionarioForm({ modo, funcionarioId, dadosIniciais, em
             transition={{ duration: 0.2, ease: "easeOut" }}
           >
             <Card className="space-y-4 p-6">
+              {cnpjs.length > 0 && (
+                <SeletorCnpj
+                  opcoes={cnpjs}
+                  valor={unidadeId}
+                  onChange={setUnidadeId}
+                  rotulo="CNPJ de contratação"
+                  ajuda="Os documentos desta pessoa saem com os dados deste CNPJ."
+                />
+              )}
+
+              <fieldset className="space-y-3 border border-border p-4">
+                <legend className="px-1 text-body-sm font-semibold text-ink">Local de trabalho</legend>
+                <label className="flex cursor-pointer items-center gap-2 text-body-sm text-ink">
+                  <input type="radio" name="local-trabalho" checked={!outroLocal} onChange={() => setOutroLocal(false)} className="accent-salvia-600" />
+                  {cnpjs.length > 0 ? "No endereço do CNPJ de contratação" : "No endereço da empresa"}
+                </label>
+                <label className="flex cursor-pointer items-center gap-2 text-body-sm text-ink">
+                  <input type="radio" name="local-trabalho" checked={outroLocal} onChange={() => setOutroLocal(true)} className="accent-salvia-600" />
+                  Em outro local
+                </label>
+                {outroLocal && (
+                  <div className="space-y-4 pt-1">
+                    <div className="flex items-end gap-2">
+                      <div className="flex-1">
+                        <Input label="CEP do local" value={localCep} onChange={(e) => setLocalCep(e.target.value)} placeholder="00000-000" />
+                      </div>
+                      <Button variant="secondary" className="text-body-sm" onClick={buscarCepLocal}>
+                        Buscar
+                      </Button>
+                    </div>
+                    <Input label="Logradouro do local" value={localLogradouro} onChange={(e) => setLocalLogradouro(e.target.value)} />
+                    <div className="grid grid-cols-2 gap-4">
+                      <Input label="Número" value={localNumero} onChange={(e) => setLocalNumero(e.target.value)} />
+                      <Input label="Complemento" value={localComplemento} onChange={(e) => setLocalComplemento(e.target.value)} />
+                    </div>
+                    <Input label="Bairro" value={localBairro} onChange={(e) => setLocalBairro(e.target.value)} />
+                    <div className="grid grid-cols-2 gap-4">
+                      <Input label="Cidade" value={localCidade} onChange={(e) => setLocalCidade(e.target.value)} />
+                      <Input label="UF" value={localUf} onChange={(e) => setLocalUf(e.target.value)} />
+                    </div>
+                  </div>
+                )}
+              </fieldset>
+
               <Input label="Cargo" value={cargo} onChange={(e) => setCargo(e.target.value)} />
               <Input label="Departamento" value={departamento} onChange={(e) => setDepartamento(e.target.value)} />
 
@@ -545,7 +651,7 @@ export default function FuncionarioForm({ modo, funcionarioId, dadosIniciais, em
                 <Button variant="secondary" className="text-body-sm" onClick={() => irPara(2)}>
                   Voltar
                 </Button>
-                <Button variant="primary" className="text-body-sm" onClick={() => irPara(4)}>
+                <Button variant="primary" className="text-body-sm" onClick={() => validarEtapa3() && irPara(4)}>
                   Continuar
                 </Button>
               </div>
@@ -608,6 +714,10 @@ export default function FuncionarioForm({ modo, funcionarioId, dadosIniciais, em
               <p><span className="text-ink-muted">Nome: </span><span className="text-ink">{nomeCompleto}</span></p>
               <p><span className="text-ink-muted">CPF: </span><span className="text-ink">{cpfValor}</span></p>
               <p><span className="text-ink-muted">Endereço: </span><span className="text-ink">{logradouro}, {numero} — {cidade}/{uf}</span></p>
+              {cnpjs.length > 0 && (
+                <p><span className="text-ink-muted">CNPJ de contratação: </span><span className="text-ink">{cnpjs.find((c) => c.id === unidadeId)?.apelido}</span></p>
+              )}
+              <p><span className="text-ink-muted">Local de trabalho: </span><span className="text-ink">{outroLocal ? `${localLogradouro}, ${localNumero} — ${localCidade}/${localUf}` : "endereço do CNPJ"}</span></p>
               <p><span className="text-ink-muted">Cargo: </span><span className="text-ink">{cargo || "-"}</span></p>
               <p><span className="text-ink-muted">Admissão: </span><span className="text-ink">{dataAdmissao || "-"}</span></p>
               <p><span className="text-ink-muted">Término do contrato: </span><span className="text-ink">{dataTerminoContrato || "-"}</span></p>

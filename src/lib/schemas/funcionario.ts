@@ -70,6 +70,16 @@ export const funcionarioSchema = z.object({
     .default("")
     .refine((v) => v === "" || Number.isFinite(parseFloat(v)), { message: "Salário inválido." }),
   dependentes: z.array(dependenteSchema).optional().default([]),
+  // "" = CNPJ principal
+  unidadeId: textoOpcional,
+  // Local de trabalho: tudo em branco = o endereço do CNPJ (ver erroLocalTrabalho)
+  localTrabalhoLogradouro: textoOpcional,
+  localTrabalhoNumero: textoOpcional,
+  localTrabalhoComplemento: textoOpcional,
+  localTrabalhoBairro: textoOpcional,
+  localTrabalhoCidade: textoOpcional,
+  localTrabalhoUf: textoOpcional,
+  localTrabalhoCep: cepOpcionalSchema.optional().default(""),
 });
 
 // Etapa 1 (dados pessoais) — validada antes de avançar para a Etapa 2
@@ -88,3 +98,37 @@ export const funcionarioEtapa2Schema = funcionarioSchema.pick({
 });
 
 export type FuncionarioInput = z.infer<typeof funcionarioSchema>;
+
+const CAMPOS_LOCAL = [
+  "localTrabalhoLogradouro",
+  "localTrabalhoNumero",
+  "localTrabalhoComplemento",
+  "localTrabalhoBairro",
+  "localTrabalhoCidade",
+  "localTrabalhoUf",
+  "localTrabalhoCep",
+] as const;
+
+/** Outro local de trabalho pela metade deixaria o documento sem endereço ou sem praça. */
+export function erroLocalTrabalho(d: Pick<FuncionarioInput, (typeof CAMPOS_LOCAL)[number]>): string | null {
+  if (CAMPOS_LOCAL.every((c) => !d[c].trim())) return null;
+  if (!d.localTrabalhoLogradouro.trim() || !d.localTrabalhoCidade.trim() || !/^[A-Za-z]{2}$/.test(d.localTrabalhoUf.trim())) {
+    return "Local de trabalho: informe ao menos logradouro, cidade e UF (2 letras).";
+  }
+  return null;
+}
+
+/** Colunas de CNPJ e local de trabalho do funcionário ("" vira null). */
+export function lotacaoParaBanco(d: FuncionarioInput) {
+  const n = (v: string) => v.trim() || null;
+  return {
+    unidadeId: n(d.unidadeId),
+    localTrabalhoLogradouro: n(d.localTrabalhoLogradouro),
+    localTrabalhoNumero: n(d.localTrabalhoNumero),
+    localTrabalhoComplemento: n(d.localTrabalhoComplemento),
+    localTrabalhoBairro: n(d.localTrabalhoBairro),
+    localTrabalhoCidade: n(d.localTrabalhoCidade),
+    localTrabalhoUf: n(d.localTrabalhoUf)?.toUpperCase() ?? null,
+    localTrabalhoCep: n(d.localTrabalhoCep),
+  };
+}

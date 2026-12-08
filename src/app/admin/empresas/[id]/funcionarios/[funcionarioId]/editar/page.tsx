@@ -2,6 +2,7 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { notFound, redirect } from "next/navigation";
 import FuncionarioForm from "@/components/FuncionarioForm";
+import { opcoesCnpj } from "@/lib/unidadesServidor";
 import { OperandoComoEmpresa } from "@/components/OperandoComoEmpresa";
 
 function formatarData(data: Date | null): string {
@@ -26,6 +27,8 @@ export default async function AdminEditarFuncionarioPage({
 
   if (!empresa || !funcionario || funcionario.empresaId !== empresaId) notFound();
 
+  const cnpjs = await opcoesCnpj(empresaId);
+
   const dependentes =
     (funcionario.dependentes as unknown as { nome: string; parentesco: string; dataNascimento: string }[]) || [];
 
@@ -34,6 +37,7 @@ export default async function AdminEditarFuncionarioPage({
       <OperandoComoEmpresa empresaId={empresaId} empresaNome={empresa.razaoSocial} />
       <FuncionarioForm
         modo="editar"
+        cnpjs={cnpjs}
         funcionarioId={funcionario.id}
         empresaId={empresaId}
         dadosIniciais={{
@@ -63,6 +67,14 @@ export default async function AdminEditarFuncionarioPage({
           tipoContrato: funcionario.tipoContrato || "CLT",
           salarioBaseCentavos: funcionario.salarioBase ? Math.round(funcionario.salarioBase * 100).toString() : "",
           dependentes,
+          unidadeId: funcionario.unidadeId || "",
+          localTrabalhoLogradouro: funcionario.localTrabalhoLogradouro || "",
+          localTrabalhoNumero: funcionario.localTrabalhoNumero || "",
+          localTrabalhoComplemento: funcionario.localTrabalhoComplemento || "",
+          localTrabalhoBairro: funcionario.localTrabalhoBairro || "",
+          localTrabalhoCidade: funcionario.localTrabalhoCidade || "",
+          localTrabalhoUf: funcionario.localTrabalhoUf || "",
+          localTrabalhoCep: funcionario.localTrabalhoCep || "",
         }}
       />
     </div>

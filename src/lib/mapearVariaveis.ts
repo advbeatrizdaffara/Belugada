@@ -17,6 +17,7 @@ import {
   type LinhaTrajetoInput,
   type PeriodoFeriasInput,
 } from "./listasDocumento";
+import { localDeTrabalho } from "./unidades";
 
 /** Sem campo de override nesta fase — ver nota em VARIAVEIS_SISTEMA. */
 const VIAS_PADRAO = 2;
@@ -77,6 +78,12 @@ function resolverDerivada(key: string, f: Fontes): unknown {
       return enderecoCompleto(f.empresa);
     case "funcionario_endereco_completo":
       return f.funcionario ? enderecoCompleto(f.funcionario) : "";
+    case "local_trabalho":
+      return f.funcionario ? enderecoCompleto(localDeTrabalho(f.funcionario, f.empresa)) : "";
+    case "local_trabalho_cidade":
+      return f.funcionario ? localDeTrabalho(f.funcionario, f.empresa).cidade : "";
+    case "local_trabalho_uf":
+      return f.funcionario ? localDeTrabalho(f.funcionario, f.empresa).uf : "";
     case "parte_qualificacao":
       return f.parte ? qualificacaoParte(f.parte) : "";
     case "parte_documento":
@@ -105,8 +112,9 @@ function resolverValorBruto(
   const { empresa } = fontes;
   if (variavel.escopo === "sistema") {
     switch (variavel.key) {
+      // praça: cidade do local de trabalho; sem funcionário, a do CNPJ
       case "cidade_assinatura":
-        return empresa.cidade ?? "";
+        return (fontes.funcionario ? localDeTrabalho(fontes.funcionario, empresa).cidade : empresa.cidade) ?? "";
       case "data_assinatura":
         return dataAssinatura;
       case "documento_vias_quantidade":

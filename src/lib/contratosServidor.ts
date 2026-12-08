@@ -7,6 +7,7 @@ import { mapearVariaveisContrato } from "@/lib/mapearVariaveis";
 import { renderizarTemplate, TIPO_DOCX_GERADO, validarDadosDocumento } from "@/lib/gerarDocumento";
 import { sanitizarNomeArquivo } from "@/lib/sanitizarNomeArquivo";
 import { listarDocumentosEmpresa } from "@/lib/documentosEmpresa";
+import { empresaComCnpj } from "@/lib/unidadesServidor";
 
 /**
  * Empresa em nome da qual a sessão age: a própria (EMPRESA) ou a informada
@@ -51,7 +52,10 @@ export async function gerarDocumentoContrato(p: {
   const validacao = validarDadosDocumento(template, p.dadosDocumento);
   if (!validacao.ok) return { ok: false, erro: validacao.erro, campos: validacao.camposInvalidos };
 
-  const dados = mapearVariaveisContrato(p.contrato, p.empresa, {
+  const empresa = await empresaComCnpj(p.empresa, p.contrato.unidadeId);
+  if (!empresa) return { ok: false, erro: "O CNPJ deste contrato não foi encontrado." };
+
+  const dados = mapearVariaveisContrato(p.contrato, empresa, {
     dataGeracao: new Date(),
     dataAssinatura: p.dataAssinatura,
     dadosDocumento: validacao.dados,

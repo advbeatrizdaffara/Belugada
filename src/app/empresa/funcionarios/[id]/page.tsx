@@ -11,6 +11,7 @@ import { PrazosFuncionarioCard } from "@/components/prazos/PrazosFuncionarioCard
 import { AfastamentoCard } from "@/components/prazos/AfastamentoCard";
 import { dataIso } from "@/lib/prazos";
 import { camposFaltando } from "@/lib/cadastroFuncionario";
+import { LotacaoFuncionario } from "@/components/LotacaoFuncionario";
 
 export default async function FuncionarioDetalhePage({
   params,
@@ -55,6 +56,7 @@ export default async function FuncionarioDetalhePage({
         <div>
           <h1 className="text-h1 text-ink">{funcionario.nomeCompleto}</h1>
           <p className="text-body-sm text-ink-muted">{funcionario.cargo} — CPF {funcionario.cpf}</p>
+          <LotacaoFuncionario funcionario={funcionario} />
         </div>
         <div className="flex shrink-0 items-center gap-4">
           <Link

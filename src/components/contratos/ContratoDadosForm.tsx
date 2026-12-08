@@ -8,6 +8,8 @@ import { CamposCondicoes, CONDICOES_VAZIAS, condicoesParaEnvio, type CondicoesFo
 import { documentoFormatado, type ParteOpcao } from "./NovoContrato";
 import { rotasCivel } from "@/lib/rotasCivel";
 import { ROTULOS_TIPO_PARTE } from "@/lib/contratos";
+import { SeletorCnpj } from "@/components/SeletorCnpj";
+import type { OpcaoCnpj } from "@/lib/unidades";
 
 /**
  * Dois usos:
@@ -22,6 +24,8 @@ export function ContratoDadosForm({
   parteInicial,
   inicial,
   gestao,
+  cnpjs = [],
+  unidadeInicial = "",
 }: {
   base: string;
   empresaId?: string;
@@ -31,6 +35,9 @@ export function ContratoDadosForm({
   parteInicial?: string;
   inicial?: CondicoesForm;
   gestao: boolean;
+  /** CNPJs da empresa; vazio quando ela só tem um. */
+  cnpjs?: OpcaoCnpj[];
+  unidadeInicial?: string;
 }) {
   const router = useRouter();
   const edicao = !!contratoId;
@@ -39,6 +46,7 @@ export function ContratoDadosForm({
   const [cadastrandoParte, setCadastrandoParte] = useState(!edicao && partesIniciais.length === 0);
   const [condicoes, setCondicoes] = useState<CondicoesForm>(inicial ?? CONDICOES_VAZIAS);
   const [assinadoEm, setAssinadoEm] = useState("");
+  const [unidadeId, setUnidadeId] = useState(unidadeInicial);
   const [erros, setErros] = useState<Record<string, string>>({});
   const [erro, setErro] = useState("");
   const [salvando, setSalvando] = useState(false);
@@ -58,8 +66,8 @@ export function ContratoDadosForm({
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(
         edicao
-          ? { condicoes: condicoesParaEnvio(condicoes) }
-          : { empresaId, origem: "CADASTRADO", parteId, condicoes: condicoesParaEnvio(condicoes), assinadoEm }
+          ? { condicoes: condicoesParaEnvio(condicoes), ...(cnpjs.length > 0 ? { unidadeId } : {}) }
+          : { empresaId, unidadeId, origem: "CADASTRADO", parteId, condicoes: condicoesParaEnvio(condicoes), assinadoEm }
       ),
     }).catch(() => null);
     const data = await res?.json().catch(() => ({}));
@@ -119,6 +127,11 @@ export function ContratoDadosForm({
 
       <section className="space-y-3">
         {!edicao && <h2 className="text-body font-semibold text-ink">Condições e prazos</h2>}
+        {cnpjs.length > 0 && (
+          <div className="max-w-md">
+            <SeletorCnpj opcoes={cnpjs} valor={unidadeId} onChange={setUnidadeId} rotulo="CNPJ da empresa neste contrato" />
+          </div>
+        )}
         <CamposCondicoes valores={condicoes} onChange={setCondicoes} erros={erros} mostrarLembretes={gestao} />
       </section>
 

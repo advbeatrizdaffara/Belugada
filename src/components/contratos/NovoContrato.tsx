@@ -17,6 +17,8 @@ import { contemBusca } from "@/lib/normalizarTexto";
 import { dataIsoParaUtc, formatarCnpj, formatarCpf, formatarDataCurta, formatarDataExtenso, formatarMoeda, hojeEmBrasilia } from "@/lib/formatadores";
 import { ROTULOS_PERIODICIDADE, ROTULOS_TIPO_PARTE } from "@/lib/contratos";
 import { rotasCivel } from "@/lib/rotasCivel";
+import { SeletorCnpj } from "@/components/SeletorCnpj";
+import type { OpcaoCnpj } from "@/lib/unidades";
 import type { PeriodicidadeValor } from "@prisma/client";
 
 export interface ParteOpcao {
@@ -70,6 +72,7 @@ export function NovoContrato({
   gestao,
   parteInicial,
   hrefPedido,
+  cnpjs = [],
 }: {
   base: string;
   empresaId?: string;
@@ -80,11 +83,14 @@ export function NovoContrato({
   parteInicial?: string;
   /** Link para pedir um contrato personalizado (só a empresa pede). */
   hrefPedido?: string;
+  /** CNPJs da empresa; vazio quando ela só tem um. */
+  cnpjs?: OpcaoCnpj[];
 }) {
   const router = useRouter();
   const [etapa, setEtapa] = useState(parteInicial ? 1 : 0);
   const [partes, setPartes] = useState(partesIniciais);
   const [parteId, setParteId] = useState(parteInicial ?? "");
+  const [unidadeId, setUnidadeId] = useState("");
   const [cadastrandoParte, setCadastrandoParte] = useState(partesIniciais.length === 0);
   const [buscaParte, setBuscaParte] = useState("");
   const [buscaModelo, setBuscaModelo] = useState("");
@@ -140,6 +146,7 @@ export function NovoContrato({
         empresaId,
         origem: "MODELO",
         parteId,
+        unidadeId,
         templateId: modeloId,
         condicoes: condicoesParaEnvio(condicoes),
         dadosDocumento: valoresDoc,
@@ -300,6 +307,11 @@ export function NovoContrato({
             <CardDescription>Entram na minuta como variáveis{gestao ? " e alimentam os lembretes" : ""}.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
+            {cnpjs.length > 0 && (
+              <div className="max-w-md">
+                <SeletorCnpj opcoes={cnpjs} valor={unidadeId} onChange={setUnidadeId} rotulo="Qual CNPJ da empresa assina?" />
+              </div>
+            )}
             <CamposCondicoes valores={condicoes} onChange={setCondicoes} erros={erros} mostrarLembretes={gestao} />
             {(campos.length > 0 || usaData) && (
               <div className="space-y-4 border-t border-border pt-5">
@@ -353,6 +365,14 @@ export function NovoContrato({
                 <dt className="text-caption text-ink-muted">Modelo</dt>
                 <dd className="font-semibold text-ink">{modelo.nome}</dd>
               </div>
+              {cnpjs.length > 0 && (
+                <div className="sm:col-span-2">
+                  <dt className="text-caption text-ink-muted">CNPJ da empresa</dt>
+                  <dd className="font-semibold text-ink">
+                    {cnpjs.find((c) => c.id === unidadeId)?.apelido} · {cnpjs.find((c) => c.id === unidadeId)?.cnpj}
+                  </dd>
+                </div>
+              )}
               <div className="sm:col-span-2">
                 <dt className="text-caption text-ink-muted">Objeto</dt>
                 <dd className="font-semibold text-ink">{condicoes.objeto}</dd>

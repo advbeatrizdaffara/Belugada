@@ -113,6 +113,10 @@ export const VARIAVEIS_FUNCIONARIO: VariavelDisponivel[] = [
   { key: "funcionario_rg", label: "RG", tipo: "texto", escopo: "funcionario", origem: "Funcionario.rg", documentos: [] },
   { key: "funcionario_pis_nis", label: "PIS/NIS", tipo: "texto", escopo: "funcionario", origem: "Funcionario.pisNis", documentos: [] },
   { key: "funcionario_matricula", label: "Matrícula interna", tipo: "texto", escopo: "funcionario", origem: "Funcionario.matriculaInterna", documentos: [] },
+  // Local de trabalho: o informado no cadastro da pessoa ou, em branco, o endereço do CNPJ dela
+  { key: "local_trabalho", label: "Local de trabalho (endereço completo)", tipo: "texto", escopo: "funcionario", origem: "derivada", documentos: [] },
+  { key: "local_trabalho_cidade", label: "Local de trabalho — cidade", tipo: "texto", escopo: "funcionario", origem: "derivada", documentos: [] },
+  { key: "local_trabalho_uf", label: "Local de trabalho — UF", tipo: "texto", escopo: "funcionario", origem: "derivada", documentos: [] },
 ];
 
 /* ------------------------------------------------------------------ *

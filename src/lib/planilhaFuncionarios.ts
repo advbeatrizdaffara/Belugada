@@ -45,6 +45,15 @@ export const COLUNAS_PLANILHA: ColunaPlanilha[] = [
   { campo: "ctpsSerie", titulo: "CTPS série", tipo: "texto", exemplo: "0012" },
   { campo: "pisNis", titulo: "PIS", tipo: "numeroTexto", exemplo: "120.12345.67-8", outrosNomes: ["pis/nis", "nis", "pis nis"] },
   { campo: "matriculaInterna", titulo: "Matrícula", tipo: "texto", exemplo: "0042", outrosNomes: ["matricula interna"] },
+  // em branco: CNPJ principal e, no local de trabalho, o endereço dele
+  { campo: "cnpjContratacao", titulo: "CNPJ de contratação", tipo: "numeroTexto", exemplo: "", digitos: 14, outrosNomes: ["cnpj"] },
+  { campo: "localTrabalhoLogradouro", titulo: "Local de trabalho - logradouro", tipo: "texto", exemplo: "" },
+  { campo: "localTrabalhoNumero", titulo: "Local de trabalho - número", tipo: "texto", exemplo: "" },
+  { campo: "localTrabalhoComplemento", titulo: "Local de trabalho - complemento", tipo: "texto", exemplo: "" },
+  { campo: "localTrabalhoBairro", titulo: "Local de trabalho - bairro", tipo: "texto", exemplo: "" },
+  { campo: "localTrabalhoCidade", titulo: "Local de trabalho - cidade", tipo: "texto", exemplo: "" },
+  { campo: "localTrabalhoUf", titulo: "Local de trabalho - UF", tipo: "texto", exemplo: "" },
+  { campo: "localTrabalhoCep", titulo: "Local de trabalho - CEP", tipo: "numeroTexto", exemplo: "", digitos: 8 },
 ];
 
 export const MAX_LINHAS_PLANILHA = 500;
