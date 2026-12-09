@@ -563,7 +563,12 @@ model PastaDocumento {
   templates TemplateDocumento[]
   createdAt DateTime            @default(now())
 
-  @@unique([natureza, nome])
+  // Subpasta: só um nível. Apagar a pasta apaga as subpastas dela.
+  paiId     String?
+  pai       PastaDocumento?  @relation("Subpastas", fields: [paiId], references: [id], onDelete: Cascade)
+  subpastas PastaDocumento[] @relation("Subpastas")
+
+  @@unique([natureza, paiId, nome])
 }
 
 // ---------------------------------------------------------------------------

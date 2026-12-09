@@ -15,6 +15,7 @@ const TRILHAS: Record<string, string[]> = {
   "/admin/empresas": ["Admin", "Empresas"],
   "/admin/empresas/nova": ["Admin", "Empresas", "Nova empresa"],
   "/admin/templates-padrao": ["Admin", "Biblioteca de documentos"],
+  "/admin/criar-documento": ["Admin", "Gerar documento"],
   "/admin/notificacoes": ["Admin", "Atividades"],
   "/admin/configuracoes": ["Admin", "Configurações"],
   "/admin/pedidos": ["Admin", "Pedidos"],

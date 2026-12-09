@@ -11,7 +11,7 @@ import { linhasDePrazo, resumoDePrazos } from "@/lib/linhasDePrazo";
 import { ATENDIMENTO } from "@/lib/tipoAtendimento";
 import { formatarTempoRelativo } from "@/lib/notificacoes";
 import { formatarDataCurta } from "@/lib/formatadores";
-import { NOME_SEM_PASTA } from "@/lib/pastas";
+import { NOME_SEM_PASTA, ordenarPastas } from "@/lib/pastas";
 
 const JANELA_DIAS = 45;
 const CLASSE_BOTAO = "inline-flex items-center border px-4 py-2 text-body-sm font-semibold transition-colors";
@@ -57,7 +57,7 @@ export default async function AdminDashboard() {
   const modelosDaPasta = (pastaId: string) => templates.find((g) => g.pastaId === pastaId)?._count ?? 0;
   const semPasta = templates.filter((g) => !g.pastaId);
   const linhasPasta = [
-    ...pastas.map((p) => ({ chave: p.id, nome: p.nome, natureza: p.natureza, total: modelosDaPasta(p.id) })),
+    ...ordenarPastas(pastas).map((p) => ({ chave: p.id, nome: p.nome, natureza: p.natureza, total: modelosDaPasta(p.id) })),
     ...semPasta.map((g) => ({ chave: `sem-${g.natureza}`, nome: NOME_SEM_PASTA, natureza: g.natureza, total: g._count })),
   ].filter((p) => p.total > 0);
 
@@ -74,7 +74,7 @@ export default async function AdminDashboard() {
         </div>
         <div className="flex flex-wrap gap-3">
           <Link href="/admin/criar-documento" className={CLASSE_BOTAO_SECUNDARIO}>
-            Criar documento
+            Gerar documento
           </Link>
           <Link href="/admin/empresas/nova" className={`${CLASSE_BOTAO} border-primary bg-primary text-white hover:bg-primary-hover`}>
             + Nova empresa

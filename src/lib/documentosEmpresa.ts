@@ -1,6 +1,6 @@
 import type { NaturezaDocumento } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import type { PastaResumo } from "@/lib/pastas";
+import { ordenarPastas, type PastaResumo } from "@/lib/pastas";
 
 export interface DocumentoEmpresa {
   id: string; // id do TemplateDocumento
@@ -91,9 +91,10 @@ export async function listarDocumentosEmpresa(
 
 /** Pastas da biblioteca de um dos lados, na ordem definida pelo admin. */
 export async function listarPastas(natureza: NaturezaDocumento = "TRABALHISTA"): Promise<PastaResumo[]> {
-  return prisma.pastaDocumento.findMany({
+  const pastas = await prisma.pastaDocumento.findMany({
     where: { natureza },
     orderBy: [{ ordem: "asc" }, { nome: "asc" }],
-    select: { id: true, nome: true },
+    select: { id: true, nome: true, paiId: true },
   });
+  return ordenarPastas(pastas);
 }

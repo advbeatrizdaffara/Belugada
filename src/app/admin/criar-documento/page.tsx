@@ -20,7 +20,7 @@ export default async function CriarDocumentoPage({
   return (
     <div className="max-w-3xl space-y-6">
       <div>
-        <h1 className="text-h1 text-ink">Criar documento</h1>
+        <h1 className="text-h1 text-ink">Gerar documento</h1>
         <p className="mt-1 text-body-sm text-ink-muted">
           Escolha a empresa e como o documento deve sair.
         </p>

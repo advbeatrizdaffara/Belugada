@@ -3,7 +3,12 @@
 
 export interface PastaResumo {
   id: string;
+  /** Em subpasta, depois de `ordenarPastas`: "Pasta / Subpasta". */
   nome: string;
+  /** Pasta onde esta fica; null = está na raiz da biblioteca. */
+  paiId?: string | null;
+  /** Só o nome dela, sem o da pasta de cima. */
+  nomeCurto?: string;
 }
 
 export interface GrupoPasta<T> {
@@ -13,6 +18,24 @@ export interface GrupoPasta<T> {
 }
 
 export const NOME_SEM_PASTA = "Sem pasta";
+
+/**
+ * Cada pasta seguida das suas subpastas, com o nome completo — assim as telas
+ * que só listam pastas mostram onde cada subpasta fica. Pode ser chamada de
+ * novo sobre o próprio resultado (depois de criar ou renomear).
+ */
+export function ordenarPastas<T extends PastaResumo>(pastas: T[]): T[] {
+  const curto = (p: T) => p.nomeCurto ?? p.nome;
+  return pastas
+    .filter((p) => !p.paiId)
+    .flatMap((pai) => [
+      { ...pai, nome: curto(pai), nomeCurto: curto(pai) },
+      ...pastas
+        .filter((p) => p.paiId === pai.id)
+        .sort((a, b) => curto(a).localeCompare(curto(b), "pt-BR"))
+        .map((p) => ({ ...p, nome: `${curto(pai)} / ${curto(p)}`, nomeCurto: curto(p) })),
+    ]);
+}
 
 /**
  * Agrupa itens pela pasta, na ordem das pastas recebidas (a da biblioteca);

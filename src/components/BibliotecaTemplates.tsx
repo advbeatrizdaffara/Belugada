@@ -8,12 +8,13 @@ import { Button } from "./ui/Button";
 import { BuscaInput } from "./ui/BuscaInput";
 import { UploadTemplateDropzone, type VencimentoIndividual } from "./UploadTemplateDropzone";
 import { ConfigurarVencimentoModal } from "./ConfigurarVencimentoModal";
+import { LiberarEmpresasModal, type EmpresaAcesso } from "./LiberarEmpresasModal";
 import { AvisoVariaveis } from "./documentos/AvisoVariaveis";
 import { SelectPasta } from "./documentos/SelectPasta";
 import { IconePasta } from "./documentos/IconePasta";
 import { contemBusca } from "@/lib/normalizarTexto";
 import { enviarViaXhr } from "@/lib/enviarViaXhr";
-import { NOME_SEM_PASTA, type PastaResumo } from "@/lib/pastas";
+import { NOME_SEM_PASTA, ordenarPastas, type PastaResumo } from "@/lib/pastas";
 
 export interface TemplateBiblioteca {
   id: string;
@@ -31,6 +32,13 @@ export interface TemplateBiblioteca {
 }
 
 const MIME_ARRASTE = "application/x-pacta-template";
+const CLASSE_CAIXA = "h-4.5 w-4.5 shrink-0 cursor-pointer accent-salvia-600 disabled:cursor-default disabled:opacity-40";
+
+function rotuloAcesso(quantas: number, total: number): string {
+  if (quantas === 0) return "Nenhuma empresa tem acesso";
+  if (quantas === total && total > 1) return "Liberado para todas";
+  return quantas === 1 ? "Liberado para 1 empresa" : `Liberado para ${quantas} empresas`;
+}
 
 function formatarData(iso: string): string {
   return new Intl.DateTimeFormat("pt-BR", { timeZone: "UTC" }).format(new Date(iso));
@@ -209,12 +217,17 @@ export function BibliotecaTemplates({
   pastasIniciais,
   natureza = "TRABALHISTA",
   contagem: contagemNaturezas,
+  empresas,
+  acessosIniciais,
 }: {
   templatesIniciais: TemplateBiblioteca[];
   pastasIniciais: PastaResumo[];
   /** Lado da biblioteca aberto: modelos trabalhistas ou cíveis (não se misturam). */
   natureza?: "TRABALHISTA" | "CIVEL";
   contagem?: { TRABALHISTA: number; CIVEL: number };
+  empresas: EmpresaAcesso[];
+  /** Por modelo: ids das empresas que têm acesso. */
+  acessosIniciais: Record<string, string[]>;
 }) {
   const router = useRouter();
   const [templates, setTemplates] = useState(templatesIniciais);
@@ -229,17 +242,34 @@ export function BibliotecaTemplates({
   const [enviando, setEnviando] = useState(false);
   const [aviso, setAviso] = useState<string[]>([]);
   const [erro, setErro] = useState("");
+  const [acessos, setAcessos] = useState(acessosIniciais);
+  const [marcados, setMarcados] = useState<Set<string>>(new Set());
+  /** Modelos da janela de acesso aberta; `editando` = um só, podendo retirar. */
+  const [liberando, setLiberando] = useState<{ modelos: TemplateBiblioteca[]; editando: boolean } | null>(null);
+  const [liberado, setLiberado] = useState("");
+
+  const modelosMarcados = templates.filter((t) => marcados.has(t.id));
 
   const nomePasta = useMemo(() => new Map(pastas.map((p) => [p.id, p.nome])), [pastas]);
-  const contagem = useMemo(() => {
-    const mapa = new Map<string, number>();
-    for (const t of templates) if (t.pastaId) mapa.set(t.pastaId, (mapa.get(t.pastaId) ?? 0) + 1);
-    return mapa;
-  }, [templates]);
   const semPasta = templates.filter((t) => !t.pastaId || !nomePasta.has(t.pastaId));
 
   const buscando = busca.trim() !== "";
   const naRaiz = pastaAberta === undefined && !buscando;
+  const aberta = pastas.find((p) => p.id === pastaAberta);
+  const acima = pastas.find((p) => p.id === aberta?.paiId);
+  /** Na raiz, as pastas; dentro de uma pasta, as subpastas dela. */
+  const pastasVisiveis = buscando
+    ? []
+    : pastaAberta === undefined
+      ? pastas.filter((p) => !p.paiId)
+      : pastas.filter((p) => p.paiId === pastaAberta);
+  /** Documentos da pasta, contando os das subpastas. */
+  const documentosDaPasta = (id: string) => {
+    const ids = new Set([id, ...pastas.filter((p) => p.paiId === id).map((p) => p.id)]);
+    return templates.filter((t) => t.pastaId && ids.has(t.pastaId));
+  };
+  /** Dentro de uma pasta da raiz, "nova pasta" cria uma subpasta. */
+  const criandoDentroDe = aberta && !aberta.paiId ? aberta : null;
   const documentosVisiveis = buscando
     ? templates.filter((t) => contemBusca(t.nome, busca))
     : pastaAberta === undefined
@@ -254,11 +284,11 @@ export function BibliotecaTemplates({
     const res = await fetch("/api/admin/pastas", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ nome, natureza }),
+      body: JSON.stringify({ nome, natureza, paiId: criandoDentroDe?.id }),
     }).catch(() => null);
     const data = await res?.json().catch(() => ({}));
     if (!res?.ok) return data?.error || "Não foi possível criar a pasta.";
-    setPastas((atual) => [...atual, data.pasta]);
+    setPastas((atual) => ordenarPastas([...atual, data.pasta]));
     setCriandoPasta(false);
     router.refresh();
     return null;
@@ -272,21 +302,25 @@ export function BibliotecaTemplates({
     }).catch(() => null);
     const data = await res?.json().catch(() => ({}));
     if (!res?.ok) return data?.error || "Não foi possível renomear.";
-    setPastas((atual) => atual.map((p) => (p.id === id ? { ...p, nome: nome.trim().replace(/\s+/g, " ") } : p)));
+    const novoNome = nome.trim().replace(/\s+/g, " ");
+    setPastas((atual) => ordenarPastas(atual.map((p) => (p.id === id ? { ...p, nome: novoNome, nomeCurto: novoNome } : p))));
     setRenomeando(null);
     return null;
   }
 
   async function apagarPasta(pasta: PastaResumo) {
-    const total = contagem.get(pasta.id) ?? 0;
-    const aviso = total > 0 ? ` Os ${total} documento(s) dela vão para "${NOME_SEM_PASTA}"; nenhum é apagado.` : "";
-    if (!confirm(`Apagar a pasta "${pasta.nome}"?${aviso}`)) return;
+    const subpastas = pastas.filter((p) => p.paiId === pasta.id);
+    const total = documentosDaPasta(pasta.id).length;
+    const junto = subpastas.length > 0 ? ` As ${subpastas.length} subpasta(s) dela também serão apagadas.` : "";
+    const aviso = total > 0 ? ` Os ${total} documento(s) vão para "${NOME_SEM_PASTA}"; nenhum é apagado.` : "";
+    if (!confirm(`Apagar a pasta "${pasta.nome}"?${junto}${aviso}`)) return;
     setErro("");
     const res = await fetch(`/api/admin/pastas/${pasta.id}`, { method: "DELETE" }).catch(() => null);
     if (!res?.ok) return setErro(`Não foi possível apagar "${pasta.nome}". Tente de novo.`);
-    setPastas((atual) => atual.filter((p) => p.id !== pasta.id));
-    setTemplates((atual) => atual.map((t) => (t.pastaId === pasta.id ? { ...t, pastaId: null } : t)));
-    if (pastaAberta === pasta.id) setPastaAberta(undefined);
+    const apagadas = new Set([pasta.id, ...subpastas.map((p) => p.id)]);
+    setPastas((atual) => atual.filter((p) => !apagadas.has(p.id)));
+    setTemplates((atual) => atual.map((t) => (t.pastaId && apagadas.has(t.pastaId) ? { ...t, pastaId: null } : t)));
+    if (pastaAberta && apagadas.has(pastaAberta)) setPastaAberta(pasta.paiId ?? undefined);
   }
 
   // --- documentos ---
@@ -356,6 +390,45 @@ export function BibliotecaTemplates({
     setTemplates((atual) => atual.map((item) => (item.id === id ? { ...item, ...atualizado } : item)));
   }
 
+  // --- acesso das empresas ---
+  function marcar(ids: string[], marcar: boolean) {
+    setLiberado("");
+    setMarcados((atual) => {
+      const novo = new Set(atual);
+      for (const id of ids) {
+        if (marcar) novo.add(id);
+        else novo.delete(id);
+      }
+      return novo;
+    });
+  }
+
+  async function salvarAcesso(adicionar: string[], remover: string[]): Promise<string | null> {
+    if (!liberando) return null;
+    const templateIds = liberando.modelos.map((t) => t.id);
+    const res = await fetch("/api/admin/templates-padrao/liberacoes", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ templateIds, adicionar, remover }),
+    }).catch(() => null);
+    if (!res?.ok) {
+      const data = await res?.json().catch(() => null);
+      return data?.error || "Não foi possível salvar. Tente de novo.";
+    }
+    setAcessos((atual) => {
+      const novo = { ...atual };
+      for (const id of templateIds) {
+        novo[id] = [...new Set([...(atual[id] ?? []), ...adicionar])].filter((e) => !remover.includes(e));
+      }
+      return novo;
+    });
+    setLiberado(liberando.editando ? "Acesso atualizado." : "Modelos liberados.");
+    if (!liberando.editando) setMarcados(new Set());
+    setLiberando(null);
+    router.refresh();
+    return null;
+  }
+
   // --- arrastar documento para uma pasta ---
   function propsAlvo(pastaId: string | null) {
     const chave = pastaId ?? "__sem_pasta";
@@ -400,12 +473,12 @@ export function BibliotecaTemplates({
             variant="secondary"
             className="text-body-sm"
             onClick={() => {
-              setPastaAberta(undefined);
+              if (!criandoDentroDe) setPastaAberta(undefined);
               setBusca("");
               setCriandoPasta(true);
             }}
           >
-            Nova pasta
+            {criandoDentroDe ? "Nova subpasta" : "Nova pasta"}
           </Button>
           <Button
             variant={enviando ? "secondary" : "primary"}
@@ -465,7 +538,10 @@ export function BibliotecaTemplates({
           ) : (
             <>
               <button
-                onClick={() => setPastaAberta(undefined)}
+                onClick={() => {
+                  setCriandoPasta(false);
+                  setPastaAberta(undefined);
+                }}
                 className="text-ink-muted transition-colors hover:text-ink"
                 {...propsAlvo(null)}
               >
@@ -474,7 +550,24 @@ export function BibliotecaTemplates({
               <span aria-hidden="true" className="text-ink-muted">
                 /
               </span>
-              <span className="truncate">{tituloPasta}</span>
+              {acima && (
+                <>
+                  <button
+                    onClick={() => {
+                      setCriandoPasta(false);
+                      setPastaAberta(acima.id);
+                    }}
+                    className="truncate text-ink-muted transition-colors hover:text-ink"
+                    {...propsAlvo(acima.id)}
+                  >
+                    {acima.nomeCurto ?? acima.nome}
+                  </button>
+                  <span aria-hidden="true" className="text-ink-muted">
+                    /
+                  </span>
+                </>
+              )}
+              <span className="truncate">{aberta ? (aberta.nomeCurto ?? aberta.nome) : tituloPasta}</span>
             </>
           )}
         </nav>
@@ -487,38 +580,70 @@ export function BibliotecaTemplates({
         />
       </div>
 
+      {liberado && (
+        <p role="status" className="text-body-sm text-green-700 dark:text-green-400">
+          {liberado}
+        </p>
+      )}
+
       <div className="border border-border bg-surface">
         <div className="flex items-center gap-3 border-b border-border bg-surface-alt px-4 py-2 text-caption font-semibold uppercase tracking-wide text-ink-muted">
+          <span className="w-4.5" aria-hidden="true" />
           <span className="flex-1">Nome</span>
           <span className="hidden w-28 md:block">Adicionado</span>
           <span className="hidden w-48 lg:block">Pasta</span>
           <span className="w-8" aria-hidden="true" />
         </div>
 
-        {naRaiz && criandoPasta && (
+        {(naRaiz || (!buscando && criandoDentroDe)) && criandoPasta && (
           <div className={classeLinha}>
+            <span className="w-4.5" aria-hidden="true" />
             <IconePasta />
-            <CampoNomePasta inicial="" rotulo="Nome da nova pasta" aoConfirmar={criarPasta} aoCancelar={() => setCriandoPasta(false)} />
+            <CampoNomePasta
+              inicial=""
+              rotulo={criandoDentroDe ? "Nome da nova subpasta" : "Nome da nova pasta"}
+              aoConfirmar={criarPasta}
+              aoCancelar={() => setCriandoPasta(false)}
+            />
           </div>
         )}
 
-        {naRaiz &&
-          pastas.map((p) => {
-            const total = contagem.get(p.id) ?? 0;
+        {pastasVisiveis.map((p) => {
+            const daPasta = documentosDaPasta(p.id).map((t) => t.id);
+            const total = daPasta.length;
+            const subpastas = pastas.filter((s) => s.paiId === p.id).length;
+            const nome = p.nomeCurto ?? p.nome;
             const alvo = propsAlvo(p.id);
+            const quantosMarcados = daPasta.filter((id) => marcados.has(id)).length;
             return (
               <div
                 key={p.id}
                 {...alvo}
                 className={`${classeLinha} cursor-pointer hover:bg-pedra-50 data-[alvo=sim]:bg-salvia-50 data-[alvo=sim]:outline data-[alvo=sim]:outline-2 data-[alvo=sim]:outline-salvia-500 dark:hover:bg-pedra-700 dark:data-[alvo=sim]:bg-salvia-900`}
-                onClick={() => renomeando !== p.id && setPastaAberta(p.id)}
+                onClick={() => {
+                  if (renomeando === p.id) return;
+                  setCriandoPasta(false);
+                  setPastaAberta(p.id);
+                }}
               >
+                <input
+                  type="checkbox"
+                  className={CLASSE_CAIXA}
+                  aria-label={`Marcar os documentos da pasta ${nome}`}
+                  disabled={daPasta.length === 0}
+                  checked={daPasta.length > 0 && quantosMarcados === daPasta.length}
+                  ref={(el) => {
+                    if (el) el.indeterminate = quantosMarcados > 0 && quantosMarcados < daPasta.length;
+                  }}
+                  onClick={(e) => e.stopPropagation()}
+                  onChange={(e) => marcar(daPasta, e.target.checked)}
+                />
                 <IconePasta />
                 {renomeando === p.id ? (
                   <CampoNomePasta
-                    inicial={p.nome}
-                    rotulo={`Novo nome para ${p.nome}`}
-                    aoConfirmar={(nome) => renomearPasta(p.id, nome)}
+                    inicial={nome}
+                    rotulo={`Novo nome para ${nome}`}
+                    aoConfirmar={(novo) => renomearPasta(p.id, novo)}
                     aoCancelar={() => setRenomeando(null)}
                   />
                 ) : (
@@ -526,11 +651,13 @@ export function BibliotecaTemplates({
                     className="min-w-0 flex-1 truncate text-left text-body font-semibold text-ink"
                     onClick={(e) => {
                       e.stopPropagation();
+                      setCriandoPasta(false);
                       setPastaAberta(p.id);
                     }}
                   >
-                    {p.nome}
+                    {nome}
                     <span className="ml-2 text-body-sm font-normal text-ink-muted">
+                      {subpastas > 0 && (subpastas === 1 ? "1 subpasta · " : `${subpastas} subpastas · `)}
                       {total === 1 ? "1 documento" : `${total} documentos`}
                     </span>
                   </button>
@@ -538,7 +665,7 @@ export function BibliotecaTemplates({
                 <span className="hidden w-28 md:block" />
                 <span className="hidden w-48 lg:block" />
                 <MenuAcoes
-                  rotulo={`Ações da pasta ${p.nome}`}
+                  rotulo={`Ações da pasta ${nome}`}
                   acoes={[
                     { rotulo: "Abrir", onClick: () => setPastaAberta(p.id) },
                     { rotulo: "Renomear", onClick: () => setRenomeando(p.id) },
@@ -559,6 +686,13 @@ export function BibliotecaTemplates({
             }}
             className={`${classeLinha} flex-wrap hover:bg-pedra-50 dark:hover:bg-pedra-700/40`}
           >
+            <input
+              type="checkbox"
+              className={CLASSE_CAIXA}
+              aria-label={`Marcar ${t.nome}`}
+              checked={marcados.has(t.id)}
+              onChange={(e) => marcar([t.id], e.target.checked)}
+            />
             {t.origem === "UPLOAD" ? <IconeDocx /> : <IconeEditor />}
             <div className="min-w-0 flex-1">
               <p className="truncate text-body text-ink">{t.nome}</p>
@@ -566,6 +700,20 @@ export function BibliotecaTemplates({
                 {t.tipo === "PERSONALIZADO" && (
                   <span className="text-caption text-areia-700 dark:text-areia-300">Criado no editor</span>
                 )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLiberado("");
+                    setLiberando({ modelos: [t], editando: true });
+                  }}
+                  aria-label={`${rotuloAcesso(acessos[t.id]?.length ?? 0, empresas.length)}. Ver empresas de ${t.nome}`}
+                  className={[
+                    "text-caption font-semibold underline underline-offset-2",
+                    acessos[t.id]?.length ? "text-salvia-700 dark:text-salvia-300" : "text-ink-muted",
+                  ].join(" ")}
+                >
+                  {rotuloAcesso(acessos[t.id]?.length ?? 0, empresas.length)}
+                </button>
                 <SeloVencimento t={t} />
                 {buscando && (
                   <span className="text-caption text-ink-muted">
@@ -595,7 +743,7 @@ export function BibliotecaTemplates({
           </div>
         ))}
 
-        {!naRaiz && documentosVisiveis.length === 0 && (
+        {!naRaiz && documentosVisiveis.length === 0 && pastasVisiveis.length === 0 && !criandoPasta && (
           <p className="px-4 py-10 text-center text-body-sm text-ink-muted">
             {buscando
               ? "Nenhum documento encontrado."
@@ -614,6 +762,39 @@ export function BibliotecaTemplates({
           Os documentos soltos aparecem abaixo das pastas. Arraste um documento até uma pasta, ou use o seletor da
           linha, para mover.
         </p>
+      )}
+
+      {modelosMarcados.length > 0 && (
+        <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-between gap-3 border border-ink bg-surface px-4 py-3">
+          <p className="text-body-sm font-semibold text-ink" role="status">
+            {modelosMarcados.length === 1 ? "1 modelo marcado" : `${modelosMarcados.length} modelos marcados`}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="secondary" className="text-body-sm" onClick={() => setMarcados(new Set())}>
+              Limpar seleção
+            </Button>
+            <Button className="text-body-sm" onClick={() => setLiberando({ modelos: modelosMarcados, editando: false })}>
+              Liberar para empresas
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {liberando && (
+        <LiberarEmpresasModal
+          titulo={
+            liberando.editando
+              ? liberando.modelos[0].nome
+              : liberando.modelos.length === 1
+                ? "Liberar 1 modelo"
+                : `Liberar ${liberando.modelos.length} modelos`
+          }
+          empresas={empresas}
+          comAcesso={liberando.editando ? (acessos[liberando.modelos[0].id] ?? []) : []}
+          editando={liberando.editando}
+          aoSalvar={salvarAcesso}
+          aoFechar={() => setLiberando(null)}
+        />
       )}
 
       {templateConfigurando && (
