@@ -329,7 +329,8 @@ export function BibliotecaTemplates({
       variaveisDesconhecidas: string[];
     }>("/api/admin/templates-padrao", formData, aoProgredir);
     setTemplates((atual) => [{ ...template, pastaId: template.pastaId ?? pastaAberta ?? null }, ...atual]);
-    setAviso(variaveisDesconhecidas);
+    // num envio com vários arquivos, o aviso junta as variáveis de todos
+    setAviso((atuais) => [...new Set([...atuais, ...variaveisDesconhecidas])]);
     router.refresh();
   }
 
@@ -439,13 +440,13 @@ export function BibliotecaTemplates({
           <CardHeader>
             <CardTitle>{natureza === "CIVEL" ? "Novo modelo cível" : "Novo documento"}</CardTitle>
             <CardDescription>
-              Envie um arquivo .docx com campos [[variavel]]. Ele entra em{" "}
+              Envie um ou vários arquivos .docx com campos [[variavel]]. Eles entram em{" "}
               <strong className="font-semibold text-ink">{tituloPasta ?? NOME_SEM_PASTA}</strong>
               {pastaAberta === undefined && " — abra uma pasta antes para enviar direto nela"}.
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <UploadTemplateDropzone aoEnviar={enviarTemplatePadrao} />
+            <UploadTemplateDropzone aoEnviar={enviarTemplatePadrao} multiplo />
           </CardContent>
         </Card>
       )}

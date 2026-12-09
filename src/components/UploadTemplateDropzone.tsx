@@ -104,6 +104,8 @@ export interface UploadTemplateDropzoneProps {
   ) => Promise<void>;
   /** Chamado quando um arquivo válido é escolhido (ex.: sugerir o nome). */
   aoSelecionar?: (arquivo: File) => void;
+  /** Aceita vários arquivos de uma vez; `aoEnviar` é chamado um por vez, com o mesmo vencimento. */
+  multiplo?: boolean;
   /** Campos extras exibidos junto do arquivo escolhido, antes de enviar. */
   campos?: React.ReactNode;
   className?: string;
@@ -115,68 +117,88 @@ export interface UploadTemplateDropzoneProps {
  * via `ProgressBar` (Prompt 3) durante o envio. Isolado por enquanto: não
  * está plugado na página real da biblioteca de templates.
  */
-export function UploadTemplateDropzone({ aoEnviar, aoSelecionar, campos, className }: UploadTemplateDropzoneProps) {
+export function UploadTemplateDropzone({ aoEnviar, aoSelecionar, multiplo = false, campos, className }: UploadTemplateDropzoneProps) {
   const idInput = useId();
   const inputRef = useRef<HTMLInputElement>(null);
 
   const [fase, setFase] = useState<Fase>("ocioso");
-  const [arquivo, setArquivo] = useState<File | null>(null);
+  const [arquivos, setArquivos] = useState<{ arquivo: File; erro?: string }[]>([]);
+  // posição do arquivo em envio e quantos já foram
+  const [atual, setAtual] = useState(0);
+  const [enviados, setEnviados] = useState(0);
   const [arrastando, setArrastando] = useState(false);
   const [progresso, setProgresso] = useState(0);
   const [erroValidacao, setErroValidacao] = useState("");
-  const [erroUpload, setErroUpload] = useState("");
   const [vencimento, setVencimento] = useState<VencimentoIndividual>(VENCIMENTO_VAZIO);
 
-  function processarArquivo(novoArquivo: File) {
-    const erro = validarArquivo(novoArquivo);
-    if (erro) {
-      setErroValidacao(erro);
-      return;
-    }
-    setErroValidacao("");
-    setArquivo(novoArquivo);
+  function processarArquivos(lista: FileList | null) {
+    const escolhidos = Array.from(lista ?? []).slice(0, multiplo ? undefined : 1);
+    if (escolhidos.length === 0) return;
+    const validos = escolhidos.filter((a) => !validarArquivo(a));
+    const recusados = escolhidos.filter((a) => validarArquivo(a));
+    setErroValidacao(
+      recusados.length === 0
+        ? ""
+        : multiplo
+          ? `Ficaram de fora (só .docx): ${recusados.map((a) => a.name).join(", ")}.`
+          : validarArquivo(recusados[0])!
+    );
+    if (validos.length === 0) return;
+    setArquivos(validos.map((arquivo) => ({ arquivo })));
+    setEnviados(0);
     setFase("selecionado");
-    aoSelecionar?.(novoArquivo);
+    aoSelecionar?.(validos[0]);
   }
 
   function aoSoltar(e: React.DragEvent<HTMLLabelElement>) {
     e.preventDefault();
     setArrastando(false);
-    const novoArquivo = e.dataTransfer.files?.[0];
-    if (novoArquivo) processarArquivo(novoArquivo);
+    processarArquivos(e.dataTransfer.files);
   }
 
   function aoSelecionarViaInput(e: React.ChangeEvent<HTMLInputElement>) {
-    const novoArquivo = e.target.files?.[0];
-    if (novoArquivo) processarArquivo(novoArquivo);
+    processarArquivos(e.target.files);
     e.target.value = "";
   }
 
   function remover() {
-    setArquivo(null);
+    setArquivos([]);
     setFase("ocioso");
     setProgresso(0);
-    setErroUpload("");
+    setEnviados(0);
+    setErroValidacao("");
     setVencimento(VENCIMENTO_VAZIO);
   }
 
+  function tirar(indice: number) {
+    if (arquivos.length === 1) remover();
+    else setArquivos((lista) => lista.filter((_, i) => i !== indice));
+  }
+
   async function iniciarEnvio() {
-    if (!arquivo) return;
+    if (arquivos.length === 0) return;
     setFase("enviando");
     setProgresso(0);
-    setErroUpload("");
 
-    if (!aoEnviar) {
-      setErroUpload("Upload ainda não conectado a nenhuma rota — passe a prop `aoEnviar`.");
-      setFase("erro");
-      return;
+    const total = arquivos.length;
+    const falhas: { arquivo: File; erro: string }[] = [];
+    // um por vez: a falha de um não impede os outros
+    for (const [i, { arquivo }] of arquivos.entries()) {
+      setAtual(i + 1);
+      try {
+        if (!aoEnviar) throw new Error("Upload ainda não conectado a nenhuma rota — passe a prop `aoEnviar`.");
+        await aoEnviar(arquivo, vencimento, (p) => setProgresso((i * 100 + p) / total));
+      } catch (e) {
+        falhas.push({ arquivo, erro: e instanceof Error ? e.message : "Erro ao enviar o arquivo." });
+      }
     }
 
-    try {
-      await aoEnviar(arquivo, vencimento, setProgresso);
+    // na lista de erro ficam só os que falharam, para não enviar os outros de novo
+    setEnviados((n) => n + total - falhas.length);
+    if (falhas.length === 0) {
       setFase("sucesso");
-    } catch (e) {
-      setErroUpload(e instanceof Error ? e.message : "Erro ao enviar o arquivo.");
+    } else {
+      setArquivos(falhas);
       setFase("erro");
     }
   }
@@ -215,15 +237,24 @@ export function UploadTemplateDropzone({ aoEnviar, aoSelecionar, campos, classNa
           </AnimatePresence>
           <div>
             <p className="text-body font-medium text-ink">
-              {arrastando ? "Solte o arquivo aqui" : "Arraste o arquivo ou clique aqui"}
+              {multiplo
+                ? arrastando
+                  ? "Solte os arquivos aqui"
+                  : "Arraste os arquivos ou clique aqui"
+                : arrastando
+                  ? "Solte o arquivo aqui"
+                  : "Arraste o arquivo ou clique aqui"}
             </p>
-            <p className="mt-1 text-body-sm text-ink-muted">Apenas arquivos .docx</p>
+            <p className="mt-1 text-body-sm text-ink-muted">
+              Apenas arquivos .docx{multiplo ? " · pode escolher vários" : ""}
+            </p>
           </div>
           <input
             ref={inputRef}
             id={idInput}
             type="file"
             accept=".docx"
+            multiple={multiplo}
             onChange={aoSelecionarViaInput}
             className="sr-only"
           />
@@ -236,36 +267,48 @@ export function UploadTemplateDropzone({ aoEnviar, aoSelecionar, campos, classNa
         </p>
       )}
 
-      {arquivo && fase !== "ocioso" && (
+      {arquivos.length > 0 && fase !== "ocioso" && (
         <div className="rounded-pa-lg border border-border bg-surface p-4">
-          <div className="flex items-center gap-3">
-            <IconeDocumento />
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-body font-medium text-ink">{arquivo.name}</p>
-              <p className="text-body-sm text-ink-muted">{formatarTamanho(arquivo.size)}</p>
-            </div>
-            {fase === "selecionado" && (
-              <button
-                onClick={remover}
-                aria-label="Remover arquivo"
-                className="shrink-0 text-ink-muted transition-colors hover:text-ink"
-              >
-                <IconeX />
-              </button>
-            )}
-            {fase === "sucesso" && <IconeCheckCirculo />}
-          </div>
+          <ul className="max-h-72 space-y-3 overflow-y-auto">
+            {arquivos.map((item, i) => (
+              <li key={`${item.arquivo.name}-${i}`} className="flex items-center gap-3">
+                <IconeDocumento />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-body font-medium text-ink">{item.arquivo.name}</p>
+                  <p className="text-body-sm text-ink-muted">{formatarTamanho(item.arquivo.size)}</p>
+                  {fase === "erro" && item.erro && (
+                    <p role="alert" className="mt-1 text-caption text-red-600">
+                      {item.erro}
+                    </p>
+                  )}
+                </div>
+                {fase === "selecionado" && (
+                  <button
+                    onClick={() => tirar(i)}
+                    aria-label={`Remover ${item.arquivo.name}`}
+                    className="shrink-0 text-ink-muted transition-colors hover:text-ink"
+                  >
+                    <IconeX />
+                  </button>
+                )}
+                {fase === "sucesso" && <IconeCheckCirculo />}
+              </li>
+            ))}
+          </ul>
 
           {fase === "enviando" && (
             <div className="mt-3">
-              <ProgressBar value={progresso} variant="primary" aria-label="Enviando arquivo" />
-              <p className="mt-1 text-caption text-ink-muted">{Math.round(progresso)}%</p>
+              <ProgressBar value={progresso} variant="primary" aria-label="Enviando" />
+              <p className="mt-1 text-caption text-ink-muted">
+                {arquivos.length > 1 ? `Enviando ${atual} de ${arquivos.length} · ` : ""}
+                {Math.round(progresso)}%
+              </p>
             </div>
           )}
 
-          {fase === "erro" && erroUpload && (
-            <p role="alert" className="mt-2 text-caption text-red-600">
-              {erroUpload}
+          {fase === "erro" && enviados > 0 && (
+            <p role="status" className="mt-3 text-body-sm text-ink">
+              {enviados} arquivo(s) enviado(s). Ficaram só os que falharam.
             </p>
           )}
 
@@ -276,11 +319,12 @@ export function UploadTemplateDropzone({ aoEnviar, aoSelecionar, campos, classNa
           {fase === "selecionado" && (
             <div className="mt-4 border-t border-border pt-3">
               <label htmlFor={`${idInput}-vencimento`} className="text-label text-ink-muted">
-                Vencimento deste documento (opcional)
+                {arquivos.length > 1 ? `Vencimento destes ${arquivos.length} documentos (opcional)` : "Vencimento deste documento (opcional)"}
               </label>
               <p className="mt-0.5 text-caption text-ink-muted">
-                Deixe em branco se o documento não tiver validade. Se definido aqui, vale pra este documento
-                mesmo que o tipo tenha uma configuração de prazo padrão.
+                {arquivos.length > 1
+                  ? "O que for escolhido aqui vale para todos deste envio. Documento com validade diferente, envie separado."
+                  : "Deixe em branco se o documento não tiver validade. Se definido aqui, vale pra este documento mesmo que o tipo tenha uma configuração de prazo padrão."}
               </p>
               <select
                 id={`${idInput}-vencimento`}
@@ -321,7 +365,7 @@ export function UploadTemplateDropzone({ aoEnviar, aoSelecionar, campos, classNa
           {fase === "selecionado" && (
             <div className="mt-3 flex gap-2">
               <Button variant="primary" onClick={iniciarEnvio} className="text-body-sm">
-                Enviar arquivo
+                {arquivos.length > 1 ? `Enviar ${arquivos.length} arquivos` : "Enviar arquivo"}
               </Button>
               <Button variant="secondary" onClick={remover} className="text-body-sm">
                 Cancelar
@@ -343,7 +387,7 @@ export function UploadTemplateDropzone({ aoEnviar, aoSelecionar, campos, classNa
           {fase === "sucesso" && (
             <div className="mt-3">
               <Button variant="secondary" onClick={remover} className="text-body-sm">
-                Enviar outro arquivo
+                {multiplo ? "Enviar mais arquivos" : "Enviar outro arquivo"}
               </Button>
             </div>
           )}
