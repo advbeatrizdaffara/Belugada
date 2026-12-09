@@ -2,6 +2,7 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { sanitizarNomeArquivo } from "@/lib/sanitizarNomeArquivo";
+import { limparNomeArquivo } from "@/lib/nomeDocumento";
 import { registrarEventoAuditoria } from "@/lib/auditoriaDocumento";
 import { podeAgirPelaEmpresa } from "@/lib/autorizacaoEmpresa";
 import JSZip from "jszip";
@@ -58,10 +59,11 @@ export async function GET(
       continue;
     }
 
-    let nomeArquivo = `${sanitizarNomeArquivo(documento.template.nome)}.docx`;
+    const base = limparNomeArquivo(documento.template.nome) || "Documento";
+    let nomeArquivo = `${base}.docx`;
     let sufixo = 2;
     while (nomesUsados.has(nomeArquivo)) {
-      nomeArquivo = `${sanitizarNomeArquivo(documento.template.nome)}-${sufixo}.docx`;
+      nomeArquivo = `${base} (${sufixo}).docx`;
       sufixo++;
     }
     nomesUsados.add(nomeArquivo);

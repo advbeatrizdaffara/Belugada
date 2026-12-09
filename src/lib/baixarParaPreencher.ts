@@ -1,12 +1,11 @@
 import JSZip from "jszip";
 import type { DocumentoEmpresa } from "@/lib/documentosEmpresa";
-import { NOME_SEM_PASTA, type PastaResumo } from "@/lib/pastas";
-import { sanitizarNomeArquivo } from "@/lib/sanitizarNomeArquivo";
 
 /** Download, no navegador, dos modelos com a empresa preenchida e lacunas grifadas. */
 
 type Natureza = "TRABALHISTA" | "CIVEL";
-type Modelo = Pick<DocumentoEmpresa, "id" | "nome" | "pastaId">;
+type Modelo = Pick<DocumentoEmpresa, "id" | "nome">;
+type Baixado = { blob: Blob; nome: string; empresa: string };
 
 /** Pergunta antes de baixar quando faltam dados no cadastro da empresa. */
 export function confirmarDadosEmFalta(faltam: string[]): boolean {
@@ -21,10 +20,17 @@ export function confirmarDadosEmFalta(faltam: string[]): boolean {
   );
 }
 
-async function buscar(empresaId: string, natureza: Natureza, doc: Modelo, unidadeId: string): Promise<Blob | string> {
+async function buscar(empresaId: string, natureza: Natureza, doc: Modelo, unidadeId: string): Promise<Baixado | string> {
   const consulta = new URLSearchParams({ empresaId, templateId: doc.id, natureza, ...(unidadeId ? { unidadeId } : {}) });
   const res = await fetch(`/api/modelos-para-preencher?${consulta}`).catch(() => null);
-  if (res?.ok) return res.blob();
+  if (res?.ok) {
+    const cabecalho = (nome: string) => decodeURIComponent(res.headers.get(nome) ?? "");
+    return {
+      blob: await res.blob(),
+      nome: cabecalho("X-Nome-Arquivo") || doc.nome,
+      empresa: cabecalho("X-Nome-Empresa"),
+    };
+  }
   const data = await res?.json().catch(() => null);
   return data?.error || "Não foi possível baixar. Tente de novo.";
 }
@@ -38,8 +44,6 @@ function salvar(blob: Blob, nome: string) {
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
-const nomeArquivo = (nome: string) => sanitizarNomeArquivo(nome) || "modelo";
-
 /** Devolve a mensagem de erro, ou null se baixou. */
 export async function baixarModeloParaPreencher(
   empresaId: string,
@@ -50,42 +54,42 @@ export async function baixarModeloParaPreencher(
 ): Promise<string | null> {
   const res = await buscar(empresaId, natureza, doc, unidadeId);
   if (typeof res === "string") return `${doc.nome}: ${res}`;
-  salvar(res, `${nomeArquivo(doc.nome)}.docx`);
+  salvar(res.blob, `${res.nome}.docx`);
   return null;
 }
 
 /**
- * Um .zip com uma pasta por pasta da biblioteca. Busca um documento por vez:
- * a Vercel limita o tamanho de cada resposta.
+ * Um .zip "Modelos - Empresa" com todos os arquivos juntos, sem subpastas.
+ * Busca um documento por vez: a Vercel limita o tamanho de cada resposta.
  */
 export async function baixarTodosParaPreencher(
   empresaId: string,
   natureza: Natureza,
   documentos: Modelo[],
-  pastas: PastaResumo[],
   aoAvancar: (feitos: number) => void,
   unidadeId = ""
 ): Promise<string | null> {
   const zip = new JSZip();
-  const nomePasta = new Map(pastas.map((p) => [p.id, p.nome]));
   const usados = new Set<string>();
   const falhas: string[] = [];
+  let empresa = "";
 
   for (const [i, doc] of documentos.entries()) {
     const res = await buscar(empresaId, natureza, doc, unidadeId);
     if (typeof res === "string") {
       falhas.push(`${doc.nome} (${res})`);
     } else {
-      const pasta = nomeArquivo((doc.pastaId && nomePasta.get(doc.pastaId)) || NOME_SEM_PASTA);
-      const base = `${pasta}/${nomeArquivo(doc.nome)}`;
-      let caminho = `${base}.docx`;
-      for (let n = 2; usados.has(caminho.toLowerCase()); n++) caminho = `${base}-${n}.docx`;
-      usados.add(caminho.toLowerCase());
-      zip.file(caminho, res);
+      empresa = res.empresa;
+      let arquivo = `${res.nome}.docx`;
+      for (let n = 2; usados.has(arquivo.toLowerCase()); n++) arquivo = `${res.nome} (${n}).docx`;
+      usados.add(arquivo.toLowerCase());
+      zip.file(arquivo, res.blob);
     }
     aoAvancar(i + 1);
   }
 
-  if (usados.size > 0) salvar(await zip.generateAsync({ type: "blob" }), "modelos-para-preencher.zip");
+  if (usados.size > 0) {
+    salvar(await zip.generateAsync({ type: "blob" }), empresa ? `Modelos - ${empresa}.zip` : "Modelos.zip");
+  }
   return falhas.length ? `Ficaram de fora: ${falhas.join("; ")}` : null;
 }

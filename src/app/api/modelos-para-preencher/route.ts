@@ -5,6 +5,7 @@ import { podeAgirPelaEmpresa } from "@/lib/autorizacaoEmpresa";
 import { bloqueioNaApi } from "@/lib/funcionalidadesServidor";
 import { montarModeloParaPreencher } from "@/lib/modeloParaPreencher";
 import { sanitizarNomeArquivo } from "@/lib/sanitizarNomeArquivo";
+import { nomeDaEmpresa, nomeModeloDaEmpresa } from "@/lib/nomeDocumento";
 import { TIPO_DOCX_GERADO } from "@/lib/gerarDocumento";
 import { empresaComCnpj } from "@/lib/unidadesServidor";
 
@@ -51,6 +52,9 @@ export async function GET(req: Request) {
     headers: {
       "Content-Type": TIPO_DOCX_GERADO,
       "Content-Disposition": `attachment; filename="${sanitizarNomeArquivo(template.nome) || "modelo"}.docx"`,
+      // o navegador usa estes nomes ao salvar (cabeçalho não aceita acento, por isso codificados)
+      "X-Nome-Arquivo": encodeURIComponent(nomeModeloDaEmpresa(template.nome, empresa)),
+      "X-Nome-Empresa": encodeURIComponent(nomeDaEmpresa(empresa)),
       "Cache-Control": "no-store",
     },
   });

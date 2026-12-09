@@ -120,7 +120,7 @@ export function DocumentosEmpresa({
     setErro("");
     setProgresso(0);
     setPreparando("todos");
-    const falha = await baixarTodosParaPreencher(empresaId, natureza, comPasta, pastas, setProgresso, cnpjAtual.id);
+    const falha = await baixarTodosParaPreencher(empresaId, natureza, comPasta, setProgresso, cnpjAtual.id);
     setPreparando(null);
     if (falha) setErro(falha);
   }

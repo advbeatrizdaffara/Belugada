@@ -46,7 +46,7 @@ export function ParaPreencher({ empresaId, dados }: { empresaId: string; dados: 
     const falha =
       selecionados.length === 1
         ? await baixarModeloParaPreencher(empresaId, "TRABALHISTA", selecionados[0], empresa.id)
-        : await baixarTodosParaPreencher(empresaId, "TRABALHISTA", selecionados, pastas, setProgresso, empresa.id);
+        : await baixarTodosParaPreencher(empresaId, "TRABALHISTA", selecionados, setProgresso, empresa.id);
     setBaixando(false);
     if (falha) setErro(falha);
   }
