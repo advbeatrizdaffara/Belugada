@@ -8,6 +8,7 @@ import {
   formatarDataCurta,
   formatarMoeda,
   formatarNumeroExtenso,
+  padronizarEndereco,
 } from "./formatadores";
 import { descricaoPrazoContrato, PERIODICIDADE_NO_TEXTO } from "./contratos";
 import {
@@ -32,15 +33,44 @@ interface EnderecoBase {
   cep?: string | null;
 }
 
+/** "Rua das Flores, 10, Sala 2, Centro, Maceió/AL, CEP 57051-130" */
 function enderecoCompleto(dados: EnderecoBase): string {
   const partes = [
-    [dados.logradouro, dados.numero].filter(Boolean).join(", "),
-    dados.complemento || "",
-    dados.bairro || "",
+    dados.logradouro,
+    dados.numero,
+    dados.complemento,
+    dados.bairro,
     [dados.cidade, dados.uf].filter(Boolean).join("/"),
-    dados.cep ? formatarCep(dados.cep) : "",
-  ].filter((parte) => parte !== "");
-  return partes.join(" - ");
+    dados.cep ? `CEP ${formatarCep(dados.cep)}` : "",
+  ];
+  return partes.filter(Boolean).join(", ");
+}
+
+const CAMPOS_ENDERECO = [
+  "logradouro",
+  "complemento",
+  "bairro",
+  "cidade",
+  "localTrabalhoLogradouro",
+  "localTrabalhoComplemento",
+  "localTrabalhoBairro",
+  "localTrabalhoCidade",
+];
+const CAMPOS_UF = ["uf", "localTrabalhoUf"];
+
+/** Cópia do registro com o endereço padronizado só para o documento; o banco não muda. */
+function comEnderecoPadronizado<T extends object | null>(registro: T): T {
+  if (!registro) return registro;
+  const copia: Record<string, unknown> = { ...(registro as Record<string, unknown>) };
+  for (const campo of CAMPOS_ENDERECO) {
+    const v = copia[campo];
+    if (typeof v === "string") copia[campo] = padronizarEndereco(v);
+  }
+  for (const campo of CAMPOS_UF) {
+    const v = copia[campo];
+    if (typeof v === "string") copia[campo] = v.toUpperCase();
+  }
+  return copia as T;
 }
 
 /** De onde saem os valores. Funcionário no trabalhista; parte e contrato no cível. */
@@ -200,12 +230,18 @@ function mapearComFontes(fontes: Fontes, opcoes: OpcoesMapearVariaveis): Record<
   const dataAssinatura = opcoes.dataAssinatura ?? dataGeracao;
   const dadosDocumento = opcoes.dadosDocumento ?? {};
   const resultado: Record<string, unknown> = {};
+  const padronizadas: Fontes = {
+    ...fontes,
+    empresa: comEnderecoPadronizado(fontes.empresa),
+    funcionario: comEnderecoPadronizado(fontes.funcionario),
+    parte: comEnderecoPadronizado(fontes.parte),
+  };
 
   for (const variavel of VARIAVEIS_DISPONIVEIS) {
     if (variavel.tipo === "lista" || CHAVES_LISTA_ESTATICA.includes(variavel.key)) continue;
     if (variavel.calculada) continue; // resolvidas à parte, abaixo
 
-    const bruto = resolverValorBruto(variavel, fontes, dataAssinatura, dadosDocumento);
+    const bruto = resolverValorBruto(variavel, padronizadas, dataAssinatura, dadosDocumento);
     resultado[variavel.key] = formatarValor(variavel, bruto);
   }
 

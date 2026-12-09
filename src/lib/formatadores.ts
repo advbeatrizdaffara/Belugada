@@ -199,6 +199,29 @@ export function formatarTitulo(valor: string): string {
     .join(" ");
 }
 
+const SIGLAS_ENDERECO = new Set(["BR", "S/N", "II", "III", "IV", "VI", "VII", "VIII", "IX", "XI", "XII", "XIII", "XIV", "XV", "XVI", "XX", "XXIII"]);
+
+/**
+ * Rua, bairro ou cidade que vieram TODOS em maiúsculas (consulta de CNPJ):
+ * "VILA DAS FLORES" -> "Vila das Flores". Texto que já tem minúscula foi
+ * digitado assim e fica como está. Acento que falta não é adivinhado.
+ */
+export function padronizarEndereco(valor: string): string {
+  if (valor !== valor.toUpperCase()) return valor;
+  return valor
+    .trim()
+    .split(/(\s+|-)/)
+    .map((parte, i) => {
+      // separadores, números ("277", "KM12") e siglas ficam como vieram
+      if (/^(\s+|-)$/.test(parte) || /\d/.test(parte) || SIGLAS_ENDERECO.has(parte)) return parte;
+      const palavra = parte.toLowerCase();
+      if (i > 0 && MINUSCULAS.has(palavra)) return palavra;
+      // primeira letra, mesmo depois de parêntese
+      return palavra.replace(/\p{L}/u, (letra) => letra.toUpperCase());
+    })
+    .join("");
+}
+
 /**
  * Aplica o formatador de um catálogo de variável a um valor cru. `genero`
  * vem do catálogo (só usado por numeroExtenso). Datas devem chegar como
