@@ -10,6 +10,7 @@ import {
   formatarNumeroExtenso,
   padronizarEndereco,
 } from "./formatadores";
+import { nomeOficialCidade } from "./cidades";
 import { descricaoPrazoContrato, PERIODICIDADE_NO_TEXTO } from "./contratos";
 import {
   resolverLinhasTrajeto,
@@ -57,6 +58,11 @@ const CAMPOS_ENDERECO = [
   "localTrabalhoCidade",
 ];
 const CAMPOS_UF = ["uf", "localTrabalhoUf"];
+/** Cada campo de cidade e o campo da UF dele. */
+const CIDADES = [
+  ["cidade", "uf"],
+  ["localTrabalhoCidade", "localTrabalhoUf"],
+];
 
 /** Cópia do registro com o endereço padronizado só para o documento; o banco não muda. */
 function comEnderecoPadronizado<T extends object | null>(registro: T): T {
@@ -69,6 +75,11 @@ function comEnderecoPadronizado<T extends object | null>(registro: T): T {
   for (const campo of CAMPOS_UF) {
     const v = copia[campo];
     if (typeof v === "string") copia[campo] = v.toUpperCase();
+  }
+  for (const [campoCidade, campoUf] of CIDADES) {
+    const cidade = copia[campoCidade];
+    const uf = copia[campoUf];
+    if (typeof cidade === "string" && typeof uf === "string") copia[campoCidade] = nomeOficialCidade(cidade, uf);
   }
   return copia as T;
 }
@@ -225,6 +236,26 @@ export function mapearVariaveisContrato(
   return mapearComFontes({ empresa, funcionario: null, parte: contrato.parte, contrato }, opcoes);
 }
 
+/** UF que acompanha cada variável de cidade: nos documentos a cidade sai sempre como "Maceió/AL". */
+function ufDaCidade(key: string, f: Fontes): string | null | undefined {
+  // praça e local de trabalho seguem o funcionário; sem ele, a praça é a do CNPJ
+  const local = f.funcionario ? localDeTrabalho(f.funcionario, f.empresa) : null;
+  switch (key) {
+    case "empresa_cidade":
+      return f.empresa.uf;
+    case "funcionario_cidade":
+      return f.funcionario?.uf;
+    case "parte_cidade":
+      return f.parte?.uf;
+    case "local_trabalho_cidade":
+      return local?.uf;
+    case "cidade_assinatura":
+      return local ? local.uf : f.empresa.uf;
+    default:
+      return null;
+  }
+}
+
 function mapearComFontes(fontes: Fontes, opcoes: OpcoesMapearVariaveis): Record<string, unknown> {
   const dataGeracao = opcoes.dataGeracao ?? new Date();
   const dataAssinatura = opcoes.dataAssinatura ?? dataGeracao;
@@ -242,7 +273,8 @@ function mapearComFontes(fontes: Fontes, opcoes: OpcoesMapearVariaveis): Record<
     if (variavel.calculada) continue; // resolvidas à parte, abaixo
 
     const bruto = resolverValorBruto(variavel, padronizadas, dataAssinatura, dadosDocumento);
-    resultado[variavel.key] = formatarValor(variavel, bruto);
+    const uf = ufDaCidade(variavel.key, padronizadas);
+    resultado[variavel.key] = formatarValor(variavel, bruto && uf ? `${bruto}/${uf}` : bruto);
   }
 
   if (Array.isArray(dadosDocumento.trajeto_linhas)) {
