@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
@@ -33,7 +33,7 @@ interface ResultadoLote {
 
 type Etapa = "editando" | "gerando" | "pronto";
 
-/** Uma marca da tabela: este funcionário recebe este documento. */
+/** Uma marca: este funcionário recebe este documento. */
 function chave(templateId: string, funcionarioId: string): string {
   return `${templateId}|${funcionarioId}`;
 }
@@ -57,6 +57,9 @@ export function GerarEmLote({ empresaId, dados }: { empresaId: string; dados: Da
   // marcas de documentos desmarcados no passo 1 ficam guardadas: voltam se o documento for marcado de novo
   const [marcas, setMarcas] = useState<Set<string>>(() => new Set());
   const [buscaPessoa, setBuscaPessoa] = useState("");
+  // qual dos documentos escolhidos está sendo marcado no passo 2
+  const [passo, setPasso] = useState(0);
+  const cartaoGerar = useRef<HTMLDivElement>(null);
   const [departamento, setDepartamento] = useState("");
   const [cargo, setCargo] = useState("");
   const [valores, setValores] = useState<ValoresDocumento>({});
@@ -76,6 +79,8 @@ export function GerarEmLote({ empresaId, dados }: { empresaId: string; dados: Da
     [documentos, documentoIds]
   );
   const temDocumento = escolhidos.length > 0;
+  const passoAtual = Math.max(0, Math.min(passo, escolhidos.length - 1));
+  const docAtual = escolhidos[passoAtual];
 
   /** Para cada documento escolhido, quem vai recebê-lo (na ordem da lista de funcionários). */
   const destinatarios = useMemo(
@@ -171,6 +176,22 @@ export function GerarEmLote({ empresaId, dados }: { empresaId: string; dados: Da
       else prox.add(k);
       return prox;
     });
+  }
+
+  function irParaPasso(i: number) {
+    setPasso(i);
+    // filtro de um documento não passa para o próximo: esconderia gente sem avisar
+    setBuscaPessoa("");
+    setDepartamento("");
+    setCargo("");
+  }
+
+  /** Outros documentos da mesma pasta que a pessoa já vai assinar (ex.: outro aditivo). */
+  function jaAssina(funcionarioId: string, doc: { id: string; pastaId: string | null }): string[] {
+    if (!doc.pastaId) return [];
+    return (docsPorFuncionario.get(funcionarioId) ?? [])
+      .filter((id) => id !== doc.id && pastaPorDoc.get(id) === doc.pastaId)
+      .map((id) => nomeDocPorId.get(id) ?? "outro documento");
   }
 
   function colunaToda(templateId: string): boolean {
@@ -316,6 +337,7 @@ export function GerarEmLote({ empresaId, dados }: { empresaId: string; dados: Da
     setEtapa("editando");
     setResultados([]);
     setMarcas(new Set());
+    irParaPasso(0);
     setErro("");
   }
 
@@ -398,8 +420,8 @@ export function GerarEmLote({ empresaId, dados }: { empresaId: string; dados: Da
           <CardTitle>1. Documentos</CardTitle>
           <CardDescription>
             {temDocumento
-              ? `${escolhidos.length} selecionado(s). No próximo passo você diz quem recebe cada um.`
-              : "Escolha um ou mais. No próximo passo você diz quem recebe cada um."}
+              ? `${escolhidos.length} selecionado(s). No próximo passo você diz quem assina cada um.`
+              : "Escolha um ou mais. No próximo passo você diz quem assina cada um."}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
@@ -446,20 +468,59 @@ export function GerarEmLote({ empresaId, dados }: { empresaId: string; dados: Da
 
       <Card>
         <CardHeader>
-          <CardTitle>2. Quem recebe cada documento</CardTitle>
+          <CardTitle>2. Quem assina cada documento</CardTitle>
           <CardDescription>
             {!temDocumento
-              ? "Escolha os documentos acima para marcar quem recebe cada um."
+              ? "Escolha os documentos acima para marcar quem assina cada um."
               : `${comDocumento.length} de ${funcionarios.length} funcionário(s) com documento · ${totalPrevisto} documento(s) no lote`}
             {temDocumento && comFaltaMarcados > 0 && ` · ${comFaltaMarcados} com dados faltando`}
           </CardDescription>
         </CardHeader>
-        {temDocumento && (
-          <CardContent className="space-y-3">
+        {docAtual && (
+          <CardContent className="space-y-4">
             {funcionarios.length === 0 ? (
               <p className="text-body-sm text-ink-muted">Nenhum funcionário cadastrado nesta empresa.</p>
             ) : (
               <>
+                {escolhidos.length > 1 && (
+                  <div className="space-y-2">
+                    <p className="text-caption text-ink-muted" role="status">
+                      Documento {passoAtual + 1} de {escolhidos.length}
+                    </p>
+                    <ol className="flex gap-1.5">
+                      {destinatarios.map(({ doc, funcionarioIds }, i) => (
+                        <li key={doc.id} className="flex-1">
+                          <button
+                            type="button"
+                            onClick={() => irParaPasso(i)}
+                            aria-current={i === passoAtual ? "step" : undefined}
+                            aria-label={`${doc.nome}: ${funcionarioIds.length} pessoa(s) marcada(s)`}
+                            title={doc.nome}
+                            className="block w-full py-1.5"
+                          >
+                            <span
+                              className={[
+                                "block h-2.5",
+                                funcionarioIds.length > 0 ? "bg-salvia-600" : "bg-pedra-200 dark:bg-pedra-700",
+                                i === passoAtual ? "outline outline-2 outline-offset-2 outline-ink" : "",
+                              ].join(" ")}
+                            />
+                          </button>
+                        </li>
+                      ))}
+                    </ol>
+                  </div>
+                )}
+
+                <div>
+                  <h3 className="text-h3 text-ink">Quem assina: {docAtual.nome}?</h3>
+                  <p className="mt-1 text-body-sm text-ink-muted">
+                    {escolhidos.length > 1
+                      ? "Marque as pessoas e avance. Um documento por vez."
+                      : "Marque as pessoas que vão assinar."}
+                  </p>
+                </div>
+
                 <div className="flex flex-wrap gap-3">
                   <BuscaInput
                     value={buscaPessoa}
@@ -496,89 +557,91 @@ export function GerarEmLote({ empresaId, dados }: { empresaId: string; dados: Da
                   )}
                 </div>
 
-                {escolhidos.length > 1 && (
-                  <ol className="grid gap-x-6 gap-y-1 text-caption text-ink-muted sm:grid-cols-2">
-                    {escolhidos.map((d, i) => (
-                      <li key={d.id}>
-                        <span className="font-semibold text-ink">{i + 1}</span> · {d.nome}
-                      </li>
-                    ))}
-                  </ol>
-                )}
-
-                <div className="max-h-[28rem] overflow-auto border border-border">
-                  <table className="w-full border-collapse text-body-sm">
-                    <caption className="sr-only">Marque, para cada funcionário, os documentos que ele vai receber.</caption>
-                    <thead className="sticky top-0 z-10 bg-surface-alt">
-                      <tr className="border-b border-border">
-                        <th scope="col" className="sticky left-0 bg-surface-alt px-3 py-2 text-left font-semibold text-ink">
-                          Funcionário
-                        </th>
-                        {escolhidos.map((d, i) => (
-                          <th key={d.id} scope="col" className="px-2 py-2 text-center font-semibold text-ink" title={d.nome}>
-                            <span className="block">{escolhidos.length > 1 ? i + 1 : d.nome}</span>
+                <fieldset className="border border-border">
+                  <legend className="sr-only">Quem assina {docAtual.nome}</legend>
+                  <label className="flex cursor-pointer items-center gap-3 border-b-2 border-salvia-600 bg-salvia-50 px-4 py-3 text-body font-semibold text-ink dark:bg-salvia-900">
+                    <input
+                      type="checkbox"
+                      checked={colunaToda(docAtual.id)}
+                      ref={(el) => {
+                        if (!el) return;
+                        const marcados = visiveis.filter((f) => marcas.has(chave(docAtual.id, f.id))).length;
+                        el.indeterminate = marcados > 0 && marcados < visiveis.length;
+                      }}
+                      onChange={() => alternarColuna(docAtual.id)}
+                      disabled={visiveis.length === 0}
+                      className="h-5 w-5 shrink-0 accent-salvia-600"
+                    />
+                    {filtrando ? `Selecionar os ${visiveis.length} da lista` : "Selecionar todos"}
+                    <span className="text-caption font-normal text-ink-muted">
+                      ({destinatarios[passoAtual].funcionarioIds.length} de {funcionarios.length} marcados)
+                    </span>
+                  </label>
+                  <ul className="max-h-[28rem] divide-y divide-border overflow-y-auto">
+                    {visiveis.map((f) => {
+                      const marcado = marcas.has(chave(docAtual.id, f.id));
+                      const falta = marcado ? f.faltando.filter((k) => docAtual.variaveisDetectadas.includes(k)) : [];
+                      const outros = jaAssina(f.id, docAtual);
+                      return (
+                        <li key={f.id}>
+                          <label className="flex cursor-pointer items-center gap-3 px-4 py-2.5 hover:bg-surface-alt">
                             <input
                               type="checkbox"
-                              checked={colunaToda(d.id)}
-                              onChange={() => alternarColuna(d.id)}
-                              disabled={visiveis.length === 0}
-                              aria-label={`${d.nome}: marcar para ${filtrando ? `os ${visiveis.length} da lista` : "todos"}`}
-                              title={filtrando ? `Marcar os ${visiveis.length} da lista` : "Marcar todos"}
-                              className="mt-1 accent-salvia-600"
+                              checked={marcado}
+                              onChange={() => alternarMarca(docAtual.id, f.id)}
+                              className="h-5 w-5 shrink-0 accent-salvia-600"
                             />
-                          </th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {visiveis.map((f) => {
-                        const falta = faltandoPorFuncionario.get(f.id) ?? [];
-                        const qtd = docsPorFuncionario.get(f.id)?.length ?? 0;
-                        const repetido = comRepetidoNaPasta.includes(f);
-                        return (
-                          <tr key={f.id} className="border-b border-border last:border-b-0">
-                            <th scope="row" className="sticky left-0 bg-surface px-3 py-2 text-left font-normal">
-                              <span className={qtd === 0 ? "text-ink-muted" : "text-ink"}>{f.nomeCompleto}</span>
+                            <span className="min-w-0 text-body-sm">
+                              <span className="block font-semibold text-ink">{f.nomeCompleto}</span>
                               <span className="block text-caption text-ink-muted">
                                 {[f.cargo, f.departamento].filter(Boolean).join(" · ") || "Sem cargo ou setor"}
-                                {" · "}
-                                {qtd === 0 ? "nenhum documento" : `${qtd} documento(s)`}
                               </span>
+                              {outros.length > 0 && (
+                                <span className="block text-caption text-amber-700 dark:text-amber-400">
+                                  Já assina: {outros.join(", ")}
+                                </span>
+                              )}
                               {falta.length > 0 && (
                                 <span className="block text-caption text-amber-700 dark:text-amber-400">
                                   Faltando no cadastro: {rotulos(falta)}
                                 </span>
                               )}
-                              {repetido && (
-                                <span className="block text-caption text-amber-700 dark:text-amber-400">
-                                  Mais de um documento da mesma pasta
-                                </span>
-                              )}
-                            </th>
-                            {escolhidos.map((d) => (
-                              <td key={d.id} className="px-2 py-2 text-center">
-                                <input
-                                  type="checkbox"
-                                  checked={marcas.has(chave(d.id, f.id))}
-                                  onChange={() => alternarMarca(d.id, f.id)}
-                                  aria-label={`${d.nome} para ${f.nomeCompleto}`}
-                                  className="accent-salvia-600"
-                                />
-                              </td>
-                            ))}
-                          </tr>
-                        );
-                      })}
-                      {visiveis.length === 0 && (
-                        <tr>
-                          <td colSpan={escolhidos.length + 1} className="px-3 py-2 text-ink-muted">
-                            Ninguém encontrado com esses filtros.
-                          </td>
-                        </tr>
-                      )}
-                    </tbody>
-                  </table>
-                </div>
+                            </span>
+                          </label>
+                        </li>
+                      );
+                    })}
+                    {visiveis.length === 0 && (
+                      <li className="px-4 py-3 text-body-sm text-ink-muted">Ninguém encontrado com esses filtros.</li>
+                    )}
+                  </ul>
+                </fieldset>
+
+                {escolhidos.length > 1 && (
+                  <div className="flex flex-wrap justify-between gap-3">
+                    <Button
+                      variant="secondary"
+                      className="text-body-sm"
+                      onClick={() => irParaPasso(passoAtual - 1)}
+                      disabled={passoAtual === 0}
+                    >
+                      Anterior
+                    </Button>
+                    {passoAtual < escolhidos.length - 1 ? (
+                      <Button variant="primary" className="text-body-sm" onClick={() => irParaPasso(passoAtual + 1)}>
+                        Próximo documento
+                      </Button>
+                    ) : (
+                      <Button
+                        variant="primary"
+                        className="text-body-sm"
+                        onClick={() => cartaoGerar.current?.scrollIntoView({ behavior: "smooth" })}
+                      >
+                        Terminei, conferir
+                      </Button>
+                    )}
+                  </div>
+                )}
               </>
             )}
           </CardContent>
@@ -586,9 +649,10 @@ export function GerarEmLote({ empresaId, dados }: { empresaId: string; dados: Da
       </Card>
 
       {temDocumento && (
+        <div ref={cartaoGerar}>
         <Card>
           <CardHeader>
-            <CardTitle>3. Preencher e gerar</CardTitle>
+            <CardTitle>3. Conferir e gerar</CardTitle>
             <CardDescription>
               {campos.length > 0 || usaDataAssinatura
                 ? "O que você preencher aqui vale para todos os documentos do lote."
@@ -596,6 +660,23 @@ export function GerarEmLote({ empresaId, dados }: { empresaId: string; dados: Da
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
+            {totalPrevisto > 0 && (
+              <ul className="divide-y divide-border border border-border">
+                {destinatarios.map(({ doc, funcionarioIds }) => (
+                  <li key={doc.id} className="px-4 py-2.5 text-body-sm">
+                    <span className="block font-semibold text-ink">{doc.nome}</span>
+                    <span className="block text-ink-muted">
+                      {funcionarioIds.length === 0
+                        ? "Ninguém marcado: não será gerado."
+                        : funcionarioIds.length === funcionarios.length && funcionarios.length > 1
+                          ? `Todos (${funcionarios.length} pessoas)`
+                          : funcionarioIds.map((id) => nomePorId.get(id)).join(", ")}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+
             {empresaFaltandoDoc.length > 0 && (
               <p className="rounded-pa-md border border-amber-300 bg-amber-50 p-3 text-body-sm text-amber-800 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-300">
                 Faltando no cadastro da empresa{dados.cnpjs.length > 1 ? " (em algum dos CNPJs em uso)" : ""}: {rotulos(empresaFaltandoDoc)}. Esses trechos sairão em branco.
@@ -630,7 +711,14 @@ export function GerarEmLote({ empresaId, dados }: { empresaId: string; dados: Da
             {totalPrevisto > 0 && (comFaltaMarcados > 0 || semDocumento > 0 || comRepetidoNaPasta.length > 0) && (
               <ul className="space-y-1 text-caption text-ink-muted">
                 {semDocumento > 0 && (
-                  <li>{semDocumento} funcionário(s) sem nenhum documento marcado: não entram neste lote.</li>
+                  <li>
+                    Não vão receber nenhum documento:{" "}
+                    {funcionarios
+                      .filter((f) => !docsPorFuncionario.has(f.id))
+                      .map((f) => f.nomeCompleto)
+                      .join(", ")}
+                    .
+                  </li>
                 )}
                 {comRepetidoNaPasta.length > 0 && (
                   <li className="text-amber-700 dark:text-amber-400">
@@ -660,11 +748,12 @@ export function GerarEmLote({ empresaId, dados }: { empresaId: string; dados: Da
               disabled={totalPrevisto === 0 || (usaDataAssinatura && !dataAssinaturaUtc)}
             >
               {totalPrevisto === 0
-                ? "Marque quem recebe cada documento"
+                ? "Marque quem assina cada documento"
                 : `Gerar ${totalPrevisto} documento(s) para ${comDocumento.length} funcionário(s)`}
             </Button>
           </CardContent>
         </Card>
+        </div>
       )}
     </div>
   );
