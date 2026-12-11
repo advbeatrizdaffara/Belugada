@@ -46,7 +46,10 @@ export function ProgressBar({
       className={`relative h-2 w-full overflow-hidden rounded-pa-full bg-pedra-200 dark:bg-pedra-700 ${className ?? ""}`}
     >
       {indeterminate ? (
+        // as `key` diferentes fazem a barra cheia nascer do zero; reaproveitando o
+        // elemento, ela herdava o deslocamento do loop e parava incompleta
         <motion.div
+          key="indeterminada"
           className={`absolute inset-y-0 w-1/3 rounded-pa-full ${corPorVariante[variant]}`}
           animate={reduzMovimento ? { opacity: [1, 0.45, 1] } : { x: ["-100%", "220%"] }}
           transition={
@@ -57,7 +60,9 @@ export function ProgressBar({
         />
       ) : (
         <motion.div
+          key="determinada"
           className={`absolute inset-y-0 left-0 h-full w-full origin-left rounded-pa-full ${corPorVariante[variant]}`}
+          initial={{ scaleX: 0 }}
           animate={{ scaleX: valorClamped / 100 }}
           transition={reduzMovimento ? { duration: 0 } : { duration: 0.5, ease: "easeOut" }}
         />
