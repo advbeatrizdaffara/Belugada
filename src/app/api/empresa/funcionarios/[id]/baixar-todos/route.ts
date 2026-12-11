@@ -5,8 +5,12 @@ import { sanitizarNomeArquivo } from "@/lib/sanitizarNomeArquivo";
 import { limparNomeArquivo } from "@/lib/nomeDocumento";
 import { registrarEventoAuditoria } from "@/lib/auditoriaDocumento";
 import { podeAgirPelaEmpresa } from "@/lib/autorizacaoEmpresa";
-import JSZip from "jszip";
 
+/**
+ * Links temporários dos documentos mais recentes do funcionário. O .zip é
+ * montado no navegador: pronto daqui, passaria do limite de resposta da
+ * hospedagem (4,5 MB) quando os documentos têm imagens.
+ */
 export async function GET(
   _req: Request,
   { params }: { params: Promise<{ id: string }> }
@@ -45,19 +49,22 @@ export async function GET(
     return Response.json({ error: "Nenhum documento gerado para este funcionário." }, { status: 404 });
   }
 
-  const zip = new JSZip();
+  const { data: links, error } = await supabaseAdmin.storage
+    .from("documentos-gerados")
+    .createSignedUrls(documentos.map((d) => d.urlPdf), 60 * 10);
+  if (error || !links) {
+    console.error("Erro ao gerar links dos documentos:", error);
+    return Response.json({ error: "Não foi possível baixar os documentos." }, { status: 500 });
+  }
+  const urlPorCaminho = new Map(links.map((l) => [l.path, l.signedUrl]));
+
   const nomesUsados = new Set<string>();
+  const arquivos: { nome: string; url: string }[] = [];
   const documentosIncluidosIds: string[] = [];
 
   for (const documento of documentos) {
-    const { data: arquivo, error } = await supabaseAdmin.storage
-      .from("documentos-gerados")
-      .download(documento.urlPdf);
-
-    if (error || !arquivo) {
-      console.error(`Erro ao baixar documento ${documento.urlPdf}:`, error);
-      continue;
-    }
+    const url = urlPorCaminho.get(documento.urlPdf);
+    if (!url) continue;
 
     const base = limparNomeArquivo(documento.template.nome) || "Documento";
     let nomeArquivo = `${base}.docx`;
@@ -68,11 +75,11 @@ export async function GET(
     }
     nomesUsados.add(nomeArquivo);
 
-    zip.file(nomeArquivo, await arquivo.arrayBuffer());
+    arquivos.push({ nome: nomeArquivo, url });
     documentosIncluidosIds.push(documento.id);
   }
 
-  if (Object.keys(zip.files).length === 0) {
+  if (arquivos.length === 0) {
     return Response.json({ error: "Não foi possível baixar os documentos." }, { status: 500 });
   }
 
@@ -88,13 +95,6 @@ export async function GET(
     )
   );
 
-  const bufferZip = await zip.generateAsync({ type: "nodebuffer" });
   const nomeZip = `${sanitizarNomeArquivo(funcionario.nomeCompleto)}-documentos.zip`;
-
-  return new Response(new Uint8Array(bufferZip), {
-    headers: {
-      "Content-Type": "application/zip",
-      "Content-Disposition": `attachment; filename="${nomeZip}"`,
-    },
-  });
+  return Response.json({ nomeZip, arquivos });
 }

@@ -105,19 +105,23 @@ export default function GerarDocumentosForm({
     download.executar(async () => {
       const res = await fetch(`/api/empresa/funcionarios/${funcionarioId}/baixar-todos`);
 
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        throw new Error(data.error || "Erro ao montar o arquivo .zip.");
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Erro ao montar o arquivo .zip.");
+
+      const JSZip = (await import("jszip")).default;
+      const zip = new JSZip();
+      for (const arquivo of data.arquivos as { nome: string; url: string }[]) {
+        const r = await fetch(arquivo.url);
+        // melhor avisar do que entregar o pacote faltando um documento
+        if (!r.ok) throw new Error(`Não foi possível baixar "${arquivo.nome}". Tente de novo.`);
+        zip.file(arquivo.nome, await r.arrayBuffer());
       }
 
-      const blob = await res.blob();
+      const blob = await zip.generateAsync({ type: "blob" });
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
-
-      const disposition = res.headers.get("Content-Disposition") || "";
-      const match = disposition.match(/filename="(.+)"/);
-      link.download = match ? match[1] : "documentos.zip";
+      link.download = data.nomeZip || "documentos.zip";
 
       document.body.appendChild(link);
       link.click();
