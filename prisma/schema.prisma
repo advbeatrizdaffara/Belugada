@@ -277,6 +277,8 @@ model Funcionario {
   dataAdmissao     DateTime?
   tipoContrato     String?
   jornadaTrabalho  String?
+  /// Histórico da agenda semanal (ver src/lib/horario.ts); sai em [[horario_trabalho]]
+  horarios         Json?
   salarioBase      Float?
   ctpsNumero       String?
   ctpsSerie        String?

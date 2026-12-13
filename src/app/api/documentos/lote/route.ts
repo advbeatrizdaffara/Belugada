@@ -67,6 +67,7 @@ export async function POST(req: Request) {
   const usuarioNome = session.user.nome ?? session.user.email ?? null;
   const dataGeracao = new Date();
   const resultados = [];
+  const ajustes = (corpo.ajustes ?? {}) as Record<string, unknown>;
 
   for (const id of ids) {
     const funcionario = porId.get(id);
@@ -84,6 +85,7 @@ export async function POST(req: Request) {
       dataAssinatura,
       usuarioId: session.user.id,
       usuarioNome,
+      horarioAjustado: typeof ajustes[id] === "string" ? (ajustes[id] as string) : undefined,
     });
     if (r.ok) {
       await prisma.funcionario.update({

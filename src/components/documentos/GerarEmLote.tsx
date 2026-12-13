@@ -15,6 +15,9 @@ import { IconePasta } from "@/components/documentos/IconePasta";
 import { SemLiberacao } from "@/components/documentos/SemLiberacao";
 import { VARIAVEIS_DISPONIVEIS } from "@/lib/variaveis-disponiveis";
 import type { DadosLote } from "@/lib/dadosLote";
+import { DadosFaltantes } from "@/components/horario/DadosFaltantes";
+import { ConferirHorarios, ConfirmarAvisos, avisosDaPessoa } from "@/components/horario/ConferirHorarios";
+import { CHAVE_HORARIO } from "@/lib/horario";
 
 const POR_CHAMADA = 5;
 /** Igual ao MAX_DOCUMENTOS de /api/documentos/lote/links. */
@@ -72,6 +75,10 @@ export function GerarEmLote({ empresaId, dados }: { empresaId: string; dados: Da
   const [total, setTotal] = useState(0);
   const [resultados, setResultados] = useState<ResultadoLote[]>([]);
   const [baixando, setBaixando] = useState(false);
+  const [ajustes, setAjustes] = useState<Record<string, string>>({});
+  const [confirmando, setConfirmando] = useState(false);
+  // quem já apareceu em "Dados que faltam": a etapa não some enquanto se preenche
+  const [completados, setCompletados] = useState<Set<string>>(() => new Set());
 
   // na ordem da lista, não na ordem do clique
   const escolhidos = useMemo(
@@ -140,6 +147,21 @@ export function GerarEmLote({ empresaId, dados }: { empresaId: string; dados: Da
   const comDocumento = funcionarios.filter((f) => docsPorFuncionario.has(f.id));
   const semDocumento = funcionarios.length - comDocumento.length;
   const comFaltaMarcados = comDocumento.filter((f) => (faltandoPorFuncionario.get(f.id) ?? []).length > 0).length;
+
+  const docsDoHorario = new Set(escolhidos.filter((d) => d.variaveisDetectadas.includes(CHAVE_HORARIO)).map((d) => d.id));
+  const usaHorario = (id: string) => (docsPorFuncionario.get(id) ?? []).some((d) => docsDoHorario.has(d));
+  const comHorario = comDocumento
+    .filter((f) => usaHorario(f.id))
+    .map((f) => ({ id: f.id, nome: f.nomeCompleto, jornada: f.jornada }));
+  const comAvisos = comHorario.filter((p) => avisosDaPessoa(p).length > 0);
+
+  const comPendencia = comDocumento.filter((f) => (faltandoPorFuncionario.get(f.id) ?? []).length > 0);
+  if (comPendencia.some((f) => !completados.has(f.id))) {
+    setCompletados(new Set([...completados, ...comPendencia.map((f) => f.id)]));
+  }
+  const itensFaltando = comDocumento
+    .filter((f) => completados.has(f.id))
+    .map((f) => ({ funcionario: f, faltando: faltandoPorFuncionario.get(f.id) ?? [], usaHorario: usaHorario(f.id) }));
 
   const departamentos = useMemo(() => unicos(funcionarios.map((f) => f.departamento)), [funcionarios]);
   const cargos = useMemo(() => unicos(funcionarios.map((f) => f.cargo)), [funcionarios]);
@@ -222,8 +244,10 @@ export function GerarEmLote({ empresaId, dados }: { empresaId: string; dados: Da
     return { res, data };
   }
 
-  async function gerar() {
+  async function gerar(semConfirmar = false) {
     if (totalPrevisto === 0) return;
+    if (!semConfirmar && comAvisos.length > 0) return setConfirmando(true);
+    setConfirmando(false);
     setErro("");
     setErrosCampos({});
 
@@ -265,6 +289,7 @@ export function GerarEmLote({ empresaId, dados }: { empresaId: string; dados: Da
           ...base,
           templateId: doc.id,
           funcionarioIds: grupo,
+          ajustes,
         }).catch(() => null);
         if (resposta?.res.ok) {
           const parciais = resposta.data.resultados as Omit<ResultadoLote, "templateId">[];
@@ -337,6 +362,8 @@ export function GerarEmLote({ empresaId, dados }: { empresaId: string; dados: Da
     setEtapa("editando");
     setResultados([]);
     setMarcas(new Set());
+    setAjustes({});
+    setCompletados(new Set());
     irParaPasso(0);
     setErro("");
   }
@@ -648,11 +675,13 @@ export function GerarEmLote({ empresaId, dados }: { empresaId: string; dados: Da
         )}
       </Card>
 
+      {temDocumento && itensFaltando.length > 0 && <DadosFaltantes empresaId={empresaId} itens={itensFaltando} />}
+
       {temDocumento && (
         <div ref={cartaoGerar}>
         <Card>
           <CardHeader>
-            <CardTitle>3. Conferir e gerar</CardTitle>
+            <CardTitle>{itensFaltando.length > 0 ? 4 : 3}. Conferir e gerar</CardTitle>
             <CardDescription>
               {campos.length > 0 || usaDataAssinatura
                 ? "O que você preencher aqui vale para todos os documentos do lote."
@@ -682,6 +711,8 @@ export function GerarEmLote({ empresaId, dados }: { empresaId: string; dados: Da
                 Faltando no cadastro da empresa{dados.cnpjs.length > 1 ? " (em algum dos CNPJs em uso)" : ""}: {rotulos(empresaFaltandoDoc)}. Esses trechos sairão em branco.
               </p>
             )}
+
+            {comHorario.length > 0 && <ConferirHorarios pessoas={comHorario} ajustes={ajustes} aoAjustar={setAjustes} />}
 
             {campos.length > 0 && (
               <FormularioDocumento campos={campos} valores={valores} onChange={setValores} erros={errosCampos} />
@@ -744,13 +775,17 @@ export function GerarEmLote({ empresaId, dados }: { empresaId: string; dados: Da
             <Button
               variant="primary"
               className="text-body-sm"
-              onClick={gerar}
+              onClick={() => gerar()}
               disabled={totalPrevisto === 0 || (usaDataAssinatura && !dataAssinaturaUtc)}
             >
               {totalPrevisto === 0
                 ? "Marque quem assina cada documento"
                 : `Gerar ${totalPrevisto} documento(s) para ${comDocumento.length} funcionário(s)`}
             </Button>
+
+            {confirmando && (
+              <ConfirmarAvisos pessoas={comAvisos} aoVoltar={() => setConfirmando(false)} aoGerar={() => gerar(true)} />
+            )}
           </CardContent>
         </Card>
         </div>

@@ -20,6 +20,7 @@ import {
   type PeriodoFeriasInput,
 } from "./listasDocumento";
 import { localDeTrabalho } from "./unidades";
+import { jornadaVigente, textoJornada } from "./horario";
 
 /** Sem campo de override nesta fase — ver nota em VARIAVEIS_SISTEMA. */
 const VIAS_PADRAO = 2;
@@ -119,6 +120,10 @@ function resolverDerivada(key: string, f: Fontes): unknown {
       return enderecoCompleto(f.empresa);
     case "funcionario_endereco_completo":
       return f.funcionario ? enderecoCompleto(f.funcionario) : "";
+    case "horario_trabalho": {
+      const jornada = f.funcionario ? jornadaVigente(f.funcionario.horarios) : null;
+      return jornada ? textoJornada(jornada) : "";
+    }
     case "local_trabalho":
       return f.funcionario ? enderecoCompleto(localDeTrabalho(f.funcionario, f.empresa)) : "";
     case "local_trabalho_cidade":

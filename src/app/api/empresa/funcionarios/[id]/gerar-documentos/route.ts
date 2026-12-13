@@ -90,6 +90,7 @@ export async function POST(
       dataAssinatura,
       usuarioId,
       usuarioNome,
+      horarioAjustado: typeof corpo.horarioAjustado === "string" ? corpo.horarioAjustado : undefined,
     });
     resultados.push(r.ok ? { template: template.nome, documentoId: r.documentoId, ok: true } : { template: template.nome, erro: r.erro });
   }

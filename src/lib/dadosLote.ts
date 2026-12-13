@@ -8,6 +8,7 @@ import { dadosDaEmpresaEmFalta } from "@/lib/modeloParaPreencher";
 import { formatarCnpj } from "@/lib/formatadores";
 import { empresaDaUnidade } from "@/lib/unidades";
 import { listarUnidades } from "@/lib/unidadesServidor";
+import { CHAVE_HORARIO, jornadaVigente, type Jornada } from "@/lib/horario";
 
 function vazio(valor: unknown): boolean {
   return valor === null || valor === undefined || (typeof valor === "string" && valor.trim() === "");
@@ -20,6 +21,10 @@ function chavesVazias(modelo: "Empresa" | "Funcionario", registro: Empresa | Fun
   for (const v of VARIAVEIS_DISPONIVEIS) {
     // local de trabalho em branco vale o endereço do CNPJ: não é dado faltando
     if (v.key.startsWith("local_trabalho")) continue;
+    if (v.key === CHAVE_HORARIO) {
+      if (modelo === "Funcionario" && !jornadaVigente((registro as Funcionario).horarios)) faltando.push(v.key);
+      continue;
+    }
     if (v.origem === "derivada") {
       // endereço completo: sem logradouro não há o que montar
       const dono = v.key.startsWith("empresa_") ? "Empresa" : "Funcionario";
@@ -40,6 +45,8 @@ export interface FuncionarioLote {
   departamento: string | null;
   /** Chaves do catálogo cujo dado está vazio no cadastro deste funcionário. */
   faltando: string[];
+  /** Horário que sai no documento; null = sem horário cadastrado. */
+  jornada: Jornada | null;
 }
 
 export interface DocumentoLote {
@@ -118,6 +125,7 @@ export async function carregarDadosLote(
       cargo: f.cargo,
       departamento: f.departamento,
       faltando: chavesVazias("Funcionario", f),
+      jornada: jornadaVigente(f.horarios),
     })),
     empresaFaltando: [...new Set(todos.filter((c) => emUso.has(c.id)).flatMap((c) => chavesVazias("Empresa", c.dados)))],
   };

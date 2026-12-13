@@ -13,6 +13,8 @@ import { AfastamentoCard } from "@/components/prazos/AfastamentoCard";
 import { dataIso } from "@/lib/prazos";
 import { camposFaltando } from "@/lib/cadastroFuncionario";
 import { LotacaoFuncionario } from "@/components/LotacaoFuncionario";
+import { HorarioCard } from "@/components/horario/HorarioCard";
+import { jornadaVigente, lerHistorico } from "@/lib/horario";
 
 export default async function AdminFuncionarioDocumentosPage({
   params,
@@ -87,7 +89,21 @@ export default async function AdminFuncionarioDocumentosPage({
         </div>
       )}
 
-      <GerarDocumentosForm funcionarioId={funcionario.id} templatesDisponiveis={templatesDisponiveis} pastas={pastas} />
+      <GerarDocumentosForm
+        funcionarioId={funcionario.id}
+        nomeFuncionario={funcionario.nomeCompleto}
+        jornada={jornadaVigente(funcionario.horarios)}
+        templatesDisponiveis={templatesDisponiveis}
+        pastas={pastas}
+      />
+
+      {!funcionario.dataDesligamento && (
+        <HorarioCard
+          funcionarioId={funcionario.id}
+          nome={funcionario.nomeCompleto}
+          historico={lerHistorico(funcionario.horarios)}
+        />
+      )}
 
       {!funcionario.dataDesligamento && (
         <AfastamentoCard

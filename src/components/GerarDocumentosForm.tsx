@@ -14,6 +14,8 @@ import { dataIsoParaUtc, formatarDataExtenso, hojeEmBrasilia } from "@/lib/forma
 import { agruparPorPasta, NOME_SEM_PASTA, type PastaResumo } from "@/lib/pastas";
 import { IconePasta } from "@/components/documentos/IconePasta";
 import { SemLiberacao } from "@/components/documentos/SemLiberacao";
+import { ConferirHorarios, ConfirmarAvisos, avisosDaPessoa } from "@/components/horario/ConferirHorarios";
+import { CHAVE_HORARIO, type Jornada } from "@/lib/horario";
 
 interface Template {
   id: string;
@@ -42,12 +44,18 @@ export default function GerarDocumentosForm({
   funcionarioId,
   templatesDisponiveis,
   pastas,
+  nomeFuncionario,
+  jornada,
 }: {
+  nomeFuncionario: string;
+  jornada: Jornada | null;
   funcionarioId: string;
   templatesDisponiveis: Template[];
   pastas: PastaResumo[];
 }) {
   const router = useRouter();
+  const [ajustes, setAjustes] = useState<Record<string, string>>({});
+  const [confirmando, setConfirmando] = useState(false);
   // As pastas só organizam: nada vem marcado, escolhe-se o que precisar.
   const [selecionados, setSelecionados] = useState<string[]>([]);
   const [busca, setBusca] = useState("");
@@ -64,6 +72,11 @@ export default function GerarDocumentosForm({
   ).length;
   const dataAssinaturaUtc = dataIsoParaUtc(dataAssinatura);
 
+  const usaHorario = templatesDisponiveis.some(
+    (t) => idsParaGerar.includes(t.id) && t.variaveisDetectadas.includes(CHAVE_HORARIO)
+  );
+  const pessoa = { id: funcionarioId, nome: nomeFuncionario, jornada };
+
   const camposPorTemplate = useMemo(() => {
     const mapa: Record<string, ReturnType<typeof obterCamposDocumento>> = {};
     for (const t of templatesDisponiveis) mapa[t.id] = obterCamposDocumento(t.variaveisDetectadas);
@@ -74,7 +87,9 @@ export default function GerarDocumentosForm({
     setSelecionados((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
   }
 
-  function gerar() {
+  function gerar(semConfirmar = false) {
+    if (!semConfirmar && usaHorario && avisosDaPessoa(pessoa).length > 0) return setConfirmando(true);
+    setConfirmando(false);
     geracao.executar(async () => {
       setResultados([]);
 
@@ -84,6 +99,7 @@ export default function GerarDocumentosForm({
         body: JSON.stringify({
           templates: idsParaGerar.map((id) => ({ templateId: id, dadosEntrada: valoresPorTemplate[id] ?? {} })),
           dataAssinatura,
+          horarioAjustado: ajustes[funcionarioId],
         }),
       });
 
@@ -237,11 +253,16 @@ export default function GerarDocumentosForm({
           </div>
         )}
 
+        {usaHorario && <ConferirHorarios pessoas={[pessoa]} ajustes={ajustes} aoAjustar={setAjustes} />}
+        {confirmando && (
+          <ConfirmarAvisos pessoas={[pessoa]} aoVoltar={() => setConfirmando(false)} aoGerar={() => gerar(true)} />
+        )}
+
         {templatesDisponiveis.length > 0 && (
           <Button
             variant="primary"
             className="text-body-sm"
-            onClick={gerar}
+            onClick={() => gerar()}
             disabled={
               geracao.estado === "andamento" ||
               idsParaGerar.length === 0 ||

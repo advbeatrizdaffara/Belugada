@@ -10,6 +10,8 @@ import { resolverDataVencimento } from "@/lib/obterDataVencimento";
 import { criarDocumentoGeradoComAuditoria, hashConteudo } from "@/lib/auditoriaDocumento";
 import { criarSchemaDocumento } from "@/lib/schemas/documentoDinamico";
 import { mensagensPorCampo, primeiraMensagemDeErro } from "@/lib/schemas/comuns";
+import { CHAVE_HORARIO } from "@/lib/horario";
+import { dividirAlineas, MARCA_ALINEA } from "@/lib/alineasDocx";
 import { resolverPeriodosFerias, validarFracionamentoFerias, type PeriodoFeriasInput } from "@/lib/listasDocumento";
 
 const TIPO_DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
@@ -50,6 +52,8 @@ export interface GerarDocumentoParams {
   dataAssinatura: Date;
   usuarioId: string;
   usuarioNome: string | null;
+  /** Texto do horário ajustado só neste documento; não muda o cadastro. */
+  horarioAjustado?: string;
 }
 
 export type ResultadoGerarDocumento = { ok: true; documentoId: string } | { ok: false; erro: string };
@@ -66,6 +70,13 @@ export async function renderizarTemplate(
 ): Promise<{ ok: true; buffer: Buffer; templateHash: string } | { ok: false; erro: string }> {
   let buffer: Buffer;
   let templateHash: string;
+
+  const horario = String(dados[CHAVE_HORARIO] ?? "");
+  const emAlineas = horario.includes("\n");
+  // .docx: cada alínea vira um parágrafo (ver dividirAlineas). No editor, segue corrido.
+  if (emAlineas) {
+    dados = { ...dados, [CHAVE_HORARIO]: horario.replaceAll("\n", template.origem === "EDITOR" ? " " : MARCA_ALINEA) };
+  }
 
   if (template.origem === "EDITOR") {
     // Templates criados no site (TipTap), sem arquivo .docx
@@ -96,7 +107,9 @@ export async function renderizarTemplate(
         linebreaks: true,
       });
       doc.render(dados);
-      buffer = doc.getZip().generate({ type: "nodebuffer" });
+      const zip = doc.getZip();
+      if (emAlineas) dividirAlineas(zip);
+      buffer = zip.generate({ type: "nodebuffer" });
       templateHash = hashConteudo(original);
     } catch {
       return { ok: false, erro: "Erro ao preencher variáveis. Confira se o template usa [[campo]] corretamente." };
@@ -120,6 +133,8 @@ export async function gerarDocumento(p: GerarDocumentoParams): Promise<Resultado
     dataAssinatura: p.dataAssinatura,
     dadosDocumento,
   });
+  const ajustado = p.horarioAjustado?.trim().slice(0, 2000);
+  if (ajustado && template.variaveisDetectadas.includes(CHAVE_HORARIO)) dados[CHAVE_HORARIO] = ajustado;
 
   const montado = await renderizarTemplate(template, dados);
   if (!montado.ok) return montado;

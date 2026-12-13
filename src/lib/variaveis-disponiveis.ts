@@ -100,6 +100,7 @@ export const VARIAVEIS_FUNCIONARIO: VariavelDisponivel[] = [
   { key: "funcionario_cargo", label: "Cargo contratado", tipo: "texto", escopo: "contrato", origem: "Funcionario.cargo", documentos: ["D19"] },
   { key: "funcionario_ctps_numero", label: "CTPS — número", tipo: "texto", escopo: "funcionario", origem: "Funcionario.ctpsNumero", documentos: DOCS_QUALIF },
   { key: "funcionario_ctps_serie", label: "CTPS — série", tipo: "texto", escopo: "funcionario", origem: "Funcionario.ctpsSerie", documentos: DOCS_QUALIF },
+  { key: "horario_trabalho", label: "Horário de trabalho", tipo: "texto", escopo: "funcionario", origem: "derivada", documentos: [] },
   { key: "funcionario_endereco_completo", label: "Endereço completo", tipo: "texto", escopo: "funcionario", origem: "derivada", documentos: DOCS_QUALIF },
   { key: "funcionario_logradouro", label: "Logradouro", tipo: "texto", escopo: "funcionario", origem: "Funcionario.logradouro", documentos: ["D11"] },
   { key: "funcionario_numero", label: "Número", tipo: "texto", escopo: "funcionario", origem: "Funcionario.numero", documentos: ["D11"] },
