@@ -75,6 +75,9 @@ export function GerarEmLote({ empresaId, dados }: { empresaId: string; dados: Da
   const [total, setTotal] = useState(0);
   const [resultados, setResultados] = useState<ResultadoLote[]>([]);
   const [baixando, setBaixando] = useState(false);
+  const [vias, setVias] = useState("2");
+  const [frenteEVerso, setFrenteEVerso] = useState(false);
+  const [montando, setMontando] = useState(false);
   const [ajustes, setAjustes] = useState<Record<string, string>>({});
   const [confirmando, setConfirmando] = useState(false);
   // quem já apareceu em "Dados que faltam": a etapa não some enquanto se preenche
@@ -358,6 +361,61 @@ export function GerarEmLote({ empresaId, dados }: { empresaId: string; dados: Da
     }
   }
 
+  const quantidadeVias = Number(vias);
+  const viasValidas = Number.isInteger(quantidadeVias) && quantidadeVias >= 1 && quantidadeVias <= 10;
+
+  /** Um Word só, com todos os documentos: os de cada funcionário juntos. */
+  async function baixarParaImprimir() {
+    setMontando(true);
+    setErro("");
+    try {
+      const posicao = (ids: { id: string }[], id: string) => ids.findIndex((x) => x.id === id);
+      const ids = [...gerados]
+        .sort(
+          (a, b) =>
+            posicao(funcionarios, a.funcionarioId) - posicao(funcionarios, b.funcionarioId) ||
+            posicao(documentos, a.templateId) - posicao(documentos, b.templateId)
+        )
+        .map((r) => r.documentoId!);
+
+      const urlPorId = new Map<string, string>();
+      for (let i = 0; i < ids.length; i += LINKS_POR_CHAMADA) {
+        const { res, data } = await postar("/api/documentos/lote/links", {
+          documentoIds: ids.slice(i, i + LINKS_POR_CHAMADA),
+        });
+        if (!res.ok) throw new Error(data.error || "Não foi possível baixar os documentos.");
+        for (const a of data.arquivos as { documentoId: string; url: string }[]) urlPorId.set(a.documentoId, a.url);
+      }
+
+      const arquivos: ArrayBuffer[] = [];
+      for (const id of ids) {
+        const url = urlPorId.get(id);
+        const r = url ? await fetch(url) : null;
+        // melhor avisar do que imprimir o pacote faltando um documento
+        if (!r?.ok) throw new Error("Não foi possível baixar todos os documentos. Tente de novo.");
+        arquivos.push(await r.arrayBuffer());
+      }
+
+      const { juntarDocx } = await import("@/lib/juntarDocx");
+      const saida = juntarDocx(arquivos, { vias: quantidadeVias, frenteEVerso });
+      const blob = new Blob([saida as BlobPart], {
+        type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `Para imprimir - ${frenteEVerso ? "frente e verso" : "so frente"} - ${quantidadeVias} via(s).docx`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : "Não foi possível montar o arquivo para imprimir.");
+    } finally {
+      setMontando(false);
+    }
+  }
+
   function novoLote() {
     setEtapa("editando");
     setResultados([]);
@@ -423,13 +481,59 @@ export function GerarEmLote({ empresaId, dados }: { empresaId: string; dados: Da
                 </p>
               )}
 
+              {gerados.length > 0 && (
+                <fieldset className="space-y-3 border border-border p-4 text-body-sm">
+                  <legend className="px-1 font-semibold text-ink">Para imprimir</legend>
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-ink">
+                    <span>Como vai imprimir:</span>
+                    {[false, true].map((verso) => (
+                      <label key={String(verso)} className="flex items-center gap-1.5">
+                        <input
+                          type="radio"
+                          name="lados"
+                          checked={frenteEVerso === verso}
+                          onChange={() => setFrenteEVerso(verso)}
+                          className="accent-salvia-600"
+                        />
+                        {verso ? "Frente e verso" : "Só frente"}
+                      </label>
+                    ))}
+                    <label className="flex items-center gap-2">
+                      Número de vias
+                      <input
+                        type="number"
+                        min={1}
+                        max={10}
+                        value={vias}
+                        onChange={(e) => setVias(e.target.value)}
+                        className={`w-20 ${classeSelect}`}
+                      />
+                    </label>
+                  </div>
+                  <p className="text-amber-700 dark:text-amber-400">
+                    {frenteEVerso
+                      ? "Antes de imprimir: confira se a impressora está em “frente e verso”."
+                      : "Antes de imprimir: confira se a impressora está em “somente frente”."}
+                  </p>
+                  <Button
+                    variant="primary"
+                    className="text-body-sm"
+                    onClick={baixarParaImprimir}
+                    loading={montando}
+                    disabled={!viasValidas || baixando}
+                  >
+                    {montando ? "Juntando os documentos..." : "Baixar para imprimir"}
+                  </Button>
+                </fieldset>
+              )}
+
               <div className="flex flex-wrap gap-3">
                 {gerados.length > 0 && (
-                  <Button variant="primary" className="text-body-sm" onClick={baixarZip} loading={baixando}>
+                  <Button variant="secondary" className="text-body-sm" onClick={baixarZip} loading={baixando} disabled={montando}>
                     {baixando ? "Montando .zip..." : `Baixar .zip (${gerados.length})`}
                   </Button>
                 )}
-                <Button variant="secondary" className="text-body-sm" onClick={novoLote} disabled={baixando}>
+                <Button variant="secondary" className="text-body-sm" onClick={novoLote} disabled={baixando || montando}>
                   Gerar outro lote
                 </Button>
               </div>
