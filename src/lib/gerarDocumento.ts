@@ -16,6 +16,23 @@ import { resolverPeriodosFerias, validarFracionamentoFerias, type PeriodoFeriasI
 
 const TIPO_DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 
+/**
+ * [[campo]] e [[CAMPO]] são a mesma variável; escrita em maiúsculas, o valor
+ * sai em maiúsculas ("[[FUNCIONARIO_NOME]]" → "MARIA DA SILVA").
+ */
+function parserTag(tag: string) {
+  const nome = tag.trim();
+  const chave = nome.toLowerCase();
+  const emMaiusculas = nome !== chave && nome === nome.toUpperCase();
+  return {
+    get(escopo: unknown) {
+      if (nome === ".") return escopo;
+      const valor = (escopo as Record<string, unknown> | null | undefined)?.[chave];
+      return emMaiusculas && typeof valor === "string" ? valor.toLocaleUpperCase("pt-BR") : valor;
+    },
+  };
+}
+
 export type ValidacaoDocumento =
   | { ok: true; dados: Record<string, unknown> }
   | { ok: false; erro: string; camposInvalidos?: Record<string, string> };
@@ -105,6 +122,7 @@ export async function renderizarTemplate(
         delimiters: { start: "[[", end: "]]" },
         paragraphLoop: true,
         linebreaks: true,
+        parser: parserTag,
       });
       doc.render(dados);
       const zip = doc.getZip();

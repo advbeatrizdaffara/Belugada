@@ -20,7 +20,8 @@ export function lerVariaveisDocx(buffer: Buffer): string[] {
   const variaveis = new Set<string>();
   for (const parte of zip.file(/^word\/(document|header\d*|footer\d*)\.xml$/)) {
     const texto = parte.asText().replace(/<\/w:p>/g, "\n").replace(/<[^>]+>/g, "");
-    for (const m of texto.matchAll(/\[\[[#^/]?\s*([a-zA-Z0-9_]+)\s*\]\]/g)) variaveis.add(m[1]);
+    // [[EMPRESA_RAZAO_SOCIAL]] é a mesma variável, só que em maiúsculas (ver parserTag)
+    for (const m of texto.matchAll(/\[\[[#^/]?\s*([a-zA-Z0-9_]+)\s*\]\]/g)) variaveis.add(m[1].toLowerCase());
   }
   return [...variaveis];
 }
