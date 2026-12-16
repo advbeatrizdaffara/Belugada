@@ -35,6 +35,12 @@ export default function LoginPage() {
       return;
     }
 
+    if (res?.code === "conta_bloqueada") {
+      setErro("Muitas tentativas. Tente de novo em 15 minutos.");
+      setCarregando(false);
+      return;
+    }
+
     if (res?.error) {
       setErro("Usuário ou senha inválidos");
       setCarregando(false);

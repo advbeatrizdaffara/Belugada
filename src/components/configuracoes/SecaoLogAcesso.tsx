@@ -15,6 +15,7 @@ export interface LogAcessoItem {
 const ROTULO_MOTIVO: Record<string, string> = {
   senha_incorreta: "Senha incorreta",
   conta_revogada: "Conta revogada",
+  conta_bloqueada: "Bloqueada por muitas tentativas",
   "2fa_invalido": "Código de verificação inválido",
 };
 

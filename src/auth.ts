@@ -4,6 +4,7 @@ import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import { validarSegundoFator } from "@/lib/doisFatores";
 import { registrarLogAcesso } from "@/lib/registrarLogAcesso";
+import { verificarBloqueioLogin } from "@/lib/verificarBloqueioLogin";
 
 // Throttle da revalidação de sessão contra o banco: JWT continua stateless na
 // maior parte das requests, só bate no banco quando esse intervalo expira.
@@ -14,6 +15,11 @@ const REVALIDACAO_SESSAO_MS = 5 * 60 * 1000;
 // de login em 2 etapas (ver src/app/login/page.tsx), não uma tentativa falha.
 class PrecisaSegundoFatorError extends CredentialsSignin {
   code = "precisa_2fa";
+}
+
+// Muitas tentativas erradas: a conta espera a janela passar (ver bloqueioLogin.ts).
+class ContaBloqueadaError extends CredentialsSignin {
+  code = "conta_bloqueada";
 }
 
 // Código TOTP/backup errado — esse sim é registrado como tentativa falha.
@@ -61,6 +67,20 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             ...contexto,
           });
           return null;
+        }
+
+        // Antes de conferir a senha: bloqueada, nem a senha certa entra.
+        const bloqueio = await verificarBloqueioLogin(usuario.id);
+        if (bloqueio.bloqueado) {
+          if (!bloqueio.jaRegistrado) {
+            await registrarLogAcesso({
+              usuarioId: usuario.id,
+              sucesso: false,
+              motivoFalha: "conta_bloqueada",
+              ...contexto,
+            });
+          }
+          throw new ContaBloqueadaError();
         }
 
         const senhaValida = await bcrypt.compare(credentials.senha as string, usuario.senhaHash);

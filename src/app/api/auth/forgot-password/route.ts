@@ -13,6 +13,14 @@ export async function POST(req: Request) {
     return Response.json({ ok: true });
   }
 
+  // um e-mail de redefinição a cada 5 minutos por conta: o token vale 30, então
+  // sobrando entre 25 e 30 ele foi criado há menos de 5. Responde igual, sem enviar.
+  // (Convites guardam o prazo no mesmo campo, mas com validade bem maior: não entram aqui.)
+  const sobra = usuario.tokenResetExpira ? usuario.tokenResetExpira.getTime() - Date.now() : 0;
+  if (sobra > 25 * 60 * 1000 && sobra <= 30 * 60 * 1000) {
+    return Response.json({ ok: true });
+  }
+
   const token = crypto.randomBytes(32).toString("hex");
   const expira = new Date(Date.now() + 1000 * 60 * 30); // 30 minutos
 
